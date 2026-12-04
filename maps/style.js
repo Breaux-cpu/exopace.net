@@ -72,6 +72,7 @@
         measure: { type: "geojson", data: empty() },
         imported: { type: "geojson", data: empty() },
         "profile-cursor": { type: "geojson", data: empty() },
+        saved: { type: "geojson", data: empty() },
       },
       layers: [
         { id: "background", type: "background", paint: { "background-color": "#e6dcc6" } },
@@ -190,6 +191,34 @@
             "text-max-width": 14,
           },
           paint: { "text-color": "#14202a", "text-halo-color": "#f4efe4", "text-halo-width": 1.4 },
+        },
+        {
+          id: "saved-fill", type: "fill", source: "saved",
+          filter: ["==", ["get", "kind"], "area"],
+          paint: { "fill-color": "#d97706", "fill-opacity": 0.14 },
+        },
+        {
+          id: "saved-case", type: "line", source: "saved",
+          filter: ["!=", ["get", "kind"], "point"],
+          layout: { "line-join": "round", "line-cap": "round" },
+          paint: { "line-color": "#14202a", "line-width": 5, "line-opacity": 0.7 },
+        },
+        {
+          id: "saved-line", type: "line", source: "saved",
+          filter: ["!=", ["get", "kind"], "point"],
+          layout: { "line-join": "round", "line-cap": "round" },
+          paint: { "line-color": "#f59e0b", "line-width": 2.6 },
+        },
+        {
+          id: "saved-point", type: "circle", source: "saved",
+          filter: ["==", ["get", "kind"], "point"],
+          paint: { "circle-radius": 6, "circle-color": "#d97706", "circle-stroke-color": "#f7f3ea", "circle-stroke-width": 2 },
+        },
+        {
+          id: "saved-label", type: "symbol", source: "saved", minzoom: 11,
+          filter: ["==", ["get", "kind"], "point"],
+          layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": 11, "text-offset": [0, 0.95], "text-anchor": "top", "text-max-width": 12 },
+          paint: { "text-color": "#14202a", "text-halo-color": "#f4efe4", "text-halo-width": 1.2 },
         },
         {
           id: "imported-fill", type: "fill", source: "imported",

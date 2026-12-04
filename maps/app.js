@@ -520,6 +520,7 @@
     if ($("fm-import-zoom")) $("fm-import-zoom").hidden = !imported;
     if ($("fm-import-clear")) $("fm-import-clear").hidden = !imported;
     if ($("fm-profile-file")) $("fm-profile-file").hidden = !(imported && imported.summary && imported.summary.lines);
+    if ($("fm-mark-file")) $("fm-mark-file").hidden = !imported;
     if (profile && profile.label !== "Route") hideProfile("Click two or more points, or open a file with a line, then draw its profile.");
   }
 
@@ -761,6 +762,246 @@
       return;
     }
     drawProfile(best.coords, String(best.name).slice(0, 60));
+  }
+
+  var marksLoad = null;
+  var savedItems = [];
+  var markPick = false;
+  var clearArmed = null;
+
+  function needMarks() {
+    if (EXO.marks) return Promise.resolve(EXO.marks);
+    if (marksLoad) return marksLoad;
+    marksLoad = new Promise(function (resolve, reject) {
+      var s = document.createElement("script");
+      s.src = "marks.js?v=1";
+      s.onload = function () { if (EXO.marks) resolve(EXO.marks); else reject(new Error("load")); };
+      s.onerror = function () { marksLoad = null; reject(new Error("load")); };
+      document.head.appendChild(s);
+    });
+    return marksLoad;
+  }
+
+  function markNote(text) {
+    var el = $("fm-mark-note");
+    if (el) el.textContent = text;
+  }
+
+  function markName(fallback) {
+    var input = $("fm-mark-name");
+    var name = input ? input.value.trim() : "";
+    if (input) input.value = "";
+    return name || fallback;
+  }
+
+  function lineLengthM(coords) {
+    var s = EXO.measure.profileSamples(coords, 2);
+    return s.length ? s[1].d : 0;
+  }
+
+  function areaText(m2) {
+    if (state.units === "imperial") {
+      var acres = m2 / 4046.8564224;
+      return acres >= 640 ? (acres / 640).toFixed(2) + " SQ MI" : acres.toFixed(acres >= 10 ? 0 : 1) + " ACRES";
+    }
+    return m2 >= 1e6 ? (m2 / 1e6).toFixed(2) + " KM²" : (m2 / 10000).toFixed(m2 >= 1e5 ? 0 : 1) + " HA";
+  }
+
+  function itemSize(item) {
+    var g = item.geometry;
+    if (item.kind === "area") {
+      var polys = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
+      return areaText(polys.reduce(function (a, p) { return a + EXO.marks.polygonArea(p); }, 0));
+    }
+    if (item.kind === "line") {
+      var parts = g.type === "LineString" ? [g.coordinates] : g.coordinates;
+      return EXO.measure.formatDistance(parts.reduce(function (a, c) { return a + lineLengthM(c); }, 0), state.units);
+    }
+    var c = g.type === "Point" ? g.coordinates : g.coordinates[0];
+    return mgrsText({ lat: c[1], lon: c[0] }) || (c[1].toFixed(5) + ", " + c[0].toFixed(5));
+  }
+
+  function paintMarks() {
+    var src = map && map.getSource && map.getSource("saved");
+    if (src && EXO.marks) src.setData(EXO.marks.collection(savedItems));
+    var list = $("fm-mark-list");
+    var exp = $("fm-mark-export");
+    if (exp) exp.hidden = !savedItems.length;
+    if (!list) return;
+    list.hidden = !savedItems.length;
+    list.textContent = "";
+    savedItems.slice(-50).reverse().forEach(function (item) {
+      var li = document.createElement("li");
+      var dot = document.createElement("i");
+      dot.setAttribute("aria-hidden", "true");
+      var text = document.createElement("span");
+      text.textContent = item.name + " · " + item.kind.toUpperCase() + " · " + itemSize(item);
+      var zoom = document.createElement("button");
+      zoom.type = "button";
+      zoom.className = "fm-btn";
+      zoom.textContent = "ZOOM";
+      zoom.setAttribute("aria-label", "Zoom to " + item.name);
+      zoom.onclick = function () { zoomToGeometry(item.geometry); };
+      var del = document.createElement("button");
+      del.type = "button";
+      del.className = "fm-btn";
+      del.textContent = "DELETE";
+      del.setAttribute("aria-label", "Delete " + item.name);
+      del.onclick = function () { deleteMark(item); };
+      li.appendChild(dot);
+      li.appendChild(text);
+      li.appendChild(zoom);
+      li.appendChild(del);
+      list.appendChild(li);
+    });
+    var count = savedItems.length;
+    var where = EXO.marks && EXO.marks.persistent === false
+      ? " This browser blocked storage, so they last only until you reload."
+      : " They stay in this browser after a reload.";
+    markNote(count
+      ? count + (count === 1 ? " item" : " items") + " saved on this device." + (count > 50 ? " The newest 50 are listed." : "") + where
+      : "Nothing saved on this device yet." + (EXO.marks && EXO.marks.persistent === false ? " This browser blocked storage, so saves last only until you reload." : ""));
+  }
+
+  function zoomToGeometry(g) {
+    if (!map || !g) return;
+    if (g.type === "Point") {
+      map.easeTo({ center: g.coordinates.slice(0, 2), zoom: Math.max(map.getZoom(), 14), duration: 400 });
+      return;
+    }
+    var b = EXO.tracks ? EXO.tracks.bounds({ features: [{ geometry: g }] }) : null;
+    if (!b) {
+      var lons = [], lats = [];
+      (function walk(c) { if (typeof c[0] === "number") { lons.push(c[0]); lats.push(c[1]); } else c.forEach(walk); })(g.coordinates);
+      b = [Math.min.apply(null, lons), Math.min.apply(null, lats), Math.max.apply(null, lons), Math.max.apply(null, lats)];
+    }
+    map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { duration: 400, padding: cameraPadding(), maxZoom: 16 });
+  }
+
+  async function loadMarks() {
+    try {
+      var m = await needMarks();
+      savedItems = await m.all();
+      paintMarks();
+    } catch (err) {
+      markNote("Saved items did not load. Check the connection and reload.");
+    }
+  }
+
+  async function saveItems(items, what) {
+    var m;
+    try { m = await needMarks(); }
+    catch (err) { markNote("The save code did not load. Check the connection and try again."); return; }
+    items = items.filter(Boolean);
+    if (!items.length) { markNote("There was nothing to save."); return; }
+    try {
+      await m.add(items);
+      savedItems = await m.all();
+      paintMarks();
+      setStatus("Saved " + what);
+    } catch (err) {
+      markNote(err && err.message === "limit" ? "That would pass the 500-item limit. Delete some saved items first." : "That save did not work. This browser may be out of storage.");
+      setStatus("Not saved");
+    }
+  }
+
+  function setMarkPick(on) {
+    markPick = on;
+    var btn = $("fm-mark-point");
+    if (btn) {
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+      btn.textContent = on ? "TAP THE MAP…" : "ADD POINT";
+    }
+    if (map && map.getCanvas()) map.getCanvas().style.cursor = on || state.measure === "on" ? "crosshair" : "";
+    if (on) {
+      markNote("Tap the map where the point goes. Press the button again to cancel.");
+      setStatus("Tap the map to place the point");
+    } else {
+      paintMarks();
+    }
+  }
+
+  async function placeMark(lat, lon) {
+    setMarkPick(false);
+    var m;
+    try { m = await needMarks(); } catch (err) { markNote("The save code did not load. Check the connection and try again."); return; }
+    var name = markName("Point " + (savedItems.filter(function (i) { return i.kind === "point"; }).length + 1));
+    var elev = null;
+    try { elev = await EXO.terrain.sample(lat, lon); } catch (err) {}
+    var coords = Number.isFinite(elev) ? [lon, lat, Math.round(elev * 10) / 10] : [lon, lat];
+    await saveItems([m.make(name, { type: "Point", coordinates: coords })], name);
+  }
+
+  async function saveRouteAs(kind) {
+    var need = kind === "area" ? 3 : 2;
+    if (measurePoints.length < need) {
+      markNote(kind === "area" ? "Turn MEASURE on and click three or more points, then save the area." : "Turn MEASURE on and click two or more points, then save the line.");
+      setStatus(kind === "area" ? "Click three points on the map" : "Click two points on the map");
+      return;
+    }
+    var m;
+    try { m = await needMarks(); } catch (err) { markNote("The save code did not load. Check the connection and try again."); return; }
+    var pts = measurePoints.map(function (p) { return p.elevKnown && Number.isFinite(p.elev) ? [p.lon, p.lat, p.elev] : [p.lon, p.lat]; });
+    var item;
+    if (kind === "area") {
+      var ring = m.closeRing(pts);
+      item = ring && m.make(markName("Area " + (savedItems.filter(function (i) { return i.kind === "area"; }).length + 1)), { type: "Polygon", coordinates: [ring] });
+    } else {
+      item = m.make(markName("Route " + (savedItems.filter(function (i) { return i.kind === "line"; }).length + 1)), { type: "LineString", coordinates: pts });
+    }
+    await saveItems([item], item ? item.name : "");
+  }
+
+  async function saveOpenFile() {
+    if (!imported) return;
+    var m;
+    try { m = await needMarks(); } catch (err) { markNote("The save code did not load. Check the connection and try again."); return; }
+    var items = imported.fc.features.map(function (f) { return m.make(f.properties.name || imported.name, f.geometry); });
+    await saveItems(items, imported.name);
+  }
+
+  async function deleteMark(item) {
+    try {
+      var m = await needMarks();
+      await m.remove(item.id);
+      savedItems = await m.all();
+      paintMarks();
+      setStatus("Deleted " + item.name);
+    } catch (err) {
+      markNote("That delete did not work. Reload and try again.");
+    }
+  }
+
+  async function clearMarks() {
+    var btn = $("fm-mark-clear");
+    if (!clearArmed) {
+      btn.textContent = "CONFIRM DELETE ALL";
+      markNote("Press CONFIRM DELETE ALL to remove every saved item from this device.");
+      clearArmed = setTimeout(function () { clearArmed = null; btn.textContent = "DELETE ALL"; paintMarks(); }, 5000);
+      return;
+    }
+    clearTimeout(clearArmed);
+    clearArmed = null;
+    btn.textContent = "DELETE ALL";
+    try {
+      var m = await needMarks();
+      await m.clear();
+      savedItems = [];
+      paintMarks();
+      setStatus("Saved items deleted");
+    } catch (err) {
+      markNote("That delete did not work. Reload and try again.");
+    }
+  }
+
+  async function exportMarks(kind) {
+    if (!savedItems.length) return;
+    var tracks;
+    try { tracks = await needTracks(); } catch (err) { markNote("The file writer did not load. Check the connection and try again."); return; }
+    var fc = EXO.marks.collection(savedItems);
+    if (kind === "gpx") saveBytes(new TextEncoder().encode(tracks.featuresGpx(fc)), "exopace-saved.gpx", "application/gpx+xml");
+    else saveBytes(new TextEncoder().encode(tracks.featuresKml(fc, "EXOpace saved")), "exopace-saved.kml", "application/vnd.google-earth.kml+xml");
+    setStatus("Saved items " + kind.toUpperCase() + " downloaded");
   }
 
   function addSheet(lat, lon, quiet) {
@@ -1737,6 +1978,7 @@
         if (key === "measure" || key === "units") syncMeasure();
         if (key === "units" && imported) importNote(importSummaryText());
         if (key === "units" && profile) paintProfile();
+        if (key === "units" && savedItems.length) paintMarks();
         if (key === "layer-slope") {
           slopeTiles = { ok: 0, miss: 0 };
           paintSlopeStatus();
@@ -1777,6 +2019,13 @@
     $("fm-route-clear").onclick = clearRoute;
     $("fm-gpx").onclick = downloadGpx;
     $("fm-kml").onclick = downloadKml;
+    $("fm-mark-point").onclick = function () { setMarkPick(!markPick); };
+    $("fm-mark-line").onclick = function () { saveRouteAs("line"); };
+    $("fm-mark-area").onclick = function () { saveRouteAs("area"); };
+    $("fm-mark-file").onclick = saveOpenFile;
+    $("fm-mark-gpx").onclick = function () { exportMarks("gpx"); };
+    $("fm-mark-kml").onclick = function () { exportMarks("kml"); };
+    $("fm-mark-clear").onclick = clearMarks;
     $("fm-profile-route").onclick = profileRoute;
     $("fm-profile-file").onclick = profileFile;
     $("fm-profile-svg").addEventListener("pointermove", profileHover);
@@ -1853,6 +2102,7 @@
       syncMeasure();
       if (EXO.overlays) EXO.overlays.sync(map, state, setStatus);
       if (scanYear) findTopo(scanYear);
+      loadMarks();
     });
     map.on("move", readout);
     map.on("moveend", function () {
@@ -1868,10 +2118,23 @@
         EXO.link.place(ev.lngLat.lat, ev.lngLat.lng);
         return;
       }
+      if (markPick) {
+        if (moved) { moved = false; return; }
+        placeMark(ev.lngLat.lat, ev.lngLat.lng);
+        return;
+      }
       if (state.measure === "on") {
         if (moved) { moved = false; return; }
         placeMeasure(ev.lngLat.lat, ev.lngLat.lng);
         return;
+      }
+      if (savedItems.length && map.getLayer("saved-point")) {
+        var savedBox = [[ev.point.x - 6, ev.point.y - 6], [ev.point.x + 6, ev.point.y + 6]];
+        var savedHit = map.queryRenderedFeatures(savedBox, { layers: ["saved-point", "saved-line", "saved-fill"] })[0];
+        if (savedHit && !moved) {
+          setStatus("Saved · " + String(savedHit.properties.name));
+          return;
+        }
       }
       if (imported && map.getLayer("imported-point")) {
         var hitBox = [[ev.point.x - 6, ev.point.y - 6], [ev.point.x + 6, ev.point.y + 6]];
