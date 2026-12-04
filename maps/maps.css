@@ -507,6 +507,11 @@ body:has(.fm-body) > main.fm-body {
 .fm-slope-key li { display: inline-flex; align-items: center; gap: 6px; }
 .fm-slope-key i { width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(255,255,255,0.25); display: inline-block; }
 .fm-slope-key[hidden] { display: none; }
+.fm-scan-op { margin: 8px 0 12px; }
+.fm-scan-op[hidden] { display: none; }
+.fm-scan-op label { display: flex; justify-content: space-between; font: 600 12px/1.4 var(--fm-mono); letter-spacing: 0.08em; color: var(--fm-ink); }
+.fm-scan-op output { color: var(--fm-cyan); }
+.fm-scan-op input[type="range"] { width: 100%; min-height: 44px; accent-color: var(--fm-cyan); margin: 2px 0; }
 .fm-profile { margin: 6px 0 10px; padding: 8px 8px 6px; border: 1px solid var(--fm-line-2); border-radius: 12px; background: rgba(126, 224, 255, 0.03); }
 .fm-profile[hidden] { display: none; }
 .fm-profile svg { display: block; width: 100%; height: auto; touch-action: none; }

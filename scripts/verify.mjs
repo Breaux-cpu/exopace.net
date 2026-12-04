@@ -126,7 +126,12 @@ assert(read("mission/index.html").includes("z-index: 200") && read("mission/inde
 assert(meshSw.includes("location.origin"), "Radio SW same-origin only");
 assert(meshSw.includes("exopace-mesh-v77"), "Radio SW cache bumped");
 const mapsSw = read("maps/sw.js");
-assert(mapsSw.includes("exopace-maps-v48"), "Maps SW cache bumped");
+assert(mapsSw.includes("exopace-maps-v49"), "Maps SW cache bumped");
+{
+  const h = read("maps/index.html"), app = read("maps/app.js");
+  assert(/id="fm-scan-op-row" hidden/.test(h) && /<label for="fm-scan-op">/.test(h), "Scan opacity is labelled and hidden until a scan is on the map");
+  assert(app.includes('setPaintProperty("usgs-scan", "raster-opacity", scanOpacity)') && app.includes("scanOpacityUi(false)"), "Scan opacity drives the scan layer and hides with it");
+}
 {
   const h = read("maps/index.html"), ov = read("maps/overlays.js"), st = read("maps/style.js");
   assert(/data-key="layer-mvum"[\s\S]{0,200}data-value="false" aria-pressed="true"/.test(h), "MVUM starts hidden");

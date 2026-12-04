@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="/assets/exo-modern.css?v=14" />
 <link rel="stylesheet" href="/assets/exo-tokens.css" />
 <link rel="stylesheet" href="/assets/exo-layout.css?v=7" data-exo-layout="1" />
-<link rel="stylesheet" href="maps.css?v=22" />
+<link rel="stylesheet" href="maps.css?v=23" />
 </head>
 <body>
 <header class="exo-bar">
@@ -330,11 +330,16 @@
       </section>
       <section class="fm-sec" id="fm-sec-export" role="tabpanel" aria-labelledby="fm-tab-export" data-sec="export" hidden>
         <h2>USGS SCAN</h2>
-        <details class="fm-help"><summary>How this works</summary><p>FIND USGS SCAN asks the USGS catalogue for the scanned paper map of the selected quadrangle. Each year opens their GeoPDF, collar included. SHOW crops that year's scan to the quadrangle. The link keeps that year, and opening the link places it again. The picture is the sharpest overview under about 1.2 MB, not the full sheet. Print draws it in the neatline of the letter pages. The collar names the next cell on each side by that cell's corner. A WGS84 sheet uses transverse mercator. A CONUS NAD27 polyconic sheet is shifted with the published three-parameter datum. Any other projection stays off the map.</p></details>
+        <details class="fm-help"><summary>How this works</summary><p>FIND USGS SCAN asks the USGS catalogue for the scanned paper map of the selected quadrangle. Each year opens their GeoPDF, collar included. SHOW crops that year's scan to the quadrangle. SCAN OPACITY fades it over today's map to compare. The link keeps that year, and opening the link places it again. The picture is the sharpest overview under about 1.2 MB, not the full sheet. Print draws it in the neatline of the letter pages. The collar names the next cell on each side by that cell's corner. A WGS84 sheet uses transverse mercator. A CONUS NAD27 polyconic sheet is shifted with the published three-parameter datum. Any other projection stays off the map.</p></details>
         <div class="fm-row">
           <button type="button" class="fm-btn" id="fm-topo">FIND USGS SCAN</button>
         </div>
         <div id="fm-topo-out" class="fm-note">Pick a USGS quadrangle, then find its scan.</div>
+        <div class="fm-scan-op" id="fm-scan-op-row" hidden>
+          <label for="fm-scan-op">SCAN OPACITY <output id="fm-scan-op-val" for="fm-scan-op">90%</output></label>
+          <input type="range" id="fm-scan-op" min="10" max="100" step="5" value="90" aria-describedby="fm-scan-op-note">
+          <p class="fm-note" id="fm-scan-op-note">Slide left to see today's map through the old USGS sheet: roads, trails and buildings that moved show up as two lines.</p>
+        </div>
         <h2>PRINT</h2>
         <details class="fm-help"><summary>How this works</summary><p>Letter sheets print on US Letter at actual size. A USGS quadrangle prints as true-scale letter tiles of that latitude and longitude cell. The 1 km bar is 40 mm at 1:25,000. Measure the 100 mm bar. A measured route is drawn in the neatline of each page it crosses, and the collar says so. On a quadrangle, the collar also names the next cell north, east, south, and west by that cell's corner. A cell past the sheet grid is omitted.</p></details>
         <div class="fm-row">
@@ -443,7 +448,7 @@
       ["/assets/exo-room.js"],
       ["/assets/exo-aar.js"],
       ["/assets/exo-decide.js",1],
-      ["app.js?v=33"],
+      ["app.js?v=34"],
       ["layout.js?v=1"],
       ["/assets/exo-adsb-ais.js"],
       ["/assets/exo-mavlink.js"],
