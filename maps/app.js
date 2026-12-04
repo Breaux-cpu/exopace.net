@@ -1678,8 +1678,19 @@
     return null;
   }
 
+  var scanOpacity = 0.9;
+
+  function scanOpacityUi(on) {
+    var row = $("fm-scan-op-row");
+    if (row) row.hidden = !on;
+    var input = $("fm-scan-op"), out = $("fm-scan-op-val");
+    if (input) input.value = String(Math.round(scanOpacity * 100));
+    if (out) out.textContent = Math.round(scanOpacity * 100) + "%";
+  }
+
   function clearScanLayer() {
     scanFrame = null;
+    scanOpacityUi(false);
     if (!map) return;
     try {
       if (map.getLayer("usgs-scan")) map.removeLayer("usgs-scan");
@@ -1924,8 +1935,9 @@
         id: "usgs-scan",
         type: "raster",
         source: "usgs-scan",
-        paint: { "raster-opacity": 0.92 },
+        paint: { "raster-opacity": scanOpacity },
       }, before);
+      scanOpacityUi(true);
       setStatus("SCAN ON MAP · " + row.year);
     } catch (err) {
       if (token !== topoToken) return;
@@ -1994,6 +2006,11 @@
         }
         if (EXO.overlays && (key.indexOf("layer-") === 0)) EXO.overlays.sync(map, state, setStatus);
       });
+    });
+    if ($("fm-scan-op")) $("fm-scan-op").addEventListener("input", function () {
+      scanOpacity = Math.max(0.1, Math.min(1, Number(this.value) / 100));
+      if ($("fm-scan-op-val")) $("fm-scan-op-val").textContent = Math.round(scanOpacity * 100) + "%";
+      if (map && map.getLayer("usgs-scan")) map.setPaintProperty("usgs-scan", "raster-opacity", scanOpacity);
     });
     $("fm-locate").onclick = function () {
       if (!navigator.geolocation) { setStatus("NO GPS in this browser"); return; }
