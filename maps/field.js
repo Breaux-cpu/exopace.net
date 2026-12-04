@@ -116,12 +116,12 @@
   }
 
   function lightName(elev) {
-    if (elev > 6) return "DAY";
-    if (elev >= 0) return "GOLDEN HOUR";
-    if (elev >= -6) return "CIVIL TWILIGHT";
-    if (elev >= -12) return "NAUTICAL TWILIGHT";
-    if (elev >= -18) return "ASTRONOMICAL TWILIGHT";
-    return "NIGHT";
+    if (elev > 6) return "day";
+    if (elev >= 0) return "golden hour";
+    if (elev >= -6) return "civil twilight";
+    if (elev >= -12) return "nautical twilight";
+    if (elev >= -18) return "astronomical twilight";
+    return "night";
   }
 
   function nextLight(lat, lon, when) {
@@ -130,12 +130,11 @@
       var at = new Date(when.getTime() + step * 5 * 60000);
       var name = lightName(sunElevation(lat, lon, at));
       if (name !== nowName) {
-        var hh = String(at.getUTCHours()).padStart(2, "0");
-        var mm = String(at.getUTCMinutes()).padStart(2, "0");
-        return name + " " + hh + ":" + mm + "Z";
+        var local = at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+        return name + " " + local;
       }
     }
-    return "STEADY";
+    return "no change in the next 18 hours";
   }
 
   function paint() {
@@ -145,9 +144,9 @@
     var now = new Date();
     var sun = sunElevation(last.lat, last.lon, now);
     var moon = moonElevation(last.lat, last.lon, now);
-    sky.textContent = "SUN " + sun.toFixed(0) + "° " + lightName(sun)
-      + " · MOON " + moon.toFixed(0) + "° EST"
-      + " · NEXT " + nextLight(last.lat, last.lon, now);
+    sky.textContent = "Sun " + sun.toFixed(0) + "° · " + lightName(sun)
+      + " · Moon " + moon.toFixed(0) + "° estimated"
+      + " · Next " + nextLight(last.lat, last.lon, now);
   }
 
   function toast(message) {
@@ -203,10 +202,10 @@
     box.dataset.bound = "1";
     box.addEventListener("click", function (event) {
       var btn = event.target.closest("button[data-copy]");
-      if (!btn || !last) { toast("NO FIX"); return; }
+      if (!btn || !last) { toast("No place yet · pan the map first"); return; }
       var pack = formats(last.lat, last.lon);
       var key = btn.getAttribute("data-copy");
-      if (!pack[key] || pack[key] === "POLAR") { toast(key === "mgrs" ? "POLAR" : "NO FIX"); return; }
+      if (!pack[key] || pack[key] === "POLAR") { toast(key === "mgrs" ? "MGRS does not cover the poles" : "No place yet"); return; }
       copyText(pack[key]);
     });
     ready();

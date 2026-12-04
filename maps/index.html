@@ -35,7 +35,7 @@
   </nav>
 </header>
 <nav class="exo-comms" aria-label="Comms workspaces">
-  <a href="/radio/?tab=listen">MONITOR</a>
+  <a href="/radio/?tab=listen">RADIO</a>
   <a href="/radio/?tab=decode">PASSES</a>
   <a href="/mesh/">MESH</a>
   <a href="/radio/?tab=sentinel">SENTINEL</a>
@@ -44,9 +44,9 @@
     <aside class="fm-dock" id="fm-dock" data-state="peek">
       <div class="fm-panel-head">
         <button type="button" class="fm-grab" id="fm-grab" aria-label="Expand panel" aria-controls="fm-dock" aria-expanded="false"><span></span></button>
-        <p class="fm-status" id="fm-status">LOADING</p>
+        <p class="fm-status" id="fm-status">Loading map…</p>
         <div class="fm-tabs" role="tablist" aria-label="Map tools">
-          <button type="button" role="tab" id="fm-tab-fix" aria-controls="fm-sec-fix" aria-selected="true" tabindex="0" data-tab="fix">FIX</button>
+          <button type="button" role="tab" id="fm-tab-fix" aria-controls="fm-sec-fix" aria-selected="true" tabindex="0" data-tab="fix">Position</button>
           <button type="button" role="tab" id="fm-tab-measure" aria-controls="fm-sec-measure" aria-selected="false" tabindex="-1" data-tab="measure">MEASURE</button>
           <button type="button" role="tab" id="fm-tab-sheet" aria-controls="fm-sec-sheet" aria-selected="false" tabindex="-1" data-tab="sheet">SHEET</button>
           <button type="button" role="tab" id="fm-tab-style" aria-controls="fm-sec-style" aria-selected="false" tabindex="-1" data-tab="style">STYLE</button>
@@ -57,9 +57,10 @@
       </div>
       <div class="fm-panel-body">
       <section class="fm-sec" id="fm-sec-fix" role="tabpanel" aria-labelledby="fm-tab-fix" data-sec="fix">
-        <h2>FIX</h2>
-        <p class="fm-note" id="fm-sky">SUN — · MOON — EST</p>
-        <p class="fm-note" id="fm-ready">TILES —</p>
+        <h2>Position</h2>
+        <p class="fm-note" id="fm-sky">Sun and moon angles show once the map has a place.</p>
+        <p class="fm-note" id="fm-ready">Checking whether map tiles are saved offline…</p>
+        <p class="fm-note">Copy the map center as:</p>
         <div class="fm-row" id="fm-copy">
           <button type="button" class="fm-btn" data-copy="mgrs">MGRS</button>
           <button type="button" class="fm-btn" data-copy="dd">DD</button>
@@ -77,7 +78,7 @@
           <button type="button" data-value="on">ON</button>
         </div>
         <details class="fm-help"><summary>How this works</summary><p>Each click adds a point, up to 24. The latest leg is a WGS84 geodesic. Azimuth is clockwise from north at the start of that leg. Grid north uses that point’s UTM zone. Magnetic north is the World Magnetic Model when NOAA answers. Slope uses those elevations as the rise. ROUTE GPX is a track to import in ATAK or another GPS app. PDF, ATAK, and Garmin pages draw that route on each page it crosses. Every leg shows its own true, grid, and back azimuth. Magnetic azimuth stays with that leg after NOAA answers for its start. The link keeps the route to about one meter.</p></details>
-        <p class="fm-note" id="fm-leg">MEASURE OFF</p>
+        <p class="fm-note" id="fm-leg">Measure is off. Turn it on, then click the map to start a route.</p>
         <div class="fm-row">
           <button type="button" class="fm-btn" id="fm-route-clear">CLEAR ROUTE</button>
           <button type="button" class="fm-btn" id="fm-gpx">ROUTE GPX</button>
@@ -258,7 +259,7 @@
           <a class="fm-btn" href="atak/world-hillshade.xml" download>HILL XML</a>
         </div>
         <h2>OFFLINE TILES &amp; DEM</h2>
-        <p id="exo-vault-status">NO LOCAL PMTILES · DEM CACHE SEPARATE</p>
+        <p id="exo-vault-status">No offline map files on this device. Elevation cache is separate.</p>
         <div class="fm-row">
           <button type="button" class="fm-btn" id="exo-vault-import">IMPORT PMTILES</button>
           <input id="exo-vault-file" type="file" accept=".pmtiles,application/octet-stream" hidden>
@@ -273,7 +274,7 @@
       </section>
       <section class="fm-sec" id="fm-sec-device" role="tabpanel" aria-labelledby="fm-tab-device" data-sec="device" hidden>
         <h2>NODE</h2>
-        <p class="fm-note" id="exo-usb-node-status" data-usb-node-status>NO USB DEVICE · CLICK CONNECT USB</p>
+        <p class="fm-note" id="exo-usb-node-status" data-usb-node-status>No USB device · press Connect USB</p>
         <p class="fm-note" id="exo-usb-node-fallback"></p>
         <div class="fm-row">
           <button type="button" class="fm-btn" id="exo-usb-node-connect" data-usb-node-connect>CONNECT USB NODE</button>
@@ -306,12 +307,12 @@
           <strong id="fm-mgrs">—</strong>
           <span id="fm-scale">SHEET</span>
         </div>
-            <p class="fm-north" id="fm-north">GN —  ·  MAG — CHART</p>
+            <p class="fm-north" id="fm-north">Grid north — · magnetic —</p>
             <p class="fm-purpose">Grid map for land navigation: find a place, read its MGRS grid, print sheets, export to ATAK or Garmin.</p>
         </div>
       <div class="fm-actions">
-        <button type="button" id="fm-locate">LOCATE</button>
-        <button type="button" id="fm-fit">SCALE</button>
+        <button type="button" id="fm-locate" aria-label="Use my location" title="Use my location">My location</button>
+        <button type="button" id="fm-fit" aria-label="Zoom the map to the print scale" title="Zoom the map so it matches the print scale">Zoom to scale</button>
         <button type="button" id="fm-legend" data-exo-sheet-toggle aria-controls="legend" aria-expanded="false">LEGEND</button>
       </div>
       </div>
@@ -333,7 +334,7 @@
   <script src="overlays.js?v=2"></script>
   <script src="mbtiles.js?v=1"></script>
   <script src="topo.js?v=5"></script>
-  <script src="field.js?v=2"></script>
+  <script src="field.js?v=3"></script>
   <script src="/maps/mgrs.js"></script>
 <script src="/assets/exo-bus.js"></script>
 <script src="/assets/exo-state.js"></script>
@@ -345,7 +346,7 @@
   <script src="/assets/exo-room.js"></script>
   <script src="/assets/exo-aar.js"></script>
   <script type="module" src="/assets/exo-decide.js"></script>
-  <script src="app.js?v=24"></script>
+  <script src="app.js?v=25"></script>
   <script src="layout.js?v=1"></script>
   <script src="/assets/exo-adsb-ais.js"></script>
   <script src="/assets/exo-mavlink.js"></script>
