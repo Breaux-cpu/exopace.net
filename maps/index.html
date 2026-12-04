@@ -318,46 +318,85 @@
       </div>
     </div>
   </main>
-  <script src="vendor/maplibre-gl.js?v=1" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js'"></script>
-  <script src="vendor/pmtiles.js?v=1"></script>
-  <script src="pmvault.js?v=1"></script>
-  <script src="/assets/exo-dem.js?v=1"></script>
-  <script src="mgrs.js?v=1"></script>
-  <script src="measure.js?v=4"></script>
-  <script src="sheets.js?v=10"></script>
-  <script src="terrain.js?v=3"></script>
-  <script src="style.js?v=5"></script>
-  <script src="print.js?v=7"></script>
-  <script src="atak.js?v=3"></script>
-  <script src="search.js?v=1"></script>
-  <script src="garmin.js?v=2"></script>
-  <script src="overlays.js?v=2"></script>
-  <script src="mbtiles.js?v=1"></script>
-  <script src="topo.js?v=5"></script>
-  <script src="field.js?v=3"></script>
-  <script src="/maps/mgrs.js"></script>
-<script src="/assets/exo-bus.js"></script>
-<script src="/assets/exo-state.js"></script>
-  <script src="/assets/exo-link.js?v=2"></script>
-  <script src="/assets/exo-webserial.js"></script>
-  <script src="/assets/exo-df.js"></script>
-  <script src="/assets/exo-rf-db.js"></script>
-  <script src="/assets/exo-playbook.js"></script>
-  <script src="/assets/exo-room.js"></script>
-  <script src="/assets/exo-aar.js"></script>
-  <script type="module" src="/assets/exo-decide.js"></script>
-  <script src="app.js?v=25"></script>
-  <script src="layout.js?v=1"></script>
-  <script src="/assets/exo-adsb-ais.js"></script>
-  <script src="/assets/exo-mavlink.js"></script>
-  <script src="/assets/exo-sitrep.js"></script>
-  <script src="/assets/exo-qr-beam.js"></script>
-  <script src="/assets/exo-mission-planner.js"></script>
-  <script src="/assets/exo-swarm.js"></script>
-  <script src="/assets/exo-viewshed.js"></script>
-  <script src="/assets/exo-plume.js"></script>
-  <script src="/assets/exo-layout.js?v=9" data-exo-layout="1"></script>
-  <script src="/assets/exo-cmd.js?v=3"></script>
+  <!-- Scripts load after the first paint so the purpose line and HUD paint before MapLibre runs.
+       Same files, same order; they run in order. -->
+  <script>
+  (function () {
+    var list = [["vendor/maplibre-gl.js?v=1"],
+      ["vendor/pmtiles.js?v=1"],
+      ["pmvault.js?v=1"],
+      ["/assets/exo-dem.js?v=1"],
+      ["mgrs.js?v=1"],
+      ["measure.js?v=4"],
+      ["sheets.js?v=10"],
+      ["terrain.js?v=3"],
+      ["style.js?v=5"],
+      ["print.js?v=7"],
+      ["atak.js?v=3"],
+      ["search.js?v=1"],
+      ["garmin.js?v=2"],
+      ["overlays.js?v=2"],
+      ["mbtiles.js?v=1"],
+      ["topo.js?v=5"],
+      ["field.js?v=3"],
+      ["/maps/mgrs.js"],
+      ["/assets/exo-bus.js"],
+      ["/assets/exo-state.js"],
+      ["/assets/exo-link.js?v=2"],
+      ["/assets/exo-webserial.js"],
+      ["/assets/exo-df.js"],
+      ["/assets/exo-rf-db.js"],
+      ["/assets/exo-playbook.js"],
+      ["/assets/exo-room.js"],
+      ["/assets/exo-aar.js"],
+      ["/assets/exo-decide.js",1],
+      ["app.js?v=26"],
+      ["layout.js?v=1"],
+      ["/assets/exo-adsb-ais.js"],
+      ["/assets/exo-mavlink.js"],
+      ["/assets/exo-sitrep.js"],
+      ["/assets/exo-qr-beam.js"],
+      ["/assets/exo-mission-planner.js"],
+      ["/assets/exo-swarm.js"],
+      ["/assets/exo-viewshed.js"],
+      ["/assets/exo-plume.js"],
+      ["/assets/exo-layout.js?v=9",2],
+      ["/assets/exo-cmd.js?v=3"]];
+    var cdn = "https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js";
+    function load() {
+      var pending = list.map(function (item) {
+        var s = document.createElement("script");
+        s.async = false;
+        if (item[1] === 1) s.type = "module";
+        if (item[1] === 2) s.setAttribute("data-exo-layout", "1");
+        if (item[0].indexOf("vendor/maplibre-gl.js") !== -1) {
+          s.onerror = function () { s.onerror = null; s.src = cdn; };
+        }
+        s.src = item[0];
+        return s;
+      });
+      pending.forEach(function (s) { document.body.appendChild(s); });
+    }
+    function afterPaint(fn) {
+      var done = false;
+      function go() { if (done) return; done = true; fn(); }
+      function frame() { requestAnimationFrame(function () { setTimeout(go, 0); }); }
+      var watching = false;
+      try {
+        var po = new PerformanceObserver(function (l, o) { if (l.getEntries().length) { o.disconnect(); frame(); } });
+        po.observe({ type: "paint", buffered: true });
+        watching = true;
+      } catch (e) {}
+      if (!watching) {
+        if (document.readyState === "complete") frame();
+        else window.addEventListener("load", frame);
+      }
+      // Do not key off window "load": with no parser-blocking scripts it fires before the first paint.
+      setTimeout(go, 4000);
+    }
+    afterPaint(load);
+  })();
+  </script>
 
 <aside class="exo-sheet" id="legend" role="dialog" aria-labelledby="legend-title" data-open="false">
   <button type="button" class="exo-sheet-scrim" data-exo-sheet-close aria-label="Close legend"></button>
