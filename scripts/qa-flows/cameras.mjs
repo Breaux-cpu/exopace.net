@@ -1,4 +1,4 @@
-/** /cameras/ is a bounce page: map #cam= (and optional &at=) to cams.exopace.net. */
+/** /cameras/ is the in-place Cameras shell. The top-level URL stays on exopace.net; cams loads in an iframe. */
 import http from "node:http";
 import https from "node:https";
 
@@ -21,60 +21,64 @@ function getText(url) {
   });
 }
 
-async function followRedirect(page, url) {
-  const nav = page.waitForFunction(() => location.hostname === "cams.exopace.net", { timeout: 12000 }).catch(() => null);
-  await page.goto(url, { waitUntil: "domcontentloaded", timeout: 15000 });
-  await nav;
-  return page.url();
-}
-
-function mapUrl(href) {
-  try { return new URL(href); } catch { return null; }
+async function frameSrc(page) {
+  return page.$eval("#cams-frame", (el) => el.getAttribute("src"));
 }
 
 export const flows = {
   cameras: [
     {
-      name: "plain /cameras/ replaces to cams map",
+      name: "plain /cameras/ stays on exopace.net and frames the cams map",
       test: async (page) => {
-        const dest = await followRedirect(page, baseOf(page) + "/cameras/");
-        const u = mapUrl(dest);
-        const ok = !!u && u.origin + u.pathname === CAMS_MAP && ![...u.searchParams.keys()].length;
-        return { ok, detail: dest };
+        await page.goto(baseOf(page) + "/cameras/", { waitUntil: "domcontentloaded", timeout: 15000 });
+        await new Promise((r) => setTimeout(r, 600));
+        const top = new URL(page.url());
+        const src = await frameSrc(page);
+        const ok = top.pathname === "/cameras/" && !top.hostname.includes("cams.exopace.net")
+          && !!src && src.startsWith(CAMS_MAP) && src.includes("embed=1");
+        return { ok, detail: "top=" + page.url() + " frame=" + src };
       }
     },
     {
-      name: "hash cam+at maps to camera query",
+      name: "hash cam+at maps to camera query inside the frame",
       test: async (page) => {
-        const dest = await followRedirect(page, baseOf(page) + "/cameras/#cam=opencctv:arcgis-TN-lamar&at=35.1495,-90.0490");
-        const u = mapUrl(dest);
-        const ok = !!u && u.origin + u.pathname === CAMS_MAP
+        await page.goto(baseOf(page) + "/cameras/#cam=opencctv:arcgis-TN-lamar&at=35.1495,-90.0490", { waitUntil: "domcontentloaded", timeout: 15000 });
+        await new Promise((r) => setTimeout(r, 600));
+        const top = new URL(page.url());
+        const src = await frameSrc(page);
+        const u = new URL(src, CAMS_MAP);
+        const ok = top.pathname.startsWith("/cameras")
+          && u.origin + u.pathname === CAMS_MAP
+          && u.searchParams.get("embed") === "1"
           && u.searchParams.get("camera") === "opencctv:arcgis-TN-lamar"
           && u.searchParams.get("lat") === "35.1495"
           && u.searchParams.get("lon") === "-90.0490"
           && u.searchParams.get("z") === "13";
-        return { ok, detail: dest };
+        return { ok, detail: "top=" + page.url() + " frame=" + src };
       }
     },
     {
-      name: "hash without coordinates still opens the camera",
+      name: "hash without coordinates still opens the camera in the frame",
       test: async (page) => {
-        const dest = await followRedirect(page, baseOf(page) + "/cameras/#cam=only-an-id");
-        const u = mapUrl(dest);
-        const ok = !!u && u.origin + u.pathname === CAMS_MAP
+        await page.goto(baseOf(page) + "/cameras/#cam=only-an-id", { waitUntil: "domcontentloaded", timeout: 15000 });
+        await new Promise((r) => setTimeout(r, 600));
+        const top = new URL(page.url());
+        const src = await frameSrc(page);
+        const u = new URL(src, CAMS_MAP);
+        const ok = top.pathname.startsWith("/cameras")
           && u.searchParams.get("camera") === "only-an-id"
           && !u.searchParams.has("lat")
           && !u.searchParams.has("lon");
-        return { ok, detail: dest };
+        return { ok, detail: "top=" + page.url() + " frame=" + src };
       }
     },
     {
-      name: "page source has noscript cams link and location.replace",
+      name: "page source embeds cams and does not replace the top-level location",
       test: async (page) => {
         const body = await getText(baseOf(page) + "/cameras/");
-        const hasReplace = body.includes("location.replace") && body.includes(CAMS_MAP);
-        const hasNoscript = /<noscript/i.test(body) && body.includes('href="' + CAMS_MAP + '"');
-        return { ok: hasReplace && hasNoscript, detail: "replace=" + hasReplace + " noscript=" + hasNoscript };
+        const hasFrame = body.includes('id="cams-frame"') && body.includes(CAMS_MAP + "?embed=1");
+        const noBounce = !body.includes("location.replace");
+        return { ok: hasFrame && noBounce, detail: "frame=" + hasFrame + " noBounce=" + noBounce };
       }
     }
   ]

@@ -28,7 +28,7 @@ export const ROUTES = {
   radio: "/radio/",
   maps: "/maps/",
   mesh: "/mesh/",
-  cameras: "https://cams.exopace.net/map",
+  cameras: "/cameras/",
   sentinel: "/sentinel/",
 };
 

@@ -117,7 +117,7 @@ const meshSw = read("mesh/sw.js");
 assert(mocSw.includes('"/mesh"') && mocSw.includes('"/radio"'), "MOC SW skips /mesh/ and /radio/");
 assert(mocSw.includes("/cesium/"), "MOC SW skips /cesium/");
 assert(mocSw.includes('p === "/env.js"') && !/const ASSETS = \[[^\]]*"\/env\.js"/.test(mocSw), "MOC SW no-stores env.js and does not pin it");
-assert(mocSw.includes("exopace-moc-v110"), "MOC SW cache bumped");
+assert(mocSw.includes("exopace-moc-v111"), "MOC SW cache bumped");
 assert(mocSw.includes('cache: "no-store"') && mocSw.includes("noStore"), "MOC SW fetches HUD overlay without HTTP cache");
 assert(!/const ASSETS = \[[^\]]*"\/moc-phone\.css"/.test(mocSw), "MOC SW does not precache moc-phone.css");
 assert(!/const ASSETS = \[[^\]]*["']\/index\.html["']/.test(mocSw) && !/const ASSETS = \[[^\]]*["']\/["']/.test(mocSw), "MOC SW does not precache index.html or /");
@@ -137,14 +137,15 @@ assert(redir.includes("/mesh/*") && redir.includes("/radio/*") && redir.includes
 assert(redir.includes("/lock/*") && redir.includes("/index.html"), "_redirects SPA-falls legacy /lock/* to index.html");
 assert(redir.includes("/maintenance") && redir.includes("/cameras/"), "_redirects keeps /maintenance bouncing to /cameras/");
 
-// --- /cameras/ is a bounce to cams.exopace.net (hash survives; _redirects cannot see it) ---
+// --- /cameras/ is the in-place Cameras shell: shared bar + iframe of cams, no top-level bounce ---
 const camPage = read("cameras/index.html");
-assert(camPage.includes("location.replace") && camPage.includes("https://cams.exopace.net/map"), "/cameras/ replaces to cams map");
-assert(/<noscript/i.test(camPage) && camPage.includes("https://cams.exopace.net/map"), "/cameras/ has a noscript cams link");
-assert(camPage.includes("camera=") && camPage.includes("&lat=") && camPage.includes("&lon=") && camPage.includes("&z=13"), "/cameras/ maps #cam and at= to the cams query");
+assert(camPage.includes('id="cams-frame"') && camPage.includes("https://cams.exopace.net/map?embed=1"), "/cameras/ embeds the cams map");
+assert(!camPage.includes("location.replace"), "/cameras/ does not bounce the top-level page to cams");
+assert(camPage.includes('href="/cameras/" aria-current="page">Cameras'), "/cameras/ marks Cameras current in the shared bar");
+assert(camPage.includes("camera=") && camPage.includes("&lat=") && camPage.includes("&lon=") && camPage.includes("&z=13"), "/cameras/ maps #cam and at= to the iframe query");
 assert(!existsSync(join(root, "cameras/vendor/hls.light.min.js")), "removed unused cameras hls vendor");
-assert(read("assets/exo-layout.js").includes('href: "https://cams.exopace.net/map"') && read("assets/exo-layout.js").includes('label: "Cameras"'), "nav Cameras goes to cams map");
-assert(read("404.html").includes('href="https://cams.exopace.net/map">Cameras') && read("system/index.html").includes('href="https://cams.exopace.net/map">Cameras'), "404 and System Cameras links go to cams map");
+assert(read("assets/exo-layout.js").includes('href: "/cameras/"') && read("assets/exo-layout.js").includes('label: "Cameras"'), "nav Cameras stays on exopace.net/cameras/");
+assert(read("404.html").includes('href="/cameras/">Cameras') && read("system/index.html").includes('href="/cameras/">Cameras'), "404 and System Cameras links stay on /cameras/");
 assert(read("system/index.html").includes('href="/signin/"') && read("signin/index.html").includes("https://cams.exopace.net/account"), "System account link opens /signin/, which sends sign-in to cams /account");
 
 assert(!redir.split("\n").some((l) => l.trim() === "/*              /index.html 200" || l.trim().startsWith("/* ")), "_redirects has no SPA catch-all");
@@ -806,7 +807,7 @@ assert(read("sw.js").includes("/tle/"), "MOC SW skips /tle/ so the snapshot is n
   assert(mission.includes('id="exo-pill-copy"'), "Mission keeps COPY so a lock can be copied as UTC, fix, and target");
   assert(layoutJs.includes("initServiceWorker") && layoutJs.includes(".update()") && layoutJs.includes("controllerchange"), "shared shell checks for a new service worker and reloads or toasts");
   assert(read("sw.js").includes("skipWaiting") && read("sw.js").includes("clients.claim"), "new service worker takes over immediately");
-  for (const [href, label] of [["/mission/", "Mission"], ["/radio/", "Radio"], ["/mesh/", "Mesh"], ["/maps/", "Field Maps"], ["https://cams.exopace.net/map", "Cameras"], ["/sentinel/", "Sentinel"], ["/system/", "System"]]) {
+  for (const [href, label] of [["/mission/", "Mission"], ["/radio/", "Radio"], ["/mesh/", "Mesh"], ["/maps/", "Field Maps"], ["/cameras/", "Cameras"], ["/sentinel/", "Sentinel"], ["/system/", "System"]]) {
     assert(new RegExp('class="hm-card[^"]*" href="' + href.replace(/[/.]/g, "\\$&") + '"[\\s\\S]*?<span class="t">' + label + "</span>").test(home), `home entry card ${label} → ${href}`);
   }
   assert(home.includes('id="hm-install"') && read("assets/exo-home.js").includes("beforeinstallprompt"), "home INSTALL APP control");

@@ -1,49 +1,113 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#04070d" />
+  <meta name="theme-color" content="#04070D" />
+  <meta name="color-scheme" content="dark" />
   <title>EXOpace — Cameras</title>
-  <link rel="canonical" href="https://cams.exopace.net/map" />
+  <meta name="description" content="EXOpace Cameras, shown inside the EXOpace shell so the Cameras tab opens in place." />
+  <link rel="canonical" href="https://exopace.net/cameras/" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cams.exopace.net" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=optional" media="print" onload="this.media='all'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=optional" /></noscript>
+  <link rel="stylesheet" href="/assets/exo-tokens.css" />
+  <link rel="stylesheet" href="/assets/exo-modern.css?v=17" />
+  <link rel="stylesheet" href="/assets/exo-layout.css?v=8" data-exo-layout="1" />
   <style>
-    html, body { margin: 0; min-height: 100dvh; background: #04070d; color: #7ee0ff;
-      font-family: "IBM Plex Mono", ui-monospace, monospace; }
-    body { display: flex; align-items: center; justify-content: center;
-      padding: max(24px, env(safe-area-inset-top, 0px)) 24px max(24px, env(safe-area-inset-bottom, 0px)); }
-    a { display: inline-flex; align-items: center; justify-content: center;
-      min-height: 44px; min-width: 44px; padding: 0 14px;
-      color: #7ee0ff; text-decoration: none; border: 1px solid rgba(126, 224, 255, 0.35); border-radius: 10px; }
-    a:focus-visible { outline: 2px solid #ffb84d; outline-offset: 2px; }
-    p { margin: 0; text-align: center; }
+    html, body { margin: 0; background: #04070d; color: #7ee0ff; }
+    body.cams-shell {
+      height: 100dvh;
+      height: 100svh;
+      overflow: hidden;
+    }
+    body.cams-shell > main {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+    iframe.cams-frame {
+      flex: 1 1 auto;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: #04070d;
+    }
+    .cams-fallback {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+      margin: 0;
+      text-align: center;
+      font: 500 13px/1.4 "IBM Plex Sans", system-ui, sans-serif;
+      color: #9fb0b4;
+      pointer-events: none;
+    }
+    .cams-fallback a { pointer-events: auto; color: #7ee0ff; }
   </style>
-  <script>
-    (function () {
-      var dest = "https://cams.exopace.net/map";
-      var hash = (location.hash || "").replace(/^#/, "");
-      var params = new URLSearchParams(hash);
-      var id = params.get("cam");
-      var at = params.get("at");
-      if (id && id.trim()) {
-        /* cams looks the camera up by id, so a link without &at= still opens it. */
-        dest += "?camera=" + encodeURIComponent(id.trim());
-        var parts = String(at || "").split(",");
-        var lat = parts[0] && parts[0].trim();
-        var lon = parts[1] && parts[1].trim();
-        if (lat && lon && isFinite(Number(lat)) && isFinite(Number(lon))) {
-          dest += "&lat=" + encodeURIComponent(lat) +
-            "&lon=" + encodeURIComponent(lon) +
-            "&z=13";
-        }
-      }
-      location.replace(dest);
-    })();
-  </script>
 </head>
-<body>
-  <p>Cameras now live on <a href="https://cams.exopace.net/map">cams.exopace.net</a>.</p>
+<body class="exo-stage cams-shell">
+<header class="exo-bar">
+  <a class="exo-skip" href="#cams-frame">Skip to content</a>
+  <a class="exo-brand" href="/" aria-label="EXOpace home">EXOPACE</a>
+  <nav class="exo-sites" aria-label="EXOpace surfaces">
+    <a href="/">Home</a>
+    <a href="/mission/">Mission</a>
+    <a href="/radio/">Radio</a>
+    <a href="/mesh/">Mesh</a>
+    <a href="/maps/">Field Maps</a>
+    <a href="/cameras/" aria-current="page">Cameras</a>
+    <a href="/sentinel/">Sentinel</a>
+    <a href="/system/">System</a>
+  </nav>
+</header>
+<main id="exo-main">
+  <iframe
+    class="cams-frame"
+    id="cams-frame"
+    title="Cameras"
+    src="https://cams.exopace.net/map?embed=1"
+    allow="fullscreen; geolocation"
+    referrerpolicy="strict-origin-when-cross-origin"
+  ></iframe>
   <noscript>
-    <p><a href="https://cams.exopace.net/map">Open Cameras on cams.exopace.net</a></p>
+    <p class="cams-fallback">Cameras needs JavaScript for the map. <a href="https://cams.exopace.net/map">Open Cameras on cams.exopace.net</a></p>
   </noscript>
+</main>
+<script>
+  (function () {
+    var frame = document.getElementById("cams-frame");
+    if (!frame) return;
+    var dest = "https://cams.exopace.net/map?embed=1";
+    var hash = (location.hash || "").replace(/^#/, "");
+    var params = new URLSearchParams(hash);
+    var id = params.get("cam");
+    var at = params.get("at");
+    if (id && id.trim()) {
+      dest += "&camera=" + encodeURIComponent(id.trim());
+      var parts = String(at || "").split(",");
+      var lat = parts[0] && parts[0].trim();
+      var lon = parts[1] && parts[1].trim();
+      if (lat && lon && isFinite(Number(lat)) && isFinite(Number(lon))) {
+        dest += "&lat=" + encodeURIComponent(lat) + "&lon=" + encodeURIComponent(lon) + "&z=13";
+      }
+    }
+    if (frame.getAttribute("src") !== dest) frame.setAttribute("src", dest);
+  })();
+</script>
+<script src="/maps/mgrs.js"></script>
+<script src="/assets/exo-bus.js"></script>
+<script src="/assets/exo-state.js"></script>
+<script src="/assets/exo-layout.js?v=9"></script>
 </body>
 </html>

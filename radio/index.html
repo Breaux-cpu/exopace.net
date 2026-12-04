@@ -207,7 +207,7 @@ button.b small{display:block;font-size:11px;font-weight:500;opacity:.85}
 </style>
 <link rel="stylesheet" href="../assets/exo-tokens.css">
 <link rel="stylesheet" href="../assets/exo-layout.css?v=7" data-exo-layout="1">
-<script src="../assets/exo-layout.js?v=8" data-exo-layout="1"></script>
+<script src="../assets/exo-layout.js?v=9" data-exo-layout="1"></script>
 <link rel="stylesheet" href="radio-deck.css?v=8">
 </head><body class="rg-page">
 <header class="exo-bar">
@@ -219,7 +219,7 @@ button.b small{display:block;font-size:11px;font-weight:500;opacity:.85}
     <a href="/radio/" aria-current="page">Radio</a>
     <a href="/mesh/">Mesh</a>
     <a href="/maps/">Field Maps</a>
-    <a href="https://cams.exopace.net/map">Cameras</a>
+    <a href="/cameras/">Cameras</a>
     <a href="/sentinel/">Sentinel</a>
     <a href="/system/">System</a>
   </nav>
@@ -725,7 +725,7 @@ button.b small{display:block;font-size:11px;font-weight:500;opacity:.85}
  <button type="button" class="rg-primary" id="rg-primary" hidden>Listen</button>
 
 </div>
-<script src="radio-deck.js?v=7"></script><script src="../assets/exo-tabs.js?v=2"></script><script src="../assets/exo-cmd.js?v=1"></script><script src="assets/leaflet.min.js"></script><script>
+<script src="radio-deck.js?v=7"></script><script src="../assets/exo-tabs.js?v=2"></script><script src="../assets/exo-cmd.js?v=2"></script><script src="assets/leaflet.min.js"></script><script>
 const T=new URLSearchParams(location.search).get('t')||'Password';
 const RETIRED="No network receiver on this site. Use Receiver → Connect USB SDR.";
 const api=()=>Promise.resolve({error:RETIRED,ok:false});
