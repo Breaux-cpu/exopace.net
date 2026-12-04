@@ -7,7 +7,7 @@
 
   var canvas = document.getElementById("hm-scene");
   if (!canvas) return;
-  var THREE_SRC = "/mesh/three.min.js";
+  var THREE_SRC = "/mesh/three.min.js?v=2";
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function fallback() {
