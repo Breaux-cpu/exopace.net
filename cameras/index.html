@@ -88,6 +88,7 @@
   (function () {
     var frame = document.getElementById("cams-frame");
     if (!frame) return;
+    function apply() {
     var dest = "https://cams.exopace.net/map?embed=1";
     var hash = (location.hash || "").replace(/^#/, "");
     var params = new URLSearchParams(hash);
@@ -103,7 +104,10 @@
       }
     }
     if (frame.getAttribute("src") !== dest) frame.setAttribute("src", dest);
-  })();
+  }
+  apply();
+  window.addEventListener("hashchange", apply);
+})();
 </script>
 <script src="/maps/mgrs.js"></script>
 <script src="/assets/exo-bus.js"></script>
