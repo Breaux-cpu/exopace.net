@@ -31,7 +31,7 @@ export const flows = {
           return c && a && !/CHECKING/.test(c.textContent) && !/CHECKING/.test(a.textContent);
         }, { timeout: 12000 });
         const vals = await page.$$eval(".hm-live .v", (els) => els.map((e) => e.textContent.trim()));
-        const ok = /ONLINE|DEGRADED|UNREACHABLE/.test(vals[0]) && /SIGNED IN|SIGNED OUT|CAN'T REACH CAMS/.test(vals[1]);
+        const ok = /ONLINE|DEGRADED|UNREACHABLE/i.test(vals[0]) && /SIGNED IN|SIGNED OUT|CAN'T REACH CAMS/i.test(vals[1]);
         return { ok, detail: vals.join(" · ") };
       }
     },
