@@ -108,7 +108,7 @@
     var c = document.createElement("canvas");
     c.width = w;
     c.height = h;
-    var ctx = c.getContext("2d");
+    var ctx = c.getContext("2d", { willReadFrequently: true });
     var img = ctx.createImageData(w, h);
     img.data.set(rgba);
     ctx.putImageData(img, 0, 0);
@@ -202,7 +202,7 @@
     var c = document.createElement("canvas");
     c.width = rec.w;
     c.height = rec.h;
-    drawContours(c.getContext("2d"), rec.elev, rec.w, rec.h, interval);
+    drawContours(c.getContext("2d", { willReadFrequently: true }), rec.elev, rec.w, rec.h, interval);
     return new Promise(function (resolve) {
       c.toBlob(async function (blob) {
         resolve(new Uint8Array(await blob.arrayBuffer()));
