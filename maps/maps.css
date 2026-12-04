@@ -484,5 +484,20 @@ body:has(.fm-body) > main.fm-body {
 
 /* Audit fix: one plain line on what Field Maps is for, under the search. */
 .fm-purpose { margin: 2px 0 0; max-width: 34ch; color: var(--fm-ink); font: 400 12px/1.35 var(--fm-sans); letter-spacing: 0; opacity: 0.86; }
-@media (max-width: 719px) { .fm-purpose { font-size: 11px; max-width: none; } }
+@media (max-width: 719px) { .fm-purpose { font-size: 12px; max-width: none; } }
 @media (max-height: 500px) { .fm-purpose { display: none; } }
+
+/* Phone type at least 12px so Lighthouse counts the HUD as legible. */
+@media (max-width: 719px) {
+  .fm-readout span, .fm-north { font: 500 12px/1.35 var(--fm-mono); }
+  .fm-actions button { font-size: 12px; letter-spacing: 0.04em; }
+  .fm-body .fm-tabs button { font-size: 12px !important; letter-spacing: 0.04em !important; }
+  .fm-body .fm-dock .fm-btn, .fm-body .fm-dock a.fm-btn,
+  .fm-body .fm-seg button { font-size: 12px !important; }
+  .fm-body .fm-help > summary { font-size: 12px !important; }
+  .fm-body .fm-dock p.fm-status,
+  .fm-body .fm-dock h2,
+  .fm-dock h2 { font-size: 12px !important; letter-spacing: 0.08em !important; }
+  .maplibregl-ctrl-scale { font-size: 12px !important; }
+  .fm-body .fm-note { font-size: 12px; }
+}
