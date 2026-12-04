@@ -126,7 +126,16 @@ assert(read("mission/index.html").includes("z-index: 200") && read("mission/inde
 assert(meshSw.includes("location.origin"), "Radio SW same-origin only");
 assert(meshSw.includes("exopace-mesh-v77"), "Radio SW cache bumped");
 const mapsSw = read("maps/sw.js");
-assert(mapsSw.includes("exopace-maps-v41"), "Maps SW cache bumped");
+assert(mapsSw.includes("exopace-maps-v42"), "Maps SW cache bumped");
+{
+  const mapsHtmlF1 = read("maps/index.html");
+  const mapsAppF1 = read("maps/app.js");
+  assert(mapsHtmlF1.includes('id="fm-import"') && mapsHtmlF1.includes('id="fm-import-file"') && /accept="[^"]*\.gpx[^"]*\.kml[^"]*\.kmz[^"]*\.geojson/.test(mapsHtmlF1), "Field Maps OPEN FILE takes GPX, KML, KMZ, GeoJSON");
+  assert(mapsHtmlF1.includes('id="fm-kml"') && mapsAppF1.includes('"exopace-route.kml"'), "Field Maps ROUTE KML exports the measured route");
+  assert(mapsAppF1.includes('"tracks.js?v=1"') && !mapsHtmlF1.includes('["tracks.js'), "tracks.js loads only on first use");
+  assert(mapsSw.includes('"/maps/tracks.js?v=1"'), "Maps SW caches tracks.js for offline");
+  assert(/\.fm-btn\[hidden\]\s*\{\s*display:\s*none/.test(read("maps/maps.css")), "hidden Field Maps buttons stay hidden");
+}
 assert(meshSw.includes('cache: "no-store"') && meshSw.includes("noStore"), "Radio SW fetches in-place JS without HTTP cache");
 assert(!/const ASSETS = \[[^\]]*"app\.js"/.test(meshSw), "Radio SW does not precache app.js");
 assert(!meshSw.includes("e.respondWith") || meshSw.includes("url.origin"), "Radio SW does not intercept foreign hosts");

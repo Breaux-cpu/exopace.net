@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="/assets/exo-modern.css?v=14" />
 <link rel="stylesheet" href="/assets/exo-tokens.css" />
 <link rel="stylesheet" href="/assets/exo-layout.css?v=7" data-exo-layout="1" />
-<link rel="stylesheet" href="maps.css?v=18" />
+<link rel="stylesheet" href="maps.css?v=19" />
 </head>
 <body>
 <header class="exo-bar">
@@ -77,11 +77,21 @@
           <button type="button" data-value="off" aria-pressed="true">OFF</button>
           <button type="button" data-value="on">ON</button>
         </div>
-        <details class="fm-help"><summary>How this works</summary><p>Each click adds a point, up to 24. The latest leg is a WGS84 geodesic. Azimuth is clockwise from north at the start of that leg. Grid north uses that point’s UTM zone. Magnetic north is the World Magnetic Model when NOAA answers. Slope uses those elevations as the rise. ROUTE GPX is a track to import in ATAK or another GPS app. PDF, ATAK, and Garmin pages draw that route on each page it crosses. Every leg shows its own true, grid, and back azimuth. Magnetic azimuth stays with that leg after NOAA answers for its start. The link keeps the route to about one meter.</p></details>
+        <details class="fm-help"><summary>How this works</summary><p>Each click adds a point, up to 24. The latest leg is a WGS84 geodesic. Azimuth is clockwise from north at the start of that leg. Grid north uses that point’s UTM zone. Magnetic north is the World Magnetic Model when NOAA answers. Slope uses those elevations as the rise. ROUTE GPX is a track to import in ATAK or another GPS app. ROUTE KML is the same route for Google Earth, ATAK, or CalTopo. PDF, ATAK, and Garmin pages draw that route on each page it crosses. Every leg shows its own true, grid, and back azimuth. Magnetic azimuth stays with that leg after NOAA answers for its start. The link keeps the route to about one meter.</p></details>
         <p class="fm-note" id="fm-leg">Measure is off. Turn it on, then click the map to start a route.</p>
         <div class="fm-row">
           <button type="button" class="fm-btn" id="fm-route-clear">CLEAR ROUTE</button>
           <button type="button" class="fm-btn" id="fm-gpx">ROUTE GPX</button>
+          <button type="button" class="fm-btn" id="fm-kml">ROUTE KML</button>
+        </div>
+        <h2>OPEN A FILE</h2>
+        <details class="fm-help"><summary>How this works</summary><p>OPEN FILE reads a GPX, KML, KMZ, or GeoJSON file from this device and draws its points, lines, and areas. The file is read in this browser. It is not uploaded. A new file replaces the last one. Reloading the page clears it. Tap a named point or line to see its name. Up to 200,000 coordinates are drawn. On a computer you can also drop the file on the map.</p></details>
+        <p class="fm-note" id="fm-import-note" aria-live="polite">No file open. GPX, KML, KMZ, or GeoJSON from this device.</p>
+        <div class="fm-row">
+          <button type="button" class="fm-btn" id="fm-import">OPEN FILE</button>
+          <button type="button" class="fm-btn" id="fm-import-zoom" hidden>ZOOM TO FILE</button>
+          <button type="button" class="fm-btn" id="fm-import-clear" hidden>CLOSE FILE</button>
+          <input id="fm-import-file" type="file" accept=".gpx,.kml,.kmz,.geojson,.json,application/gpx+xml,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz,application/geo+json,application/json" hidden>
         </div>
       </section>
       <section class="fm-sec" id="fm-sec-sheet" role="tabpanel" aria-labelledby="fm-tab-sheet" data-sec="sheet" hidden>
@@ -330,7 +340,7 @@
       ["measure.js?v=4"],
       ["sheets.js?v=10"],
       ["terrain.js?v=3"],
-      ["style.js?v=5"],
+      ["style.js?v=6"],
       ["print.js?v=7"],
       ["atak.js?v=3"],
       ["search.js?v=1"],
@@ -350,7 +360,7 @@
       ["/assets/exo-room.js"],
       ["/assets/exo-aar.js"],
       ["/assets/exo-decide.js",1],
-      ["app.js?v=26"],
+      ["app.js?v=27"],
       ["layout.js?v=1"],
       ["/assets/exo-adsb-ais.js"],
       ["/assets/exo-mavlink.js"],
@@ -423,11 +433,12 @@
         <li><i class="sw" style="background:#2f6f8f"></i>FEMA flood hazard zone. Zone X is lighter. United States only.</li>
         <li><i class="sw" style="background:#8ea84e"></i>OSM broadleaved wood. Needleleaved is darker. Deciduous, where only the cycle is tagged, is tan.</li>
         <li><i class="sw" style="background:#ffe08a"></i>OSM amateur radio. Not a complete repeater list.</li>
+        <li><i class="sw" style="background:#0e7490"></i>Line or area from a file you opened. Amber dots are its points.</li>
         <li><i class="sw" style="background:#9a3412"></i>Measured route on a printed page. Numbered points are the clicks that fall inside that page.</li>
       </ul>
       <section class="lg-section">
         <h3>Measure</h3>
-        <p>Each click adds a point. The latest leg is the WGS84 geodesic. True azimuth is clockwise from true north at the start of that leg. Grid azimuth subtracts grid convergence there, east positive, in that UTM zone. Magnetic azimuth subtracts the World Magnetic Model declination when NOAA returns it. If that line says to use a chart, do that. The total is the sum of the legs. Slope uses the geodesic as the horizontal run and the terrain-tile elevations as the rise. ROUTE GPX is a track. Import that file in ATAK or another GPS app. PDF, ATAK, and Garmin pages draw that same route on each page it crosses. Every leg shows its own true, grid, and back azimuth. Magnetic azimuth stays with that leg after NOAA answers for its start. A shared link keeps the route to about one meter.</p>
+        <p>Each click adds a point. The latest leg is the WGS84 geodesic. True azimuth is clockwise from true north at the start of that leg. Grid azimuth subtracts grid convergence there, east positive, in that UTM zone. Magnetic azimuth subtracts the World Magnetic Model declination when NOAA returns it. If that line says to use a chart, do that. The total is the sum of the legs. Slope uses the geodesic as the horizontal run and the terrain-tile elevations as the rise. ROUTE GPX is a track. Import that file in ATAK or another GPS app. PDF, ATAK, and Garmin pages draw that same route on each page it crosses. Every leg shows its own true, grid, and back azimuth. Magnetic azimuth stays with that leg after NOAA answers for its start. A shared link keeps the route to about one meter. ROUTE KML writes the same route for Google Earth or CalTopo. OPEN FILE draws a GPX, KML, KMZ, or GeoJSON file from this device. It is read in this browser and is not uploaded or kept after a reload.</p>
       </section>
       <section class="lg-section">
         <h3>Grid</h3>

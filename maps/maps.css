@@ -501,3 +501,5 @@ body:has(.fm-body) > main.fm-body {
   .maplibregl-ctrl-scale { font-size: 12px !important; }
   .fm-body .fm-note { font-size: 12px; }
 }
+
+.fm-body .fm-dock .fm-btn[hidden] { display: none !important; }

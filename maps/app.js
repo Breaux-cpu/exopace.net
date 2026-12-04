@@ -479,6 +479,120 @@
     setStatus("Route GPX downloaded");
   }
 
+  var trackLoad = null;
+  var imported = null;
+
+  function needTracks() {
+    if (EXO.tracks) return Promise.resolve(EXO.tracks);
+    if (trackLoad) return trackLoad;
+    trackLoad = new Promise(function (resolve, reject) {
+      var s = document.createElement("script");
+      s.src = "tracks.js?v=1";
+      s.onload = function () { if (EXO.tracks) resolve(EXO.tracks); else reject(new Error("load")); };
+      s.onerror = function () { trackLoad = null; reject(new Error("load")); };
+      document.head.appendChild(s);
+    });
+    return trackLoad;
+  }
+
+  async function downloadKml() {
+    if (measurePoints.length < 2) {
+      setStatus("Click two points on the map");
+      return;
+    }
+    var tracks;
+    try { tracks = await needTracks(); }
+    catch (err) { setStatus("KML writer did not load · check the connection and try again"); return; }
+    var body = tracks.routeKml(measurePoints.map(function (point) {
+      return { lat: point.lat, lon: point.lon, elev: point.elevKnown ? point.elev : null, name: mgrsText(point) };
+    }), "EXOpace route");
+    saveBytes(new TextEncoder().encode(body), "exopace-route.kml", "application/vnd.google-earth.kml+xml");
+    setStatus("Route KML downloaded");
+  }
+
+  function importNote(text) {
+    var el = $("fm-import-note");
+    if (el) el.textContent = text;
+  }
+
+  function paintImportButtons() {
+    if ($("fm-import-zoom")) $("fm-import-zoom").hidden = !imported;
+    if ($("fm-import-clear")) $("fm-import-clear").hidden = !imported;
+  }
+
+  function importSummaryText() {
+    if (!imported) return "No file open. GPX, KML, KMZ, or GeoJSON from this device.";
+    var s = imported.summary;
+    var parts = [];
+    if (s.lines) parts.push(s.lines + (s.lines === 1 ? " line" : " lines") + " (" + EXO.measure.formatDistance(s.lengthM, state.units) + ")");
+    if (s.areas) parts.push(s.areas + (s.areas === 1 ? " area" : " areas"));
+    if (s.points) parts.push(s.points + (s.points === 1 ? " point" : " points"));
+    var when = imported.at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+    return imported.name + " · " + imported.type.toUpperCase() + " · " + parts.join(", ") + " · opened " + when + "."
+      + (imported.truncated ? " Only the first part of this file is drawn." : "")
+      + " It stays on this device until you close it or reload.";
+  }
+
+  function zoomToImport() {
+    if (!imported || !imported.bounds || !map) return;
+    var b = imported.bounds;
+    if (b[0] === b[2] && b[1] === b[3]) {
+      map.easeTo({ center: [b[0], b[1]], zoom: Math.max(map.getZoom(), 14), duration: 400 });
+      return;
+    }
+    map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { duration: 400, padding: cameraPadding(), maxZoom: 16 });
+  }
+
+  function clearImport() {
+    imported = null;
+    var src = map && map.getSource("imported");
+    if (src) src.setData(EXO.mapStyle.empty());
+    importNote(importSummaryText());
+    paintImportButtons();
+    setStatus("File closed");
+  }
+
+  async function openFile(file) {
+    if (!file) return;
+    if (file.size > 25 * 1024 * 1024) {
+      importNote(file.name + " is over 25 MB. Split it or simplify it, then open it again.");
+      setStatus("File too large");
+      return;
+    }
+    importNote("Reading " + file.name + "…");
+    var tracks;
+    try { tracks = await needTracks(); }
+    catch (err) {
+      importNote("The file reader did not load. Check the connection and try again.");
+      setStatus("File reader did not load");
+      return;
+    }
+    var result;
+    try {
+      var bytes = new Uint8Array(await file.arrayBuffer());
+      result = await tracks.fromBytes(file.name, bytes);
+    } catch (err) {
+      importNote(file.name + ": " + (err && err.message ? err.message : "could not be read."));
+      setStatus("File not opened");
+      return;
+    }
+    imported = {
+      name: String(file.name).slice(0, 80),
+      type: /\.kmz$/i.test(file.name) ? "kmz" : result.type,
+      fc: result.fc,
+      summary: tracks.summary(result.fc),
+      bounds: tracks.bounds(result.fc),
+      truncated: result.truncated,
+      at: new Date(),
+    };
+    var src = map && map.getSource("imported");
+    if (src) src.setData(imported.fc);
+    importNote(importSummaryText());
+    paintImportButtons();
+    setStatus("Opened " + imported.name);
+    zoomToImport();
+  }
+
   function addSheet(lat, lon, quiet) {
     if (state.sheets.length >= 24) {
       setStatus("24 page limit");
@@ -1418,6 +1532,7 @@
         }
         applyStyle();
         if (key === "measure" || key === "units") syncMeasure();
+        if (key === "units" && imported) importNote(importSummaryText());
         if (key === "contours" || key === "hill" || key === "secondary" || key.indexOf("layer-") === 0) {
           syncGrid();
           syncGraticule();
@@ -1451,6 +1566,23 @@
     $("fm-save").onclick = saveToCopy;
     $("fm-route-clear").onclick = clearRoute;
     $("fm-gpx").onclick = downloadGpx;
+    $("fm-kml").onclick = downloadKml;
+    $("fm-import").onclick = function () { var input = $("fm-import-file"); input.value = ""; input.click(); };
+    $("fm-import-file").addEventListener("change", function (ev) { openFile(ev.target.files && ev.target.files[0]); });
+    $("fm-import-zoom").onclick = zoomToImport;
+    $("fm-import-clear").onclick = clearImport;
+    var stage = document.querySelector(".fm-stage");
+    if (stage) {
+      stage.addEventListener("dragover", function (ev) {
+        if (ev.dataTransfer && Array.prototype.indexOf.call(ev.dataTransfer.types || [], "Files") >= 0) ev.preventDefault();
+      });
+      stage.addEventListener("drop", function (ev) {
+        var file = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+        if (!file) return;
+        ev.preventDefault();
+        openFile(file);
+      });
+    }
     $("fm-topo").onclick = function () { findTopo(); };
     $("fm-go").addEventListener("submit", goSearch);
     $("fm-q").addEventListener("input", queueSuggest);
@@ -1520,6 +1652,15 @@
         if (moved) { moved = false; return; }
         placeMeasure(ev.lngLat.lat, ev.lngLat.lng);
         return;
+      }
+      if (imported && map.getLayer("imported-point")) {
+        var hitBox = [[ev.point.x - 6, ev.point.y - 6], [ev.point.x + 6, ev.point.y + 6]];
+        var hit = map.queryRenderedFeatures(hitBox, { layers: ["imported-point", "imported-line"] });
+        var named = hit.filter(function (f) { return f.properties && f.properties.name; })[0];
+        if (named && !moved) {
+          setStatus(imported.name + " · " + String(named.properties.name));
+          return;
+        }
       }
       if (map.getLayer("ham-point")) {
         var ham = map.queryRenderedFeatures(ev.point, { layers: ["ham-point"] });

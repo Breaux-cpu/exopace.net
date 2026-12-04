@@ -322,5 +322,39 @@ export const flows = {
         return { ok: !!chooser, detail: chooser ? "file chooser opened (.pmtiles)" : "no chooser" };
       },
     },
+    {
+      name: "ROUTE KML without a route says so",
+      test: async (page) => {
+        await tab(page, "measure");
+        await page.click("#fm-kml");
+        await sleep(500);
+        const st = await status(page);
+        return { ok: /two points/i.test(st), detail: "status " + st };
+      },
+    },
+    {
+      name: "OPEN FILE reads a GPX and draws it",
+      test: async (page) => {
+        const fs = await import("node:fs");
+        const os = await import("node:os");
+        const path = await import("node:path");
+        const file = path.join(os.tmpdir(), "qa-maps-open.gpx");
+        fs.writeFileSync(file, '<?xml version="1.0"?><gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1"><wpt lat="39.99" lon="-105.29"><name>QA point</name></wpt><trk><trkseg><trkpt lat="39.99" lon="-105.29"/><trkpt lat="39.98" lon="-105.29"/></trkseg></trk></gpx>');
+        await tab(page, "measure");
+        const [chooser] = await Promise.all([
+          page.waitForFileChooser({ timeout: 4000 }).catch(() => null),
+          page.click("#fm-import"),
+        ]);
+        if (!chooser) return { ok: false, detail: "no chooser" };
+        await chooser.accept([file]);
+        await page.waitForFunction(() => /opened/.test(document.getElementById("fm-import-note").textContent), { timeout: 15000 }).catch(() => {});
+        const note = await page.$eval("#fm-import-note", (el) => el.textContent);
+        const shown = await page.$eval("#fm-import-clear", (el) => !el.hidden);
+        await page.click("#fm-import-clear");
+        await sleep(300);
+        const after = await page.$eval("#fm-import-note", (el) => el.textContent);
+        return { ok: /1 line/.test(note) && /1 point/.test(note) && shown && /No file open/.test(after), detail: note.slice(0, 60) + " → " + after.slice(0, 20) };
+      },
+    },
   ],
 };
