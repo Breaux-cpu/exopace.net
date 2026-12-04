@@ -4,7 +4,7 @@
 (function () {
   "use strict";
 
-  var THREE_SRC = "/mesh/three.min.js";
+  var THREE_SRC = "/mesh/three.min.js?v=2";
   var canvas = document.getElementById("exo-scene");
   if (!canvas) return;
   if (document.querySelector(".sn-main, #decode, .fm-body, .cam-stage, #composer, #boot-void, #cesiumContainer, .cesium-widget, .maplibregl-map, #map, #globe, canvas.webgl")) {
@@ -17,6 +17,23 @@
   }
 
   var start = function () {
+    var plinth = canvas.parentElement;
+    var hidden = (function () {
+      try {
+        if (window.getComputedStyle(canvas).display === "none") return true;
+        if (plinth && window.getComputedStyle(plinth).display === "none") return true;
+      } catch (err) {}
+      return false;
+    })();
+    // Decorative logo: skip the 670 KB three.js download on phones and when the plinth is hidden.
+    if (hidden) {
+      canvas.remove();
+      return;
+    }
+    if (window.matchMedia("(max-width: 800px)").matches) {
+      canvas.replaceWith(fallback());
+      return;
+    }
     loadScript(THREE_SRC).then(boot).catch(function () {
       canvas.replaceWith(fallback());
     });
@@ -85,7 +102,7 @@
     scene.add(group);
 
     var body = new THREE.Mesh(
-      new THREE.SphereGeometry(1.02, mobile ? 32 : 64, mobile ? 24 : 48),
+      new THREE.SphereGeometry(1.02, mobile ? 32 : 48, mobile ? 24 : 32),
       new THREE.MeshPhysicalMaterial({
         color: 0xd5e0e6,
         metalness: 1,
@@ -103,10 +120,10 @@
       roughness: 0.12,
       envMapIntensity: 1.25,
     });
-    var ringA = new THREE.Mesh(new THREE.TorusGeometry(1.48, 0.028, mobile ? 10 : 16, mobile ? 80 : 160), ringMat);
+    var ringA = new THREE.Mesh(new THREE.TorusGeometry(1.48, 0.028, mobile ? 10 : 12, mobile ? 80 : 96), ringMat);
     ringA.rotation.x = Math.PI / 2.15;
     group.add(ringA);
-    var ringB = new THREE.Mesh(new THREE.TorusGeometry(1.7, 0.018, mobile ? 10 : 16, mobile ? 80 : 160), ringMat.clone());
+    var ringB = new THREE.Mesh(new THREE.TorusGeometry(1.7, 0.018, mobile ? 10 : 12, mobile ? 80 : 96), ringMat.clone());
     ringB.rotation.x = Math.PI / 1.55;
     ringB.rotation.y = 0.55;
     group.add(ringB);
@@ -214,7 +231,7 @@
       panel(0x151c24, 10, 10, new THREE.Vector3(0, 0, -6), null);
       panel(0xd7e8f0, 1.1, 6, new THREE.Vector3(0.4, 1.2, 5.2), { y: Math.PI });
       var pmrem = new THREE.PMREMGenerator(renderer);
-      var tex = pmrem.fromScene(studio, 0.05).texture;
+      var tex = pmrem.fromScene(studio, 0.03).texture;
       pmrem.dispose();
       return tex;
     } catch (err) {
