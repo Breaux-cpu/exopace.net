@@ -28,12 +28,12 @@
       var up = body && body.ok === true;
       var full = up && !!body.mongo;
       chip("hm-st-cams", full ? "ok" : "warn", full ? "Cams online" : "Cams degraded");
-      cell("hm-lv-cams", full ? "ok" : "warn", full ? "ONLINE" : "DEGRADED");
+      cell("hm-lv-cams", full ? "ok" : "warn", full ? "Online" : "Degraded");
     })
     .catch(function () {
       clearTimeout(timer);
       chip("hm-st-cams", "off", "Cams unreachable");
-      cell("hm-lv-cams", "off", "UNREACHABLE");
+      cell("hm-lv-cams", "off", "Unreachable");
     });
 
   // Account: shared shell probe (cached per session).
@@ -41,15 +41,15 @@
     var btn = $("hm-signin");
     if (state === "in") {
       chip("hm-st-acct", "ok", "Signed in");
-      cell("hm-lv-acct", "ok", "SIGNED IN");
+      cell("hm-lv-acct", "ok", "Signed in");
       if (btn) btn.textContent = "Signed in";
     } else if (state === "out") {
       chip("hm-st-acct", "off", "Signed out");
-      cell("hm-lv-acct", "off", "SIGNED OUT");
+      cell("hm-lv-acct", "off", "Signed out");
       if (btn) btn.textContent = "Sign in";
     } else {
       chip("hm-st-acct", "off", "Account unknown");
-      cell("hm-lv-acct", "off", "CAN'T REACH CAMS");
+      cell("hm-lv-acct", "off", "Can't reach cameras");
       if (btn) btn.textContent = "Account";
     }
   }
@@ -66,17 +66,19 @@
     var on = navigator.onLine !== false;
     var mode = standalone() ? "installed" : "browser";
     chip("hm-st-net", on ? "ok" : "off", (on ? "Online" : "Offline") + (mode === "installed" ? " · installed" : ""));
-    cell("hm-lv-net", on ? "ok" : "off", (on ? "ONLINE" : "OFFLINE") + " · " + mode.toUpperCase());
+    cell("hm-lv-net", on ? "ok" : "off", (on ? "Online" : "Offline") + " · " + (mode === "installed" ? "installed" : "this browser"));
   }
   paintNet();
   window.addEventListener("online", paintNet);
   window.addEventListener("offline", paintNet);
 
-  // Clock: this device's own clock in UTC.
+  // Clock: this device's local time, with UTC beside it.
   function pad(n) { return (n < 10 ? "0" : "") + n; }
   function tickClock() {
     var d = new Date();
-    cell("hm-lv-utc", "ok", pad(d.getUTCHours()) + ":" + pad(d.getUTCMinutes()) + ":" + pad(d.getUTCSeconds()) + " UTC");
+    var local = d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", second: "2-digit", timeZoneName: "short" });
+    var utc = pad(d.getUTCHours()) + ":" + pad(d.getUTCMinutes()) + ":" + pad(d.getUTCSeconds()) + " UTC";
+    cell("hm-lv-utc", "ok", local + " · " + utc);
   }
   tickClock();
   setInterval(tickClock, 1000);
