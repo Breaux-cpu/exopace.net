@@ -58,6 +58,7 @@
           attribution: "OpenStreetMap contributors, OpenInfraMap",
         },
         flood: { type: "geojson", data: empty() },
+        pad: { type: "geojson", data: empty(), attribution: "USGS PAD-US" },
         ham: { type: "geojson", data: empty() },
         leaf: { type: "geojson", data: empty() },
         contours: {
@@ -107,6 +108,24 @@
               "AE", "#2f6f8f", "A", "#2f6f8f", "AH", "#3d87a8", "AO", "#3d87a8",
               "VE", "#1d4e6e", "V", "#1d4e6e", "X", "#9eb4c4", "#6f93a8"],
             "fill-opacity": 0.38,
+          },
+        },
+        {
+          id: "pad-fill", type: "fill", source: "pad", layout: { visibility: "none" },
+          paint: {
+            "fill-color": ["match", ["get", "mtype"],
+              "FED", "#c9a227", "STAT", "#4f7fb0", "LOC", "#5f9e63", "TRIB", "#a0522d",
+              "DIST", "#7d98a3", "JNT", "#8a8f4a", "PVT", "#9a9a9a", "NGO", "#9a9a9a", "#bdbdbd"],
+            "fill-opacity": 0.26,
+          },
+        },
+        {
+          id: "pad-line", type: "line", source: "pad", layout: { visibility: "none" },
+          paint: {
+            "line-color": ["match", ["get", "mtype"],
+              "FED", "#7a6114", "STAT", "#2c4f73", "LOC", "#35623a", "TRIB", "#5e2f19", "#5b5b5b"],
+            "line-width": ["interpolate", ["linear"], ["zoom"], 8, 0.5, 14, 1.4],
+            "line-opacity": 0.8,
           },
         },
         {
@@ -407,6 +426,8 @@
     show(map, "power-sub", !!state.layers.power);
     show(map, "pipeline", !!state.layers.pipeline);
     show(map, "flood-fill", !!state.layers.flood);
+    show(map, "pad-fill", !!state.layers.pad);
+    show(map, "pad-line", !!state.layers.pad);
     show(map, "leaf-fill", !!state.layers.leaf);
     show(map, "ham-point", !!state.layers.ham);
     show(map, "ham-label", !!state.layers.ham);
