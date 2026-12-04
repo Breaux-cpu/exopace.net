@@ -265,7 +265,7 @@
     if (state.layers.leaf) tasks.push(["leaf", "leaf", "LEAF", 0.45]);
     for (var i = 0; i < tasks.length; i++) {
       var task = tasks[i];
-      if (spanTooWide(bounds, task[3])) {
+      if (task[0] === "mvum" ? map.getZoom() < 10 : spanTooWide(bounds, task[3])) {
         put(map, task[1], empty());
         notes.push(task[2] + " — ZOOM IN");
         continue;
