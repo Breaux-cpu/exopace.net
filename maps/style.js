@@ -62,6 +62,7 @@
         graticule: { type: "geojson", data: empty() },
         sheets: { type: "geojson", data: empty() },
         measure: { type: "geojson", data: empty() },
+        imported: { type: "geojson", data: empty() },
       },
       layers: [
         { id: "background", type: "background", paint: { "background-color": "#e6dcc6" } },
@@ -179,6 +180,34 @@
             "text-max-width": 14,
           },
           paint: { "text-color": "#14202a", "text-halo-color": "#f4efe4", "text-halo-width": 1.4 },
+        },
+        {
+          id: "imported-fill", type: "fill", source: "imported",
+          filter: ["==", ["get", "kind"], "area"],
+          paint: { "fill-color": "#0e7490", "fill-opacity": 0.14 },
+        },
+        {
+          id: "imported-case", type: "line", source: "imported",
+          filter: ["!=", ["get", "kind"], "point"],
+          layout: { "line-join": "round", "line-cap": "round" },
+          paint: { "line-color": "#f7f3ea", "line-width": 5, "line-opacity": 0.85 },
+        },
+        {
+          id: "imported-line", type: "line", source: "imported",
+          filter: ["!=", ["get", "kind"], "point"],
+          layout: { "line-join": "round", "line-cap": "round" },
+          paint: { "line-color": "#0e7490", "line-width": 2.6 },
+        },
+        {
+          id: "imported-point", type: "circle", source: "imported",
+          filter: ["==", ["get", "kind"], "point"],
+          paint: { "circle-radius": 5.5, "circle-color": "#ffb000", "circle-stroke-color": "#03060b", "circle-stroke-width": 1.5 },
+        },
+        {
+          id: "imported-label", type: "symbol", source: "imported", minzoom: 11,
+          filter: ["all", ["==", ["get", "kind"], "point"], ["!=", ["get", "name"], ""]],
+          layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": 11, "text-offset": [0, 0.9], "text-anchor": "top", "text-max-width": 12 },
+          paint: { "text-color": "#14202a", "text-halo-color": "#f4efe4", "text-halo-width": 1.2 },
         },
         {
           id: "measure-line", type: "line", source: "measure",
