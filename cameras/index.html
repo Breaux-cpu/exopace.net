@@ -88,26 +88,46 @@
   (function () {
     var frame = document.getElementById("cams-frame");
     if (!frame) return;
+    var CAMS = "https://cams.exopace.net";
+    /* Views the shell can show. Anything else is the map. Account and alerts
+       come from the Sign In page, so those open in place too. */
+    var VIEWS = {
+      map: { path: "/map", title: "Cameras" },
+      account: { path: "/account", title: "Cameras account" },
+      alerts: { path: "/alerts", title: "Cameras alerts" }
+    };
     function apply() {
-    var dest = "https://cams.exopace.net/map?embed=1";
-    var hash = (location.hash || "").replace(/^#/, "");
-    var params = new URLSearchParams(hash);
-    var id = params.get("cam");
-    var at = params.get("at");
-    if (id && id.trim()) {
-      dest += "&camera=" + encodeURIComponent(id.trim());
-      var parts = String(at || "").split(",");
-      var lat = parts[0] && parts[0].trim();
-      var lon = parts[1] && parts[1].trim();
-      if (lat && lon && isFinite(Number(lat)) && isFinite(Number(lon))) {
-        dest += "&lat=" + encodeURIComponent(lat) + "&lon=" + encodeURIComponent(lon) + "&z=13";
+      var params = new URLSearchParams((location.hash || "").replace(/^#/, ""));
+      var view = params.get("view");
+      if (!Object.prototype.hasOwnProperty.call(VIEWS, view || "")) view = "map";
+      var dest = CAMS + VIEWS[view].path + "?embed=1";
+      var id = view === "map" ? params.get("cam") : null;
+      var at = params.get("at");
+      if (id && id.trim()) {
+        dest += "&camera=" + encodeURIComponent(id.trim());
+        var parts = String(at || "").split(",");
+        var lat = parts[0] && parts[0].trim();
+        var lon = parts[1] && parts[1].trim();
+        if (lat && lon && isFinite(Number(lat)) && isFinite(Number(lon))) {
+          dest += "&lat=" + encodeURIComponent(lat) + "&lon=" + encodeURIComponent(lon) + "&z=13";
+        }
       }
+      if (frame.getAttribute("src") !== dest) frame.setAttribute("src", dest);
+      if (frame.getAttribute("title") !== VIEWS[view].title) frame.setAttribute("title", VIEWS[view].title);
     }
-    if (frame.getAttribute("src") !== dest) frame.setAttribute("src", dest);
-  }
-  apply();
-  window.addEventListener("hashchange", apply);
-})();
+    apply();
+    window.addEventListener("hashchange", apply);
+
+    /* The framed cams page reports sign-in and sign-out (postMessage, checked
+       origin and source). Re-ask cams /api/me so the top bar and the cached
+       answer for this browser session match. */
+    window.addEventListener("message", function (e) {
+      if (e.origin !== CAMS || e.source !== frame.contentWindow) return;
+      var d = e.data;
+      if (!d || d.type !== "exopace-session") return;
+      if (window.EXO_LAYOUT && window.EXO_LAYOUT.probeMe) window.EXO_LAYOUT.probeMe({ fresh: true });
+    });
+  })();
 </script>
 <script src="/maps/mgrs.js"></script>
 <script src="/assets/exo-bus.js"></script>

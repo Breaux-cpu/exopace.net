@@ -95,10 +95,10 @@ export const flows = {
       }
     },
     {
-      name: "Google button goes to cams with next=/signin/",
+      name: "Google button opens the account view in the /cameras/ shell",
       test: async (page) => {
         const href = await page.$eval("#si-google", (a) => a.getAttribute("href"));
-        return { ok: href === "https://cams.exopace.net/account?next=https%3A%2F%2Fexopace.net%2Fsignin%2F", detail: href };
+        return { ok: href === "/cameras/#view=account", detail: href };
       }
     },
     {
