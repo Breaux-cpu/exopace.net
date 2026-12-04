@@ -195,7 +195,7 @@ async function remember(advert) {
   paintFilters();
   paintDevices();
   if (hits.length) say((hits[0].tier === "strong" ? "HIT " : "FLAG ") + hits[0].label);
-  else say("HEARD · NO SIGNATURE MATCH");
+  else say("Heard a signal, no matching signature");
 }
 
 async function refreshRows() {
@@ -235,13 +235,13 @@ async function onStart() {
       setBusy(true);
       await scanner.pickDevice();
     } else {
-      say(report.cap.ios ? "NEEDS ANDROID APP OR DESKTOP CHROME" : "BLUETOOTH UNAVAILABLE");
+      say(report.cap.ios ? "Needs the Android app or desktop Chrome" : "Bluetooth unavailable");
     }
   } catch (err) {
     setBusy(false);
     const name = err && err.name;
-    if (name === "NotFoundError") say("NO DEVICE SELECTED");
-    else if (name === "SecurityError" || name === "NotAllowedError") say("BLE DENIED");
+    if (name === "NotFoundError") say("No device selected");
+    else if (name === "SecurityError" || name === "NotAllowedError") say("Bluetooth permission denied");
     else say(String((err && err.message) || err));
   }
 }
@@ -252,8 +252,8 @@ async function onPick() {
     await scanner.pickDevice();
   } catch (err) {
     const name = err && err.name;
-    if (name === "NotFoundError") say("NO DEVICE SELECTED");
-    else if (name === "NotAllowedError" || name === "SecurityError") say("BLE DENIED");
+    if (name === "NotFoundError") say("No device selected");
+    else if (name === "NotAllowedError" || name === "SecurityError") say("Bluetooth permission denied");
     else say(String((err && err.message) || err));
     setBusy(false);
   }
@@ -262,7 +262,7 @@ async function onPick() {
 async function onStop() {
   await scanner.stopAll();
   setBusy(false);
-  say("STANDBY");
+  say("Ready");
 }
 
 async function onSerial() {
@@ -272,8 +272,8 @@ async function onSerial() {
   } catch (err) {
     setBusy(false);
     const name = err && err.name;
-    if (name === "NotFoundError") say("NO USB DEVICE SELECTED");
-    else if (name === "NotAllowedError" || name === "SecurityError") say("SERIAL DENIED");
+    if (name === "NotFoundError") say("No USB device selected");
+    else if (name === "NotAllowedError" || name === "SecurityError") say("USB serial permission denied");
     else say(String((err && err.message) || err));
   }
 }
@@ -316,9 +316,9 @@ settings = await loadSettings();
 try {
   entries = await loadPresetEntries(settings.presets || ["global"]);
   if (settings.customEntries && settings.customEntries.length) entries = entries.concat(settings.customEntries);
-  say("STANDBY · " + entries.length + " SIGNATURES LOADED");
+  say("Ready · " + entries.length + " signatures loaded");
 } catch (err) {
-  say("SIGNATURE PRESETS UNAVAILABLE");
+  say("Signature list did not load. Refresh the page.");
 }
 await refreshRows();
 await saveSettings(settings);

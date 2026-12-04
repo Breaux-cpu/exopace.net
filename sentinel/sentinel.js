@@ -4,19 +4,30 @@ import { BLE, FEEDS } from "../assets/exo-config.js";
 import { pull } from "../assets/exo-feeds.js";
 import { decide } from "../assets/exo-decide.js";
 import {
-  catalogNote, epochAgeDays, feedState, findAircraft, findBird, findShip, insideFence, rankText, validWatch,
+  epochAgeDays, feedState, findAircraft, findBird, findShip, insideFence, rankText, validWatch,
 } from "../assets/exo-watch.js";
 
 const statusEl = document.getElementById("sn-status");
 const feedEl = document.getElementById("sn-feed");
 let lane = "all";
 let fix = null;
-let ble = "EXOPACE NODE NOT PAIRED";
+let ble = "No EXOpace node paired";
 let busy = false;
 let last = null;
 let hold = null; // a button's answer that the next check must not overwrite
 
 function say(text) { if (statusEl) statusEl.textContent = text; }
+
+function agePlain(days) {
+  if (days == null || !Number.isFinite(days) || days < 0) return "orbit data age unknown";
+  const stale = days > 7 ? " · stale" : "";
+  if (days < 1) {
+    const hours = Math.max(1, Math.round(days * 24));
+    return "orbit data " + hours + " h old" + stale;
+  }
+  const n = days < 10 ? days.toFixed(1) : String(Math.round(days));
+  return "orbit data " + n + " days old" + stale;
+}
 // A button's answer: if a feed check is still running, it must not overwrite this.
 function answer(text) { if (busy) hold = text; say(text); }
 
@@ -134,14 +145,14 @@ function show(hits, notes) {
   laneNotes.forEach((note) => feedEl.append(card(note.title, note.body)));
   visible.forEach((hit) => feedEl.append(card(hit.title, hit.body, ackButton(hit))));
   if (!visible.length && !laneNotes.length) {
-    feedEl.append(card(lane.toUpperCase(), lane === "active" ? "NO HITS · NOTHING YOU WATCH IS IN VIEW" : "QUIET"));
+    feedEl.append(card(lane === "active" ? "In view" : "This lane", lane === "active" ? "No hits · nothing you watch is in view" : "Nothing to show in this lane."));
   }
 }
 
 async function evaluate() {
   if (busy) return;
   busy = true;
-  say("CHECKING FEEDS");
+  say("Checking feeds…");
   const hits = [];
   const notes = [];
   const watches = await allRows("watches");
@@ -149,80 +160,91 @@ async function evaluate() {
   const queue = await allRows("queue");
   const armed = watches.filter((row) => row.armed);
 
-  const air = await pull(FEEDS.air, remember);
-  const sea = await pull(FEEDS.sea, remember);
+  const needAir = armed.some((row) => row.kind === "icao") || fences.length > 0;
+  const needSea = armed.some((row) => row.kind === "mmsi") || fences.length > 0;
+  const air = needAir ? await pull(FEEDS.air, remember) : { data: { aircraft: [] } };
+  const sea = needSea ? await pull(FEEDS.sea, remember) : { data: { ships: [] } };
   const tle = await loadTle();
   const aircraft = air.data && Array.isArray(air.data.aircraft) ? air.data.aircraft : [];
   const ships = sea.data && Array.isArray(sea.data.ships) ? sea.data.ships : [];
 
-  if (air.error) notes.push({ lane: "air", title: "AIR", body: "Unavailable" });
-  else if (!armed.some((row) => row.kind === "icao") && !fences.length) notes.push({ lane: "air", title: "AIR", body: "NOT WATCHING · ADD AN ICAO HEX OR A GEOFENCE" });
-  else notes.push({ lane: "air", title: "AIR", body: aircraft.length ? aircraft.length + " TRACKS" : "QUIET" });
+  if (!needAir) notes.push({ lane: "air", title: "Air", body: "Not watching · add an ICAO hex or a geofence" });
+  else if (air.error) notes.push({ lane: "air", title: "Air", body: "Aircraft feed did not load. Press Check feeds to try again." });
+  else notes.push({ lane: "air", title: "Air", body: aircraft.length ? aircraft.length + " aircraft in the feed" : "No aircraft in the feed right now" });
 
-  if (sea.error) notes.push({ lane: "sea", title: "SEA", body: "Unavailable" });
-  else notes.push({ lane: "sea", title: "SEA", body: ships.length ? ships.length + " SHIPS · " + (sea.data.region ? String(sea.data.region).toUpperCase() + " SEA ONLY · FINNISH DIGITRAFFIC AIS" : "SEA") : "QUIET" });
+  if (!needSea) notes.push({ lane: "sea", title: "Sea", body: "Not watching · add an MMSI or a geofence" });
+  else if (sea.error) notes.push({ lane: "sea", title: "Sea", body: "Ship feed did not load. Press Check feeds to try again." });
+  else notes.push({ lane: "sea", title: "Sea", body: ships.length ? ships.length + " ships" + (sea.data.region ? " · " + String(sea.data.region) + " sea only · Finnish Digitraffic AIS" : "") : "No ships in the feed right now" });
 
   const ages = tle.birds.map((bird) => epochAgeDays(bird.l1)).filter((age) => age != null);
   const catalogAge = ages.length ? Math.min(...ages) : null;
   const catalogState = tle.notes.length && !tle.birds.length ? "ERROR" : feedState(catalogAge);
-  if (!tle.birds.length) notes.push({ lane: "orbital", title: "ORBITAL", body: catalogState });
-  else notes.push({ lane: "orbital", title: "ORBITAL", body: tle.birds.length + " OBJECTS" + (catalogState === "LIVE" ? "" : " · " + catalogState) + (catalogAge != null ? " · ELEMENTS " + catalogAge.toFixed(1) + " D OLD" : "") + (fix ? "" : " · PRESS LOCATE FOR PASSES") });
+  if (!tle.birds.length) notes.push({ lane: "orbital", title: "Orbit", body: catalogState === "ERROR" ? "Satellite catalog did not load. Refresh the page." : catalogState });
+  else notes.push({ lane: "orbital", title: "Orbit", body: tle.birds.length + " satellites in the catalog" + (catalogAge != null ? " · " + agePlain(catalogAge) : "") + (fix ? "" : " · press Use my location for pass times") });
 
-  notes.push({ lane: "rf", title: "RF", body: "BLE SCAN IS IN RF SCAN ABOVE · WIFI AND CELL NEED HARDWARE · " + ble });
-  notes.push({ lane: "geofences", title: "GEOFENCES", body: fences.length ? fences.length + " ARMED" : "NONE · ADD ONE UNDER GEOFENCE" });
-  if (queue.length) notes.push({ lane: "all", title: "QUEUE", body: queue.length + " QUEUED · LOCAL ONLY" });
+  notes.push({ lane: "rf", title: "RF", body: "Bluetooth scan is in RF Scan above. Wi-Fi and cell need hardware. " + ble + "." });
+  notes.push({ lane: "geofences", title: "Geofences", body: fences.length ? fences.length + " armed" : "None · add one under Geofence" });
+  if (queue.length) notes.push({ lane: "all", title: "Queue", body: queue.length + " queued on this device only" });
 
   armed.forEach((watch) => {
     if (watch.kind === "rf") {
-      notes.push({ lane: "rf", title: "RF " + watch.value, body: "BROWSER CANNOT SCAN WIFI OR CELL" });
+      notes.push({ lane: "rf", title: "RF " + watch.value, body: "This browser cannot scan Wi-Fi or cell. Use an ESP32 over USB or the RF Sentinel Android app." });
       return;
     }
-    if (watch.kind === "icao" && !air.error) {
-      const hit = findAircraft(aircraft, watch.value);
-      if (hit) hits.push({ lane: "air", title: "AIR " + hit.id, body: (hit.call || "NO CALL") + " · " + hit.lat.toFixed(3) + "," + hit.lon.toFixed(3) });
+    if (watch.kind === "icao") {
+      if (air.error) notes.push({ lane: "air", title: "Aircraft " + watch.value, body: "Aircraft feed did not load. Press Check feeds to try again." });
+      else {
+        const hit = findAircraft(aircraft, watch.value);
+        if (hit) hits.push({ lane: "air", title: hit.call || hit.id, body: (hit.call ? hit.id : "no call sign") + " · " + hit.lat.toFixed(3) + "," + hit.lon.toFixed(3) });
+        else notes.push({ lane: "air", title: "Aircraft " + watch.value, body: "Not in the current aircraft feed" });
+      }
     }
-    if (watch.kind === "mmsi" && !sea.error) {
-      const hit = findShip(ships, watch.value);
-      if (hit) hits.push({ lane: "sea", title: "SEA " + hit.id, body: hit.lat.toFixed(3) + "," + hit.lon.toFixed(3) });
+    if (watch.kind === "mmsi") {
+      if (sea.error) notes.push({ lane: "sea", title: "Ship " + watch.value, body: "Ship feed did not load. Press Check feeds to try again." });
+      else {
+        const hit = findShip(ships, watch.value);
+        if (hit) hits.push({ lane: "sea", title: "Ship " + hit.id, body: hit.lat.toFixed(3) + "," + hit.lon.toFixed(3) });
+        else notes.push({ lane: "sea", title: "Ship " + watch.value, body: "Not in the current ship feed" });
+      }
     }
     if (watch.kind === "norad") {
       const bird = findBird(tle.birds, watch.value);
       if (!bird) {
-        notes.push({ lane: "orbital", title: "NORAD " + watch.value, body: catalogNote(tle.birds, watch.value) });
+        notes.push({ lane: "orbital", title: "NORAD " + watch.value, body: "Not in the satellite catalog" });
         return;
       }
       const age = epochAgeDays(bird.l1);
-      const ageText = age == null ? "ERROR" : feedState(age) + " · EPOCH AGE " + age.toFixed(1) + " D";
+      const ageText = agePlain(age);
       if (!fix) {
-        notes.push({ lane: "orbital", title: bird.name, body: ageText + " · NO FIX" });
+        notes.push({ lane: "orbital", title: bird.name, body: ageText + " · press Use my location for pass times" });
         return;
       }
       try {
         const satrec = twoline2satrec(bird.l1, bird.l2);
         const now = observe(satrec, new Date(), fix);
-        if (!now) notes.push({ lane: "orbital", title: bird.name, body: "PROPAGATE FAILED" });
-        else if (now.el > 0) hits.push({ lane: "orbital", title: bird.name, body: "EL " + now.el.toFixed(1) + "° · " + ageText });
-        else notes.push({ lane: "orbital", title: bird.name, body: "BELOW HORIZON · " + ageText });
+        if (!now) notes.push({ lane: "orbital", title: bird.name, body: "Could not compute this pass" });
+        else if (now.el > 0) hits.push({ lane: "orbital", title: bird.name, body: now.el.toFixed(1) + "° above the horizon · " + ageText });
+        else notes.push({ lane: "orbital", title: bird.name, body: "Below the horizon · " + ageText });
       } catch (err) {
-        notes.push({ lane: "orbital", title: bird.name, body: "TLE REJECTED" });
+        notes.push({ lane: "orbital", title: bird.name, body: "Orbit data was rejected" });
       }
     }
   });
 
   const cameraWatches = armed.filter((row) => row.kind === "camera");
-  if (!cameraWatches.length && !fences.length) notes.push({ lane: "cameras", title: "CAMERAS", body: "NOT WATCHING · ADD A CAMERA ID" });
+  if (!cameraWatches.length && !fences.length) notes.push({ lane: "cameras", title: "Cameras", body: "Not watching · add a camera ID" });
   for (const watch of cameraWatches) {
     const cam = await pull(FEEDS.cameras + "?id=" + encodeURIComponent(watch.value), remember);
     const features = cam.data && Array.isArray(cam.data.features) ? cam.data.features : [];
-    if (cam.error) notes.push({ lane: "cameras", title: "CAMERA " + watch.value, body: "Unavailable" });
-    else if (!features.length) notes.push({ lane: "cameras", title: "CAMERA " + watch.value, body: "QUIET" });
+    if (cam.error) notes.push({ lane: "cameras", title: "Camera " + watch.value, body: "Camera feed did not load. Press Check feeds to try again." });
+    else if (!features.length) notes.push({ lane: "cameras", title: "Camera " + watch.value, body: "No location in the camera catalog" });
     else {
       const feature = features[0];
       const coords = feature.geometry && feature.geometry.coordinates;
       notes.push({
         lane: "cameras",
-        title: "CAMERA " + watch.value,
-        body: "IN CATALOG" + (coords ? " · " + Number(coords[1]).toFixed(3) + "," + Number(coords[0]).toFixed(3) : ""),
+        title: "Camera " + watch.value,
+        body: "In the camera catalog" + (coords ? " · " + Number(coords[1]).toFixed(3) + "," + Number(coords[0]).toFixed(3) : ""),
       });
     }
   }
@@ -232,19 +254,19 @@ async function evaluate() {
     aircraft.forEach((row) => {
       if (air.error || !Number.isFinite(row.lat)) return;
       if (insideFence(fence, row)) {
-        hits.push({ lane: "geofences", title: fence.name + " AIR", body: (row.call || row.id || "AIR") + " INSIDE" });
+        hits.push({ lane: "geofences", title: fence.name + " · air", body: (row.call || row.id || "aircraft") + " is inside the fence" });
       }
     });
     ships.forEach((row) => {
       if (sea.error) return;
-      if (insideFence(fence, row)) hits.push({ lane: "geofences", title: fence.name + " SEA", body: row.id + " INSIDE" });
+      if (insideFence(fence, row)) hits.push({ lane: "geofences", title: fence.name + " · sea", body: row.id + " is inside the fence" });
     });
   });
 
   hits.sort((a, b) => rankText(b.body + " " + b.title) - rankText(a.body + " " + a.title));
   const activeCount = hits.length;
   const checked = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  say(hold || (activeCount ? activeCount + " HITS" : "QUIET") + " · CHECKED " + checked);
+  say(hold || (activeCount ? activeCount + (activeCount === 1 ? " hit" : " hits") : "No hits") + " · checked " + checked);
   hold = null;
   last = { hits, notes };
   show(hits, notes);
@@ -282,25 +304,25 @@ document.getElementById("sn-fence").addEventListener("click", async () => {
   }
   const gate = await decide("noul", { name });
   const spam = gate && gate.answers && gate.answers.spam;
-  if (spam && spam.noul >= 0.8) { say("Standby"); return; }
+  if (spam && spam.noul >= 0.8) { say("Please wait"); return; }
   await putRow("fences", { id: id(), name, lat, lon, radiusM, armed: true });
   evaluate();
 });
 
 document.getElementById("sn-fix").addEventListener("click", () => {
-  if (!navigator.geolocation) { answer("NO LOCATION IN THIS BROWSER"); return; }
+  if (!navigator.geolocation) { answer("This browser cannot share location"); return; }
   navigator.geolocation.getCurrentPosition((pos) => {
     fix = { lat: pos.coords.latitude, lon: pos.coords.longitude };
-    say("LOCATED");
+    say("Location set");
     evaluate();
-  }, () => answer("LOCATION BLOCKED OR UNAVAILABLE"), { enableHighAccuracy: true, timeout: 8000 });
+  }, () => answer("Location was blocked or unavailable"), { enableHighAccuracy: true, timeout: 8000 });
 });
 
 document.getElementById("sn-refresh").addEventListener("click", evaluate);
 
 document.getElementById("sn-ble").addEventListener("click", async () => {
   if (!navigator.bluetooth || !navigator.bluetooth.requestDevice) {
-    ble = "THIS BROWSER CANNOT PAIR BLUETOOTH · USE CHROME OR EDGE";
+    ble = "This browser cannot pair Bluetooth · use Chrome or Edge";
     hold = ble;
     say(ble);
     evaluate();
@@ -311,15 +333,15 @@ document.getElementById("sn-ble").addEventListener("click", async () => {
       filters: [{ namePrefix: BLE.namePrefix, services: [BLE.uart] }],
       optionalServices: [BLE.uart],
     });
-    ble = device && device.name ? "LIVE " + device.name : "LIVE";
+    ble = device && device.name ? "paired " + device.name : "node paired";
     say(ble);
   } catch (err) {
-    ble = "NO EXOPACE NODE PICKED";
+    ble = "No EXOpace node picked";
   }
   hold = ble;
   say(ble);
   evaluate();
 });
 
-say("Standby");
+say("Checking feeds…");
 evaluate();
