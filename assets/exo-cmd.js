@@ -34,7 +34,7 @@
     ["Radio", "/radio/"],
     ["Mesh", "/mesh/"],
     ["Field Maps", "/maps/"],
-    ["Cameras", "https://cams.exopace.net/map"],
+    ["Cameras", "/cameras/"],
     ["Sentinel", "/sentinel/"],
     ["Cams", "https://cams.exopace.net/"]
   ];

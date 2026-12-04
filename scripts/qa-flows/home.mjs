@@ -17,7 +17,7 @@ export const flows = {
       name: "seven surface cards with the right targets",
       test: async (page) => {
         const cards = await page.$$eval(".hm-card", (els) => els.map((a) => [a.querySelector(".t").textContent.trim(), a.getAttribute("href")]));
-        const need = { Mission: "/mission/", Radio: "/radio/", Mesh: "/mesh/", "Field Maps": "/maps/", Cameras: "https://cams.exopace.net/map", Sentinel: "/sentinel/", System: "/system/" };
+        const need = { Mission: "/mission/", Radio: "/radio/", Mesh: "/mesh/", "Field Maps": "/maps/", Cameras: "/cameras/", Sentinel: "/sentinel/", System: "/system/" };
         const bad = Object.keys(need).filter((k) => !cards.some(([t, h]) => t === k && h === need[k]));
         return { ok: cards.length === 7 && bad.length === 0, detail: bad.length ? "missing " + bad.join(", ") : cards.map((c) => c[0]).join(" | ") };
       }

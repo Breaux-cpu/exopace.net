@@ -81,7 +81,7 @@ export const flows = {
       name: "jump cluster links to live decks",
       test: async (page) => {
         const hrefs = await page.$$eval(".miss-jumps a", (els) => els.map((a) => a.getAttribute("href")));
-        const need = ["/", "/mission/", "/radio/", "/mesh/", "/maps/", "https://cams.exopace.net/map", "/sentinel/", "/system/", "/signin/"];
+        const need = ["/", "/mission/", "/radio/", "/mesh/", "/maps/", "/cameras/", "/sentinel/", "/system/", "/signin/"];
         const missing = need.filter((n) => !hrefs.includes(n));
         return { ok: missing.length === 0, detail: hrefs.join(" ") };
       }
@@ -110,8 +110,8 @@ export const flows = {
         await new Promise((r) => setTimeout(r, 800));
         const url = page.url();
         if (/cams\.exopace\.net\/map/.test(url) || /\/cameras\/?/.test(url)) return { ok: true, detail: "redirected " + url };
-        const href = await page.$eval('a[href="/cameras/"], a[href="https://cams.exopace.net/map"]', (a) => a.getAttribute("href")).catch(() => null);
-        return { ok: href === "/cameras/" || href === "https://cams.exopace.net/map", detail: "link " + href + " at " + url };
+        const href = await page.$eval('a[href="/cameras/"], a[href="/cameras/"]', (a) => a.getAttribute("href")).catch(() => null);
+        return { ok: href === "/cameras/" || href === "/cameras/", detail: "link " + href + " at " + url };
       }
     }
   ]
