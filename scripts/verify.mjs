@@ -126,7 +126,14 @@ assert(read("mission/index.html").includes("z-index: 200") && read("mission/inde
 assert(meshSw.includes("location.origin"), "Radio SW same-origin only");
 assert(meshSw.includes("exopace-mesh-v77"), "Radio SW cache bumped");
 const mapsSw = read("maps/sw.js");
-assert(mapsSw.includes("exopace-maps-v46"), "Maps SW cache bumped");
+assert(mapsSw.includes("exopace-maps-v47"), "Maps SW cache bumped");
+{
+  const h = read("maps/index.html"), ov = read("maps/overlays.js");
+  assert(/data-key="layer-fire"[\s\S]{0,200}data-value="false" aria-pressed="true"/.test(h) && /data-key="layer-firehist"[\s\S]{0,200}data-value="false" aria-pressed="true"/.test(h), "Fire layers start hidden");
+  assert(ov.includes("WFIGS_Interagency_Perimeters_YearToDate/FeatureServer/0") && ov.includes("InterAgencyFirePerimeterHistory_All_Years_View/FeatureServer/0"), "Fire layers query NIFC directly");
+  assert(ov.includes('"FIRES THIS YEAR", 6') && ov.includes('"FIRE HISTORY", 1.2'), "Fire layers are zoom-gated");
+  assert(h.includes("not evacuation"), "Fire caveat shown");
+}
 {
   const h = read("maps/index.html"), ov = read("maps/overlays.js"), st = read("maps/style.js");
   assert(/data-key="layer-pad"[\s\S]{0,200}data-value="false" aria-pressed="true"/.test(h), "PUBLIC LAND starts hidden");
