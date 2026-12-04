@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { catalogFeed, feedLabel, paintFeed } from "../assets/exo-feed.js";
 
-const now = Date.parse("2026-11-28T00:00:00Z");
+const now = Date.parse("2026-12-05T00:00:00Z");
 const stations = readFileSync(new URL("../tle/stations.txt", import.meta.url), "utf8");
 
 function node(text, className) {

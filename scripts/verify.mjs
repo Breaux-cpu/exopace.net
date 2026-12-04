@@ -777,7 +777,7 @@ for (const rel of ["tle/stations.txt", "tle/visual.txt", "tle/weather.txt"]) {
   assert(existsSync(join(root, rel)) && statSync(join(root, rel)).size > 200, `exists ${rel}`);
 }
 assert(read("tle/stations.txt").includes("ISS (ZARYA)") && read("tle/stations.txt").includes("1 25544U"), "stations snapshot has ISS");
-assert(read("tle/README.md").includes("2026-11-27") && read("tle/README.md").includes("FEED CACHED"), "TLE snapshot is dated and labeled CACHED");
+assert(read("tle/README.md").includes("2026-12-04") && read("tle/README.md").includes("FEED CACHED"), "TLE snapshot is dated and labeled CACHED");
 assert(read("assets/index-B5yAHF7-.js").includes("celestrak\\.org") && read("assets/index-B5yAHF7-.js").includes('?"LIVE":"CACHED"'), "MOC labels same-origin TLE CACHED not LIVE");
 assert(read("_redirects").includes("/tle/*"), "_redirects keeps /tle/ as real files");
 assert(read("sw.js").includes("/tle/"), "MOC SW skips /tle/ so the snapshot is not pinned");
