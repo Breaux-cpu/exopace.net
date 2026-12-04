@@ -302,10 +302,10 @@
     });
   }
 
-  async function sample(lat, lon) {
+  async function sample(lat, lon, zoom) {
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
     if (lat > 85 || lat < -85 || lon > 180 || lon < -180) return null;
-    var z = 14;
+    var z = Number.isInteger(zoom) && zoom >= 6 && zoom <= 14 ? zoom : 14;
     var n = Math.pow(2, z);
     var xf = (lon + 180) / 360 * n;
     var s = Math.sin(lat * Math.PI / 180);

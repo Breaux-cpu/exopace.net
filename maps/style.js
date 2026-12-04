@@ -71,6 +71,7 @@
         sheets: { type: "geojson", data: empty() },
         measure: { type: "geojson", data: empty() },
         imported: { type: "geojson", data: empty() },
+        "profile-cursor": { type: "geojson", data: empty() },
       },
       layers: [
         { id: "background", type: "background", paint: { "background-color": "#e6dcc6" } },
@@ -231,6 +232,10 @@
             "circle-stroke-color": "#14202a",
             "circle-stroke-width": 1.5,
           },
+        },
+        {
+          id: "profile-cursor", type: "circle", source: "profile-cursor",
+          paint: { "circle-radius": 7, "circle-color": "#7ee0ff", "circle-stroke-color": "#03060b", "circle-stroke-width": 2 },
         },
         {
           id: "grid-line", type: "line", source: "grid",

@@ -373,7 +373,79 @@
   }
 
   root.EXO = root.EXO || {};
+  function hav(a, b) {
+    var r = 6371008.8;
+    var p1 = a[1] * Math.PI / 180;
+    var p2 = b[1] * Math.PI / 180;
+    var dl = (b[0] - a[0]) * Math.PI / 180;
+    var h = Math.pow(Math.sin((p2 - p1) / 2), 2) + Math.cos(p1) * Math.cos(p2) * Math.pow(Math.sin(dl / 2), 2);
+    return 2 * r * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+
+  /* Evenly spaced samples along a [lon, lat] line: [{lon, lat, d}] with d in meters from the start. */
+  function profileSamples(line, count) {
+    if (!line || line.length < 2) return [];
+    var n = Math.max(2, Math.min(400, count || 120));
+    var cum = [0];
+    for (var i = 1; i < line.length; i++) cum.push(cum[i - 1] + hav(line[i - 1], line[i]));
+    var total = cum[cum.length - 1];
+    if (!(total > 0)) return [];
+    var out = [];
+    var seg = 1;
+    for (var k = 0; k < n; k++) {
+      var d = total * k / (n - 1);
+      while (seg < line.length - 1 && cum[seg] < d) seg++;
+      var span = cum[seg] - cum[seg - 1];
+      var t = span > 0 ? (d - cum[seg - 1]) / span : 0;
+      var a = line[seg - 1];
+      var b = line[seg];
+      out.push({ lon: a[0] + (b[0] - a[0]) * t, lat: a[1] + (b[1] - a[1]) * t, d: d });
+    }
+    return out;
+  }
+
+  /* Climb and descent count a change only once it passes `step` meters, so 10 m tile noise is not summed. */
+  function profileStats(samples, step) {
+    var th = step == null ? 3 : step;
+    var known = (samples || []).filter(function (s) { return Number.isFinite(s.elev); });
+    if (known.length < 2) return null;
+    var min = Infinity;
+    var max = -Infinity;
+    var gain = 0;
+    var loss = 0;
+    var ref = known[0].elev;
+    known.forEach(function (s) {
+      if (s.elev < min) min = s.elev;
+      if (s.elev > max) max = s.elev;
+      var diff = s.elev - ref;
+      if (diff >= th) { gain += diff; ref = s.elev; }
+      else if (diff <= -th) { loss -= diff; ref = s.elev; }
+    });
+    /* Steepest grade over at least `window` meters (100 m, or a twentieth of a long line), not pixel to pixel. */
+    var total = samples[samples.length - 1].d;
+    var win = Math.max(100, total / 20);
+    var steepest = 0;
+    var j = 0;
+    for (var i = 0; i < known.length; i++) {
+      if (j < i) j = i;
+      while (j < known.length && known[j].d - known[i].d < win) j++;
+      if (j >= known.length) break;
+      var run = known[j].d - known[i].d;
+      if (run > 0) steepest = Math.max(steepest, Math.abs(known[j].elev - known[i].elev) / run);
+    }
+    return {
+      min: min, max: max, gain: gain, loss: loss,
+      start: known[0].elev, end: known[known.length - 1].elev,
+      distanceM: samples[samples.length - 1].d,
+      known: known.length, total: samples.length,
+      steepestPct: steepest * 100,
+      steepWindowM: win,
+    };
+  }
+
   root.EXO.measure = {
+    profileSamples: profileSamples,
+    profileStats: profileStats,
     vincenty: vincenty,
     solve: solve,
     gridAzimuth: gridAzimuth,

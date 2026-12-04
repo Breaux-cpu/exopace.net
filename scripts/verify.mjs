@@ -126,7 +126,14 @@ assert(read("mission/index.html").includes("z-index: 200") && read("mission/inde
 assert(meshSw.includes("location.origin"), "Radio SW same-origin only");
 assert(meshSw.includes("exopace-mesh-v77"), "Radio SW cache bumped");
 const mapsSw = read("maps/sw.js");
-assert(mapsSw.includes("exopace-maps-v43"), "Maps SW cache bumped");
+assert(mapsSw.includes("exopace-maps-v44"), "Maps SW cache bumped");
+{
+  const h = read("maps/index.html"), ap = read("maps/app.js"), me = read("maps/measure.js");
+  assert(h.includes('id="fm-profile-route"') && h.includes('id="fm-profile-svg"') && h.includes('role="img" aria-labelledby="fm-profile-sum"'), "ELEVATION PROFILE has a labelled chart");
+  assert(h.includes('id="fm-profile-file" hidden'), "PROFILE FILE LINE starts hidden until a file has a line");
+  assert(me.includes("function profileSamples") && me.includes("function profileStats"), "profile sampling and climb/descent live in measure.js");
+  assert(ap.includes("Heights: USGS 3DEP 10 m (AWS Terrain Tiles).") && ap.includes("Elevation tiles did not load, so there is no profile."), "profile names its source and says when heights fail");
+}
 {
   const h = read("maps/index.html"), st = read("maps/style.js"), tr = read("maps/terrain.js"), ap = read("maps/app.js");
   assert(h.includes('data-key="layer-slope"') && /data-key="layer-slope"[\s\S]{0,200}data-value="false" aria-pressed="true"/.test(h), "SLOPE layer exists and starts hidden");
