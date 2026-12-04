@@ -223,8 +223,6 @@
     var a = map.unproject([map.project(lngLat).x - 8, map.project(lngLat).y + 8]);
     var b = map.unproject([map.project(lngLat).x + 8, map.project(lngLat).y - 8]);
     var geom = encodeURIComponent([a.lng, a.lat, b.lng, b.lat].join(","));
-    var fields = ["id", "name", "mvum_symbol_name", "seasonal", "forestname", "districtname"];
-    MVUM_FIELDS.forEach(function (f) { fields.push(f[0], f[0].replace("inches", "") + "_datesopen"); });
     for (var layer = 1; layer <= 2; layer++) {
       var r = await fetch(MVUM + "/" + layer + "/query?where=1%3D1&geometry=" + geom + "&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&returnGeometry=false&resultRecordCount=1&f=json&outFields=*");
       if (!r.ok) throw new Error("unavailable");
@@ -282,7 +280,7 @@
           put(map, task[1], empty());
           notes.push(task[2] + " UNAVAILABLE");
         } else if (task[0] === "mvum") {
-          notes.push(data.count ? "MVUM " + data.roads + " roads, " + data.trails + " trails · USFS, designated for motor vehicles" : "MVUM — NONE IN VIEW (outside designated National Forest routes)");
+          notes.push(data.count ? "MVUM " + data.roads + " roads, " + data.trails + " trails · USFS, designated for motor vehicles" : "MVUM — NONE IN VIEW · only National Forest routes designated for motor vehicles are listed");
         } else if (data.error === "zoom") {
           put(map, task[1], empty());
           notes.push(task[2] + " — ZOOM IN");
