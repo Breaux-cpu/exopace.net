@@ -126,7 +126,16 @@ assert(read("mission/index.html").includes("z-index: 200") && read("mission/inde
 assert(meshSw.includes("location.origin"), "Radio SW same-origin only");
 assert(meshSw.includes("exopace-mesh-v77"), "Radio SW cache bumped");
 const mapsSw = read("maps/sw.js");
-assert(mapsSw.includes("exopace-maps-v42"), "Maps SW cache bumped");
+assert(mapsSw.includes("exopace-maps-v43"), "Maps SW cache bumped");
+{
+  const h = read("maps/index.html"), st = read("maps/style.js"), tr = read("maps/terrain.js"), ap = read("maps/app.js");
+  assert(h.includes('data-key="layer-slope"') && /data-key="layer-slope"[\s\S]{0,200}data-value="false" aria-pressed="true"/.test(h), "SLOPE layer exists and starts hidden");
+  assert(h.includes('data-value="multi">MULTI') && st.includes('state.hill === "multi"'), "MULTI hillshade option draws hill-local");
+  assert(/"slope-local":\s*\{[\s\S]{0,200}minzoom: 12/.test(st) && st.includes('id: "slope", type: "raster", source: "slope-local", minzoom: 12'), "SLOPE is zoom-gated at 12");
+  assert(tr.includes("slopePng") && tr.includes("SLOPE_CLASSES") && ap.includes('addProtocol("slope"'), "slope tiles are drawn on the device");
+  assert(ap.includes("SLOPE — ZOOM IN") && ap.includes("SLOPE UNAVAILABLE"), "SLOPE says when to zoom in and when tiles fail");
+  assert(h.includes("USGS 3DEP 10 m elevation (AWS Terrain Tiles, built Nov 2017)"), "SLOPE names its source and date");
+}
 {
   const mapsHtmlF1 = read("maps/index.html");
   const mapsAppF1 = read("maps/app.js");

@@ -503,3 +503,7 @@ body:has(.fm-body) > main.fm-body {
 }
 
 .fm-body .fm-dock .fm-btn[hidden] { display: none !important; }
+.fm-slope-key ul { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 4px 0 10px; padding: 0; font: 12px/1.4 var(--fm-mono); color: var(--fm-ink); }
+.fm-slope-key li { display: inline-flex; align-items: center; gap: 6px; }
+.fm-slope-key i { width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(255,255,255,0.25); display: inline-block; }
+.fm-slope-key[hidden] { display: none; }
