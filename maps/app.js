@@ -90,10 +90,10 @@
       var g = EXO.mgrs.convergence(c.lat, c.lng);
       var key = c.lat.toFixed(1) + "," + c.lng.toFixed(1);
       var mag = Object.prototype.hasOwnProperty.call(magCache, key) ? magCache[key] : undefined;
-      var magText = mag === undefined ? "MAG …" : mag == null ? "MAG — CHART" : "MN " + Math.abs(mag).toFixed(1) + "° " + (mag >= 0 ? "E" : "W");
-      return "GN " + Math.abs(g).toFixed(1) + "° " + (g >= 0 ? "E" : "W") + "  ·  " + magText;
+      var magText = mag === undefined ? "magnetic …" : mag == null ? "magnetic (use a current chart)" : "magnetic north " + Math.abs(mag).toFixed(1) + "° " + (mag >= 0 ? "E" : "W");
+      return "Grid north " + Math.abs(g).toFixed(1) + "° " + (g >= 0 ? "E" : "W") + "  ·  " + magText;
     } catch (err) {
-      return "GN —  ·  MAG — CHART";
+      return "Grid north — · magnetic —";
     }
   }
 
@@ -139,14 +139,14 @@
     if (!past.length) return;
     future.push(snap());
     restore(past.pop());
-    setStatus("UNDO");
+    setStatus("Undo");
   }
 
   function redo() {
     if (!future.length) return;
     past.push(snap());
     restore(future.pop());
-    setStatus("REDO");
+    setStatus("Redo");
   }
 
   function sheetFC() {
@@ -323,15 +323,15 @@
     var el = $("fm-leg");
     if (!el) return;
     if (state.measure !== "on") {
-      el.textContent = "MEASURE OFF";
+      el.textContent = "Measure is off. Turn it on, then click the map to start a route.";
       return;
     }
     if (measurePoints.length === 0) {
-      el.textContent = "CLICK THE START";
+      el.textContent = "Click the map to start the route.";
       return;
     }
     if (measurePoints.length === 1) {
-      el.textContent = "CLICK THE NEXT POINT";
+      el.textContent = "Click the next point on the map.";
       return;
     }
     var a = measurePoints[measurePoints.length - 2];
@@ -340,16 +340,16 @@
     try {
       legs = measureLegs();
     } catch (err) {
-      el.textContent = "OUTSIDE THE MEASURE GRID";
+      el.textContent = "That click is outside the measure grid.";
       return;
     }
     var result = legs[legs.length - 1];
     if (!result && measurePoints.length === 2) {
-      el.textContent = "NO GEODETIC SOLUTION";
+      el.textContent = "Could not compute that distance.";
       return;
     }
     if (result && result.distanceM === 0 && measurePoints.length === 2) {
-      el.textContent = "SAME POINT";
+      el.textContent = "Same point.";
       return;
     }
     var lines = [];
@@ -371,7 +371,7 @@
       lines.push(head + EXO.measure.formatDistance(leg.distanceM, state.units));
       if (leg.trueAz != null) {
         lines.push("TRUE " + EXO.measure.azText(leg.trueAz) + "  ·  GRID " + EXO.measure.azText(leg.gridAz) + (zone === "" ? "" : " Z" + zone));
-        lines.push(leg.magAz == null ? "MAG — CHART" : "MAG " + EXO.measure.azText(leg.magAz));
+        lines.push(leg.magAz == null ? "magnetic (use a current chart)" : "magnetic " + EXO.measure.azText(leg.magAz));
         lines.push("BACK " + EXO.measure.azText(leg.backTrue));
       }
     }
@@ -443,11 +443,11 @@
 
   function placeMeasure(lat, lon) {
     if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -80 || lat > 84) {
-      setStatus("OUTSIDE THE MEASURE GRID");
+      setStatus("Outside the measure grid");
       return;
     }
     if (measurePoints.length >= 24) {
-      setStatus("24 POINT LIMIT");
+      setStatus("24 point limit");
       return;
     }
     measurePoints.push({ lat: lat, lon: lon, elev: null, elevKnown: false, decl: null, declKnown: false });
@@ -459,12 +459,12 @@
     measurePoints = [];
     measureToken += 1;
     syncMeasure();
-    setStatus(state.measure === "on" ? "ROUTE CLEARED" : "MEASURE OFF");
+    setStatus(state.measure === "on" ? "Route cleared" : "Measure off");
   }
 
   function downloadGpx() {
     if (measurePoints.length < 2) {
-      setStatus("CLICK TWO POINTS");
+      setStatus("Click two points on the map");
       return;
     }
     var body = EXO.measure.gpx(measurePoints.map(function (point) {
@@ -476,12 +476,12 @@
       };
     }));
     saveBytes(new TextEncoder().encode(body), "exopace-route.gpx", "application/gpx+xml");
-    setStatus("ROUTE GPX");
+    setStatus("Route GPX downloaded");
   }
 
   function addSheet(lat, lon, quiet) {
     if (state.sheets.length >= 24) {
-      setStatus("24 PAGE LIMIT");
+      setStatus("24 page limit");
       return;
     }
     if (!quiet) remember();
@@ -491,7 +491,7 @@
         ? EXO.sheets.at(lat, lon, state.scale, state.orient)
         : EXO.sheets.quadAt(lat, lon, state.series);
     }
-    catch (err) { setStatus("OUTSIDE THE SHEET GRID"); return; }
+    catch (err) { setStatus("Outside the sheet grid"); return; }
     if (state.sheets.some(function (s) { return s.id === sheet.id; })) {
       state.active = sheet.id;
     } else {
@@ -722,7 +722,7 @@
           inner += 1;
           guard += 1;
           if (state.sheets.length >= 24) {
-            setStatus("24 PAGE LIMIT");
+            setStatus("24 page limit");
             syncSheets();
             return;
           }
@@ -735,7 +735,7 @@
         }
         lat = nextLat == null ? lat + spec.dLat : nextLat + 1e-8;
       }
-      setStatus("QUADS FILLED");
+      setStatus("Quadrangles filled");
       return;
     }
     var ground = EXO.sheets.size(state.scale, state.orient);
@@ -746,14 +746,14 @@
     for (var lat = b.getSouth(); lat < b.getNorth(); lat += dLat) {
       for (var lon = b.getWest(); lon < b.getEast(); lon += dLon) {
         if (state.sheets.length >= 24) {
-          setStatus("24 PAGE LIMIT");
+          setStatus("24 page limit");
           syncSheets();
           return;
         }
         addSheet(lat, lon, true);
       }
     }
-    setStatus("PAGES FILLED");
+    setStatus("Pages filled");
   }
 
   function fillView() {
@@ -844,16 +844,16 @@
           ? EXO.sheets.at(c.lat, c.lng, state.scale, state.orient)
           : EXO.sheets.quadAt(c.lat, c.lng, state.series)];
       } catch (err) {
-        setStatus("OUTSIDE THE SHEET GRID");
+        setStatus("Outside the sheet grid");
         return null;
       }
-      setStatus("NO PAGE PICKED — SHEET UNDER THE CENTER");
+      setStatus("No page picked — the sheet under the center");
     }
     var pages = [];
     for (var i = 0; i < sheets.length; i++) {
       var part = sheets[i].kind === "quad" ? EXO.sheets.letterTiles(sheets[i]) : [sheets[i]];
       if (!part.length || pages.length + part.length > 36) {
-        setStatus("36 PAGE LIMIT — PRINT ONE QUADRANGLE AT A TIME");
+        setStatus("36 page limit — print one quadrangle at a time");
         return null;
       }
       pages = pages.concat(part);
@@ -908,7 +908,7 @@
       saveBytes(EXO.print.pdf(pages), "exopace-field-map.pdf", "application/pdf");
       setStatus(routeNote(pack, "PDF READY — PRINT AT ACTUAL SIZE"));
     } catch (err) {
-      setStatus("PDF FAILED");
+      setStatus("PDF FAILED · try again");
     }
   }
 
@@ -926,9 +926,9 @@
       var note = route ? " — ROUTE LINE IN THE FILE" : "";
       if (how === "shared") setStatus(routeNote(pack, "SHARE SHEET — PICK ATAK") + note);
       else if (how === "saved") setStatus(routeNote(pack, "KMZ SAVED — OPEN IT IN ATAK") + note);
-      else setStatus("SHARE CANCELLED");
+      else setStatus("Share cancelled");
     } catch (err) {
-      setStatus("ATAK EXPORT FAILED");
+      setStatus("ATAK export failed");
     }
   }
 
@@ -948,7 +948,7 @@
       var pack = await renderSheets(true);
       if (!pack) return;
       if (pack.sheets.length > 100) {
-        setStatus("GARMIN LIMIT IS 100 IMAGES");
+        setStatus("Garmin limit is 100 images");
         return;
       }
       var jpegs = [];
@@ -960,14 +960,14 @@
         ? "GARMIN KMZ — COPY TO Garmin/CustomMaps — " + skipped + " DATE-LINE PAGE LEFT OUT"
         : "GARMIN KMZ — COPY TO Garmin/CustomMaps"));
     } catch (err) {
-      setStatus("GARMIN EXPORT FAILED");
+      setStatus("Garmin export failed");
     }
   }
 
   async function sendMbtiles() {
     var sheets = state.sheets.slice();
     if (!sheets.length) {
-      setStatus("PICK A PAGE FIRST");
+      setStatus("Pick a page first");
       return;
     }
     try {
@@ -978,7 +978,7 @@
       note += how === "shared" ? " — PICK ATAK" : " — IMPORT THE FILE IN ATAK";
       setStatus(note);
     } catch (err) {
-      setStatus("MBTILES FAILED");
+      setStatus("MBTiles failed");
     }
   }
 
@@ -1033,22 +1033,22 @@
     ev.preventDefault();
     var q = $("fm-q").value.trim();
     var hit = null;
-    try { hit = EXO.search.parse(q); } catch (err) { setStatus("BAD MGRS"); return; }
+    try { hit = EXO.search.parse(q); } catch (err) { setStatus("That is not a valid MGRS grid"); return; }
     if (hit) { hideSuggest(); flyTo(hit); return; }
-    setStatus("SEARCHING");
+    setStatus("Searching…");
     try {
       var res = await fetch("/api/geocode?q=" + encodeURIComponent(q));
       var rows = res.ok ? await res.json() : [];
-      if (!rows.length) { setStatus("NO MATCH"); hideSuggest(); return; }
+      if (!rows.length) { setStatus("No match"); hideSuggest(); return; }
       hideSuggest();
       flyTo({ lon: rows[0].lon, lat: rows[0].lat, zoom: 13, label: rows[0].label });
     } catch (err) {
-      setStatus("SEARCH FAILED");
+      setStatus("Search failed · try again");
     }
   }
 
   function zoomToPages() {
-    if (!state.sheets.length) { setStatus("NO PAGES"); return; }
+    if (!state.sheets.length) { setStatus("NO PAGES · add a sheet first"); return; }
     var bounds = new maplibregl.LngLatBounds();
     state.sheets.forEach(function (s) {
       bounds.extend([s.sw.lon, s.sw.lat]);
@@ -1061,7 +1061,7 @@
 
   async function saveToCopy() {
     if (!state.offline) {
-      setStatus("SHEET SAVE RUNS ON THE VQ COPY");
+      setStatus("Sheet save runs on the vq copy");
       return;
     }
     var sheets = state.sheets.slice();
@@ -1089,7 +1089,7 @@
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ tiles: tiles }),
     });
-    if (!res.ok) { setStatus("COPY DID NOT SAVE"); return; }
+    if (!res.ok) { setStatus("Copy did not save"); return; }
     var data = await res.json();
     setStatus("SAVED " + data.saved + " TILES ON THIS COPY");
   }
@@ -1179,7 +1179,7 @@
       scanYear = 0;
       clearScanLayer();
       writeHash();
-      setStatus("SCAN HIDDEN");
+      setStatus("Scan hidden");
     };
     links.appendChild(hide);
     out.appendChild(links);
@@ -1201,18 +1201,18 @@
     var sheet = activeSheet();
     if (!sheet || sheet.kind !== "quad" || !EXO.topo) {
       resetTopo("Pick a USGS quadrangle. A letter page is not a paper scan.");
-      setStatus("NOT A USGS QUADRANGLE");
+      setStatus("Not a USGS quadrangle");
       return;
     }
     var extent = EXO.topo.queryExtent(sheet.series);
     if (!extent) {
       resetTopo("This sheet has no USGS scan lookup.");
-      setStatus("NO USGS SCAN");
+      setStatus("No USGS scan for this sheet");
       return;
     }
     var token = ++topoToken;
     topoFor = sheet.id;
-    setStatus("USGS CATALOGUE");
+    setStatus("Looking up the USGS catalogue…");
     var bbox = [sheet.west, sheet.south, sheet.east, sheet.north].map(function (n) {
       return Number(n).toFixed(6);
     }).join(",");
@@ -1239,7 +1239,7 @@
       if (total > items.length) truncated = true;
     } catch (err) {
       if (token !== topoToken) return;
-      setStatus("USGS CATALOGUE UNREACHABLE");
+      setStatus("USGS catalogue unreachable · try again");
       paintTopoMessage("The USGS catalogue did not answer. Nothing was invented.");
       return;
     }
@@ -1249,9 +1249,9 @@
       if (wantYear) {
         scanYear = 0;
         writeHash();
-        setStatus("NO USGS SCAN FOR " + wantYear);
+        setStatus("No USGS scan for " + wantYear);
       } else {
-        setStatus("NO USGS SCAN");
+        setStatus("No USGS scan for this sheet");
       }
       paintTopoMessage("No scanned sheet matched this cell.");
       return;
@@ -1262,7 +1262,7 @@
       if (!chosen) {
         scanYear = 0;
         writeHash();
-        setStatus("NO USGS SCAN FOR " + wantYear);
+        setStatus("No USGS scan for " + wantYear);
         return;
       }
       await showScan(chosen);
@@ -1279,19 +1279,19 @@
   async function showScan(row) {
     var sheet = activeSheet();
     if (!sheet || sheet.kind !== "quad" || !row || !map || !EXO.topo) {
-      setStatus("NOT A USGS QUADRANGLE");
+      setStatus("Not a USGS quadrangle");
       return;
     }
     var tif = EXO.topo.geotiffUrl(row.pdf);
     if (!tif) {
       forgetScanYear(row.year);
-      setStatus("NO GEOTIFF FOR THIS SCAN");
+      setStatus("No GeoTIFF for this scan");
       return;
     }
     var token = topoToken;
     var sheetId = sheet.id;
     topoFor = sheetId;
-    setStatus("READING SCAN REGISTRATION");
+    setStatus("Reading scan registration…");
     try {
       var head = await fetch(tif, { headers: { Range: "bytes=0-65535" } });
       if (token !== topoToken || activeSheetId() !== sheetId) return;
@@ -1301,12 +1301,12 @@
       var reg = EXO.topo.registration(headerBytes);
       if (!reg) {
         forgetScanYear(row.year);
-        setStatus("SCAN NOT PLACED");
+        setStatus("Scan not placed");
         return;
       }
       if (!EXO.topo.covers(sheet, reg.corners)) {
         forgetScanYear(row.year);
-        setStatus("SCAN DOES NOT COVER THIS CELL");
+        setStatus("Scan does not cover this cell");
         return;
       }
       var start = reg.overview.tiles[0].offset;
@@ -1317,7 +1317,7 @@
         if (tileEnd > end) end = tileEnd;
       });
       if (end - start > 1500000 || end <= start) throw new Error("span");
-      setStatus("LOADING SCAN");
+      setStatus("Loading scan…");
       var body = await fetch(tif, { headers: { Range: "bytes=" + start + "-" + (end - 1) } });
       if (token !== topoToken || activeSheetId() !== sheetId) return;
       if (!body.ok && body.status !== 206) throw new Error("tiles");
@@ -1345,7 +1345,7 @@
       ]);
       if (!frame || !EXO.topo.covers(sheet, frame.coordinates)) {
         forgetScanYear(row.year);
-        setStatus("SCAN NOT PLACED");
+        setStatus("Scan not placed");
         return;
       }
       var crop = document.createElement("canvas");
@@ -1372,7 +1372,7 @@
     } catch (err) {
       if (token !== topoToken) return;
       clearScanLayer();
-      setStatus("SCAN IMAGE UNREAD");
+      setStatus("Scan image could not be read");
     }
   }
 
@@ -1426,11 +1426,11 @@
       });
     });
     $("fm-locate").onclick = function () {
-      if (!navigator.geolocation) { setStatus("NO GPS"); return; }
+      if (!navigator.geolocation) { setStatus("NO GPS in this browser"); return; }
       navigator.geolocation.getCurrentPosition(function (pos) {
         map.flyTo({ center: [pos.coords.longitude, pos.coords.latitude], zoom: 14, duration: 1400, essential: true });
-        setStatus("GPS FIX");
-      }, function () { setStatus("NO GPS FIX"); }, { enableHighAccuracy: true, timeout: 8000 });
+        setStatus("GPS FIX · you are on the map");
+      }, function () { setStatus("NO GPS fix · location was blocked or timed out"); }, { enableHighAccuracy: true, timeout: 8000 });
     };
     $("fm-fit").onclick = zoomToScale;
     $("fm-pages").onclick = zoomToPages;
@@ -1442,7 +1442,7 @@
       state.sheets = [];
       state.active = null;
       syncSheets();
-      setStatus("PAGES CLEARED");
+      setStatus("Pages cleared");
     };
     $("fm-pdf").onclick = downloadPdf;
     $("fm-atak").onclick = sendAtak;
@@ -1618,7 +1618,7 @@
         map.setLayoutProperty("contours", "visibility", "none");
       }
     } catch (err) {}
-    setStatus(reason || "CONTOURS OFF · TILES FAILED");
+    setStatus(reason || "Contours off · tiles failed to load");
     try { paintChips(); } catch (err) {}
   }
 
@@ -1641,7 +1641,7 @@
         if (signal && signal.aborted) return { data: emptyPng.buffer };
         if (kind === "contour") {
           contourFailCount += 1;
-          if (contourFailCount >= 2) disableContours("CONTOURS OFF · TILES FAILED");
+          if (contourFailCount >= 2) disableContours("Contours off · tiles failed to load");
         }
         return { data: emptyPng.buffer };
       });
@@ -1693,7 +1693,7 @@
     EXO.offlineHost = state.offline;
     registerProtocols();
     if (navigator.onLine === false && EXO.pmvault && !(await EXO.pmvault.hasArchive())) {
-      setStatus("OFFLINE · NO LOCAL PMTILES");
+      setStatus("Offline · no map files on this device");
       var stage = document.getElementById("fm-map");
       if (stage) stage.textContent = "OFFLINE · NO LOCAL PMTILES";
       if (EXO.pmvault.paint) EXO.pmvault.paint(null);
@@ -1713,7 +1713,7 @@
         maxPitch: 70,
       });
     } catch (err) {
-      setStatus("MAP FAILED");
+      setStatus("Map did not load · refresh the page");
       return;
     }
     EXO.map = map;
@@ -1723,7 +1723,7 @@
     map.on("error", function (ev) {
       var id = ev && ev.sourceId;
       var msg = ev && ev.error ? String(ev.error.message || ev.error) : "";
-      if (id === "contours" || /contour/i.test(msg)) disableContours("CONTOURS OFF · TILES FAILED");
+      if (id === "contours" || /contour/i.test(msg)) disableContours("Contours off · tiles failed to load");
     });
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
     map.addControl(new maplibregl.ScaleControl({ maxWidth: 120, unit: "metric" }), "bottom-left");
@@ -1732,7 +1732,7 @@
     if ("serviceWorker" in navigator && location.protocol !== "file:") {
       navigator.serviceWorker.register("sw.js").catch(function () {});
     }
-    setStatus(state.offline ? "OFFLINE COPY" : "ONLINE");
+    setStatus(state.offline ? "Offline copy" : "Online");
   }
 
   document.addEventListener("DOMContentLoaded", boot);
