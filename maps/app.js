@@ -1691,7 +1691,8 @@
   }
 
   function naipFlown(name) {
-    var m = /_(\d{4})(\d{2})(\d{2})(?:\.\w+)?$/.exec(String(name || ""));
+    /* NAIP names end in the flight date, sometimes followed by a processing date: m_4010562_se_13_060_20210726_20211115. */
+    var m = /_(\d{4})(\d{2})(\d{2})(?:_\d{8})?(?:\.\w+)?$/.exec(String(name || ""));
     if (!m) return "";
     return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   }
@@ -1715,6 +1716,11 @@
     if (!state.layers.naip || !map) return;
     if (map.getZoom() < 11) { setStatus("AERIAL — ZOOM IN to see USDA NAIP photos"); return; }
     if (!naipHere) { setStatus("AERIAL NAIP " + state.naipA + " · USDA, via USFS GTAC / GeoPlatform"); return; }
+    var c = map.getCenter();
+    if (naipHere.at && (Math.abs(c.lng - naipHere.at[0]) > 0.15 || Math.abs(c.lat - naipHere.at[1]) > 0.15)) {
+      setStatus("AERIAL NAIP " + state.naipA + " · you moved: press YEARS AT MAP CENTER to list the years here");
+      return;
+    }
     var have = NAIP_YEARS.filter(function (y) { return naipHere[y]; });
     if (naipHere.error) { setStatus("AERIAL NAIP " + state.naipA + " · could not list years here (GeoPlatform did not answer)"); return; }
     var a = naipHere[state.naipA] ? "flown " + naipHere[state.naipA] : "no " + state.naipA + " photo here";
@@ -1735,11 +1741,11 @@
         .catch(function () { return null; });
     })).then(function (rows) {
       if (token !== naipToken) return;
-      var here = {}, failed = 0;
+      var here = { at: [c.lng, c.lat] }, failed = 0;
       rows.forEach(function (v, i) { if (v === null) failed++; else if (v) here[NAIP_YEARS[i]] = v; });
       if (failed === rows.length) here.error = true;
       naipHere = here;
-      if (pickNewest) {
+      if (pickNewest || !here[state.naipA]) {
         var newest = NAIP_YEARS.filter(function (y) { return here[y]; })[0];
         if (newest) setNaipYear("a", newest);
       }

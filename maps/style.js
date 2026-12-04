@@ -95,8 +95,6 @@
         { id: "hill-local", type: "raster", source: "hill-local", layout: { visibility: "none" }, paint: { "raster-opacity": 0.9 } },
         { id: "dep", type: "raster", source: "dep", layout: { visibility: "none" }, paint: { "raster-opacity": 0.55 } },
         { id: "slope", type: "raster", source: "slope-local", minzoom: 12, layout: { visibility: "none" }, paint: { "raster-opacity": 0.5, "raster-resampling": "nearest" } },
-        { id: "naip-a", type: "raster", source: "naip-a", minzoom: 11, layout: { visibility: "none" }, paint: { "raster-opacity": 1, "raster-fade-duration": 0 } },
-        { id: "naip-b", type: "raster", source: "naip-b", minzoom: 11, layout: { visibility: "none" }, paint: { "raster-opacity": 0.5, "raster-fade-duration": 0 } },
         wood("land-wood", "wood", "#b7c7a4", 0.55),
         {
           id: "leaf-fill", type: "fill", source: "leaf", layout: { visibility: "none" },
@@ -221,6 +219,8 @@
             "fill-opacity": 0.45,
           },
         },
+        { id: "naip-a", type: "raster", source: "naip-a", minzoom: 11, layout: { visibility: "none" }, paint: { "raster-opacity": 1, "raster-fade-duration": 0 } },
+        { id: "naip-b", type: "raster", source: "naip-b", minzoom: 11, layout: { visibility: "none" }, paint: { "raster-opacity": 0.5, "raster-fade-duration": 0 } },
         { id: "contours", type: "raster", source: "contours", paint: { "raster-opacity": 0.95 } },
         { id: "mvum", type: "raster", source: "mvum", minzoom: 10, layout: { visibility: "none" }, paint: { "raster-opacity": 1 } },
         {
