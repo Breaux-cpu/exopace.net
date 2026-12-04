@@ -14,10 +14,10 @@
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=optional" /></noscript>
   <link rel="stylesheet" href="/assets/exo-tokens.css" />
   <link rel="stylesheet" href="/assets/exo-modern.css?v=14" />
-  <link rel="stylesheet" href="rf/rf.css" />
+  <link rel="stylesheet" href="rf/rf.css?v=2" />
 <link rel="stylesheet" href="/assets/exo-layout.css?v=7" data-exo-layout="1">
 <script src="/assets/exo-layout.js?v=8" data-exo-layout="1"></script>
-<link rel="stylesheet" href="sentinel-deck.css?v=8" />
+<link rel="stylesheet" href="sentinel-deck.css?v=9" />
 </head>
 <body class="exo-stage sn-page">
 <header class="exo-bar">
@@ -55,7 +55,7 @@
       <button type="button" id="rf-serial" class="rf-ghost" aria-label="Connect ESP32 over USB">ESP32 · USB</button>
       <button type="button" id="rf-stop" class="rf-ghost">Stop</button>
     </div>
-    <p class="rf-status" id="rf-status">Standby</p>
+    <p class="rf-status" id="rf-status">Ready</p>
     <div class="rf-alerts" id="rf-alerts" aria-live="assertive"></div>
     <div class="rf-list-head">
       <p class="exo-kicker">Live devices · <span id="rf-count">0</span></p>
@@ -88,16 +88,16 @@
 
   <section class="sn-lanes" aria-labelledby="sn-lanes-title">
   <p class="exo-kicker" id="sn-lanes-title">Watch lanes</p>
-  <p class="sn-status" id="sn-status">STANDBY</p>
+  <p class="sn-status" id="sn-status">Checking feeds…</p>
   <div class="sn-tabs" role="tablist" aria-label="Sentinel lanes">
-    <button type="button" role="tab" data-lane="all" aria-selected="true">ALL</button>
-    <button type="button" role="tab" data-lane="active">ACTIVE</button>
-    <button type="button" role="tab" data-lane="geofences">GEOFENCES</button>
+    <button type="button" role="tab" data-lane="all" aria-selected="true">All</button>
+    <button type="button" role="tab" data-lane="active">In view</button>
+    <button type="button" role="tab" data-lane="geofences">Fences</button>
     <button type="button" role="tab" data-lane="rf">RF</button>
-    <button type="button" role="tab" data-lane="air">AIR</button>
-    <button type="button" role="tab" data-lane="sea">SEA</button>
-    <button type="button" role="tab" data-lane="orbital">ORBITAL</button>
-    <button type="button" role="tab" data-lane="cameras">CAMERAS</button>
+    <button type="button" role="tab" data-lane="air">Air</button>
+    <button type="button" role="tab" data-lane="sea">Sea</button>
+    <button type="button" role="tab" data-lane="orbital">Orbit</button>
+    <button type="button" role="tab" data-lane="cameras">Cameras</button>
   </div>
   <div id="sn-feed"></div>
   </section>
@@ -132,7 +132,7 @@
       <option value="rf">RF MHZ</option>
     </select>
     <input id="sn-value" aria-label="Watch value" placeholder="25544" autocomplete="off" />
-    <button type="button" id="sn-add">ARM</button>
+    <button type="button" id="sn-add">Add</button>
   </div>
   <p class="sn-note">Watch a satellite (NORAD number), aircraft (ICAO hex), ship (MMSI), camera ID or radio frequency. ARM adds it to the lanes, on this device only.</p>
   <h2>Geofence</h2>
@@ -141,14 +141,14 @@
     <input id="sn-flat" aria-label="Geofence latitude" inputmode="decimal" placeholder="lat" />
     <input id="sn-flon" aria-label="Geofence longitude" inputmode="decimal" placeholder="lon" />
     <input id="sn-frad" aria-label="Radius meters" inputmode="numeric" placeholder="meters" value="5000" />
-    <button type="button" id="sn-fence">ARM FENCE</button>
+    <button type="button" id="sn-fence">Add fence</button>
   </div>
   <p class="sn-note" id="sn-push">Alerts show on this page only. No push notifications are set up.</p>
   <h2>Location and feeds</h2>
   <div class="sn-row">
-    <button type="button" id="sn-fix">LOCATE</button>
-    <button type="button" id="sn-refresh">REFRESH</button>
-    <button type="button" id="sn-ble">PAIR EXOPACE NODE</button>
+    <button type="button" id="sn-fix">Use my location</button>
+    <button type="button" id="sn-refresh">Check feeds</button>
+    <button type="button" id="sn-ble">Pair EXOpace node</button>
   </div>
   <p class="sn-note">RF Scan above can watch BLE in Chrome or Edge. A browser still cannot scan WiFi or cell on its own. Acks and detections stay on this device. Live watchlist rows come only from a feed that answered.</p>
   <button type="button" class="sn-fold" aria-expanded="false" aria-controls="sn-fold-mods">Station modules (empty without the EXOpace station)</button>
@@ -181,7 +181,7 @@
   })();
 </script>
 <script src="sentinel-deck.js?v=4" defer></script>
-<script type="module" src="sentinel.js?v=4"></script>
+<script type="module" src="sentinel.js?v=5"></script>
 <script>
   document.querySelectorAll(".sn-fold").forEach((btn) => btn.addEventListener("click", () => {
     const body = document.getElementById(btn.getAttribute("aria-controls"));
@@ -190,7 +190,7 @@
     if (body) body.hidden = !open;
   }));
 </script>
-<script type="module" src="rf/ui.js"></script>
+<script type="module" src="rf/ui.js?v=2"></script>
 <script src="/maps/mgrs.js"></script>
 <script src="/assets/exo-bus.js"></script>
 <script src="/assets/exo-state.js"></script>
