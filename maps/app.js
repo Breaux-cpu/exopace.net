@@ -16,7 +16,7 @@
     layers: {
       woods: true, water: true, roads: true, trails: true, rail: true,
       air: true, buildings: true, land: true, peaks: true, grid: true,
-      power: false, pipeline: false, flood: false, dep: false, ham: false, leaf: false,
+      power: false, pipeline: false, flood: false, dep: false, slope: false, ham: false, leaf: false,
     },
     sheets: [],
     active: null,
@@ -801,8 +801,41 @@
     });
   }
 
+  var slopeTiles = { ok: 0, miss: 0 };
+  var slopeTimer = null;
+
+  function noteSlopeTile(ok) {
+    if (ok) slopeTiles.ok += 1;
+    else slopeTiles.miss += 1;
+    clearTimeout(slopeTimer);
+    slopeTimer = setTimeout(paintSlopeStatus, 400);
+  }
+
+  function paintSlopeStatus() {
+    var key = $("fm-slope-key");
+    if (key) key.hidden = !state.layers.slope;
+    if (!state.layers.slope || !map) return;
+    if (map.getZoom() < 12) {
+      setStatus("SLOPE — ZOOM IN · shows at zoom 12 and closer");
+      return;
+    }
+    if (slopeTiles.miss && !slopeTiles.ok) setStatus("SLOPE UNAVAILABLE · elevation tiles did not load");
+    else if (slopeTiles.miss) setStatus("SLOPE PARTIAL · some elevation tiles did not load");
+    else setStatus("SLOPE · USGS 3DEP 10 m, drawn on this device");
+  }
+
+  var hillMode = null;
+  function syncHillTiles() {
+    var mode = state.hill === "multi" ? "multi" : state.hill === "sharp" ? "sharp" : "soft";
+    if (mode === hillMode) return;
+    hillMode = mode;
+    var src = map && map.getSource && map.getSource("hill-local");
+    if (src && typeof src.setTiles === "function") src.setTiles(["hill://{z}/{x}/{y}?" + mode]);
+  }
+
   function applyStyle() {
     EXO.hill = state.hill;
+    if (map && map.getSource && map.getSource("hill-local")) syncHillTiles();
     if (contoursFailed) state.contours = "off";
     EXO.contours = state.contours;
     EXO.mapStyle.apply(map, state);
@@ -1533,6 +1566,12 @@
         applyStyle();
         if (key === "measure" || key === "units") syncMeasure();
         if (key === "units" && imported) importNote(importSummaryText());
+        if (key === "layer-slope") {
+          slopeTiles = { ok: 0, miss: 0 };
+          paintSlopeStatus();
+          if (state.layers.slope && map.getZoom() >= 12) setStatus("SLOPE · drawing from USGS 3DEP 10 m elevation…");
+        }
+        if (key === "hill" && state.hill === "multi") setStatus("MULTI hillshade · USGS 3DEP 10 m, drawn on this device");
         if (key === "contours" || key === "hill" || key === "secondary" || key.indexOf("layer-") === 0) {
           syncGrid();
           syncGraticule();
@@ -1637,6 +1676,7 @@
     });
     map.on("move", readout);
     map.on("moveend", function () {
+      if (state.layers.slope) { slopeTiles = { ok: 0, miss: 0 }; paintSlopeStatus(); }
       syncGrid();
       syncGraticule();
       if (hashReady) writeHash();
@@ -1777,9 +1817,15 @@
       var signal = abort && abort.signal;
       var job = kind === "hill"
         ? EXO.terrain.hillshadePng(Number(m[1]), Number(m[2]), Number(m[3]), signal)
-        : EXO.terrain.contourPng(Number(m[1]), Number(m[2]), Number(m[3]), signal);
-      return job.then(function (bytes) { return { data: packBytes(bytes) }; }).catch(function (err) {
+        : kind === "slope"
+          ? EXO.terrain.slopePng(Number(m[1]), Number(m[2]), Number(m[3]), signal)
+          : EXO.terrain.contourPng(Number(m[1]), Number(m[2]), Number(m[3]), signal);
+      return job.then(function (bytes) {
+        if (kind === "slope") noteSlopeTile(!!(bytes && bytes.byteLength));
+        return { data: packBytes(bytes) };
+      }).catch(function (err) {
         if (signal && signal.aborted) return { data: emptyPng.buffer };
+        if (kind === "slope") noteSlopeTile(false);
         if (kind === "contour") {
           contourFailCount += 1;
           if (contourFailCount >= 2) disableContours("Contours off · tiles failed to load");
@@ -1789,6 +1835,7 @@
     }
     maplibregl.addProtocol("hill", function (req, abort) { return tile("hill", req, abort); });
     maplibregl.addProtocol("contour", function (req, abort) { return tile("contour", req, abort); });
+    maplibregl.addProtocol("slope", function (req, abort) { return tile("slope", req, abort); });
     if (EXO && EXO.pmvault) EXO.pmvault.register(maplibregl);
   }
 

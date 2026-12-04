@@ -36,6 +36,14 @@
           tileSize: 256,
           maxzoom: 15,
         },
+        "slope-local": {
+          type: "raster",
+          tiles: ["slope://{z}/{x}/{y}"],
+          tileSize: 256,
+          minzoom: 12,
+          maxzoom: 15,
+          attribution: "Slope from USGS 3DEP 10 m (AWS Terrain Tiles)",
+        },
         dep: {
           type: "raster",
           tiles: ["https://basemap.nationalmap.gov/arcgis/rest/services/USGSShadedReliefOnly/MapServer/tile/{z}/{y}/{x}"],
@@ -71,6 +79,7 @@
         { id: "hill-esri", type: "raster", source: "hill-esri", paint: { "raster-opacity": 0.45 } },
         { id: "hill-local", type: "raster", source: "hill-local", layout: { visibility: "none" }, paint: { "raster-opacity": 0.9 } },
         { id: "dep", type: "raster", source: "dep", layout: { visibility: "none" }, paint: { "raster-opacity": 0.55 } },
+        { id: "slope", type: "raster", source: "slope-local", minzoom: 12, layout: { visibility: "none" }, paint: { "raster-opacity": 0.5, "raster-resampling": "nearest" } },
         wood("land-wood", "wood", "#b7c7a4", 0.55),
         {
           id: "leaf-fill", type: "fill", source: "leaf", layout: { visibility: "none" },
@@ -346,8 +355,12 @@
     show(map, "imagery", state.base === "imagery");
     show(map, "usgs", state.base === "usgs");
     var hillOn = state.hill !== "off";
-    show(map, "hill-esri", hillOn && !state.offline);
-    show(map, "hill-local", hillOn && !!state.offline);
+    var multi = state.hill === "multi";
+    show(map, "hill-esri", hillOn && !multi && !state.offline);
+    show(map, "hill-local", hillOn && (multi || !!state.offline));
+    if (map.getLayer("hill-local")) {
+      map.setPaintProperty("hill-local", "raster-opacity", multi && !state.offline ? 0.6 : 0.9);
+    }
     if (map.getLayer("hill-esri")) {
       map.setPaintProperty("hill-esri", "raster-opacity", state.hill === "sharp" ? 0.72 : 0.38);
     }
@@ -355,6 +368,7 @@
     show(map, "grid-line", !!(state.layers.grid || state.secondary === "utm"));
     show(map, "graticule-line", state.secondary === "latlon");
     show(map, "dep", !!state.layers.dep);
+    show(map, "slope", !!state.layers.slope);
     show(map, "power-line", !!state.layers.power);
     show(map, "power-sub", !!state.layers.power);
     show(map, "pipeline", !!state.layers.pipeline);

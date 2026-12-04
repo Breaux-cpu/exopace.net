@@ -122,9 +122,101 @@
   async function hillshadePng(z, x, y, signal) {
     var rec = await load(z, x, y, signal);
     if (!rec) return null;
+    if (root.EXO && root.EXO.hill === "multi") return pngFromRgba(rec.w, rec.h, multiShade(rec.elev, rec.w, rec.h, tileCell(z, y, rec.w)));
     var contrast = (root.EXO && root.EXO.hill === "sharp") ? 1.35 : 0.85;
     var rgba = shadeGrid(rec.elev, rec.w, rec.h, cellSize(z, y), contrast);
     return pngFromRgba(rec.w, rec.h, rgba);
+  }
+
+  /* Slope in degrees per pixel. Edge pixels reuse the nearest row or column, so tiles meet without seams. */
+  function slopeGrid(elev, w, h, cell) {
+    var out = new Float32Array(w * h);
+    for (var y = 0; y < h; y++) {
+      var y0 = y > 0 ? y - 1 : y;
+      var y1 = y < h - 1 ? y + 1 : y;
+      for (var x = 0; x < w; x++) {
+        var x0 = x > 0 ? x - 1 : x;
+        var x1 = x < w - 1 ? x + 1 : x;
+        var dx = (elev[y * w + x1] - elev[y * w + x0]) / ((x1 - x0) * cell);
+        var dy = (elev[y1 * w + x] - elev[y0 * w + x]) / ((y1 - y0) * cell);
+        out[y * w + x] = Math.atan(Math.sqrt(dx * dx + dy * dy)) * 180 / Math.PI;
+      }
+    }
+    return out;
+  }
+
+  /* Slope-angle classes, the bands avalanche courses teach. Under 27 degrees stays clear. */
+  var SLOPE_CLASSES = [
+    { min: 27, max: 30, color: [242, 209, 74], label: "27–30°" },
+    { min: 30, max: 35, color: [245, 140, 20], label: "30–35°" },
+    { min: 35, max: 40, color: [214, 48, 32], label: "35–40°" },
+    { min: 40, max: 45, color: [128, 22, 22], label: "40–45°" },
+    { min: 45, max: 91, color: [24, 24, 24], label: "over 45°" },
+  ];
+
+  function slopeClass(deg) {
+    for (var i = SLOPE_CLASSES.length - 1; i >= 0; i--) if (deg >= SLOPE_CLASSES[i].min) return i;
+    return -1;
+  }
+
+  function slopeRgba(deg, w, h) {
+    var rgba = new Uint8ClampedArray(w * h * 4);
+    for (var i = 0; i < w * h; i++) {
+      var k = slopeClass(deg[i]);
+      if (k < 0) continue;
+      var c = SLOPE_CLASSES[k].color;
+      rgba[i * 4] = c[0];
+      rgba[i * 4 + 1] = c[1];
+      rgba[i * 4 + 2] = c[2];
+      rgba[i * 4 + 3] = 255;
+    }
+    return rgba;
+  }
+
+  /* Multi-directional hillshade: four lights 45 degrees up, from the southwest, west, northwest, and north.
+     Northwest is weighted 0.4 and the others 0.2, so no slope falls into a single light's shadow. */
+  var LIGHTS = [[225, 0.2], [270, 0.2], [315, 0.4], [360, 0.2]].map(function (l) {
+    return [(450 - l[0]) % 360 * Math.PI / 180, l[1]];
+  });
+
+  function multiShade(elev, w, h, cell) {
+    var rgba = new Uint8ClampedArray(w * h * 4);
+    var alt = 45 * Math.PI / 180;
+    var cAlt = Math.cos(alt);
+    var sAlt = Math.sin(alt);
+    for (var y = 0; y < h; y++) {
+      var y0 = y > 0 ? y - 1 : y;
+      var y1 = y < h - 1 ? y + 1 : y;
+      for (var x = 0; x < w; x++) {
+        var x0 = x > 0 ? x - 1 : x;
+        var x1 = x < w - 1 ? x + 1 : x;
+        var dzdx = (elev[y * w + x1] - elev[y * w + x0]) / ((x1 - x0) * cell);
+        var dzdy = (elev[y1 * w + x] - elev[y0 * w + x]) / ((y1 - y0) * cell);
+        var slope = Math.atan(Math.sqrt(dzdx * dzdx + dzdy * dzdy));
+        var aspect = Math.atan2(dzdy, -dzdx);
+        var v = 0;
+        for (var k = 0; k < LIGHTS.length; k++) {
+          var hs = cAlt * Math.cos(slope) + sAlt * Math.sin(slope) * Math.cos(LIGHTS[k][0] - aspect);
+          v += LIGHTS[k][1] * (hs < 0 ? 0 : hs);
+        }
+        var p = (y * w + x) * 4;
+        rgba[p] = 28 + v * 210;
+        rgba[p + 1] = 26 + v * 198;
+        rgba[p + 2] = 20 + v * 176;
+        rgba[p + 3] = 255;
+      }
+    }
+    return rgba;
+  }
+
+  function tileCell(z, y, w) {
+    return cellSize(z, y) * 256 / (w || 256);
+  }
+
+  async function slopePng(z, x, y, signal) {
+    var rec = await load(z, x, y, signal);
+    if (!rec) return null;
+    return pngFromRgba(rec.w, rec.h, slopeRgba(slopeGrid(rec.elev, rec.w, rec.h, tileCell(z, y, rec.w)), rec.w, rec.h));
   }
 
   function intervalFor(z) {
@@ -256,5 +348,12 @@
     tilesForBbox: tilesForBbox,
     cellSize: cellSize,
     intervalFor: intervalFor,
+    slopePng: slopePng,
+    slopeGrid: slopeGrid,
+    slopeRgba: slopeRgba,
+    slopeClass: slopeClass,
+    multiShade: multiShade,
+    SLOPE_CLASSES: SLOPE_CLASSES,
   };
+  if (typeof module !== "undefined" && module.exports) module.exports = root.EXO.terrain;
 })(typeof globalThis !== "undefined" ? globalThis : this);
