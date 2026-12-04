@@ -1,4 +1,4 @@
-/* FEMA flood, USGS PAD-US public land, NIFC fire perimeters, OSM leaf type, and OSM amateur radio for the current view. */
+/* FEMA flood, USGS PAD-US public land, NIFC fire perimeters, USFS MVUM route counts, OSM leaf type, and OSM amateur radio for the current view. */
 (function (root) {
   var timer = null;
   var job = 0;
@@ -192,8 +192,63 @@
     }
   }
 
+  var MVUM = "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MVUM_01/MapServer";
+  var MVUM_FIELDS = [["passengervehicle", "cars"], ["highclearancevehicle", "high-clearance"], ["fourwd_gt50inches", "4WD over 50 in"], ["atv", "ATV"], ["motorcycle", "motorcycle"], ["other_ohv_lt50inches", "OHV under 50 in"]];
+
+  function envelopeOnly(bounds) {
+    return "&geometry=" + encodeURIComponent([bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()].join(","))
+      + "&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects";
+  }
+
+  /* The map draws the USFS MVUM images itself; this only counts routes so the status can say ZOOM IN, NONE IN VIEW or UNAVAILABLE. */
+  async function loadMvumCount(bounds) {
+    try {
+      var counts = await Promise.all([1, 2].map(function (layer) {
+        return fetch(MVUM + "/" + layer + "/query?where=1%3D1&returnCountOnly=true&f=json" + envelopeOnly(bounds)).then(function (r) {
+          if (!r.ok) throw new Error("unavailable");
+          return r.json();
+        }).then(function (d) {
+          if (d.error || typeof d.count !== "number") throw new Error("unavailable");
+          return d.count;
+        });
+      }));
+      return { ok: true, data: { count: counts[0] + counts[1], roads: counts[0], trails: counts[1] } };
+    } catch (err) {
+      return { ok: false, data: { error: "unavailable" } };
+    }
+  }
+
+  /* What the MVUM says about the route under a tap: designation, season, and open dates by vehicle class. */
+  async function mvumAt(map, lngLat) {
+    var a = map.unproject([map.project(lngLat).x - 8, map.project(lngLat).y + 8]);
+    var b = map.unproject([map.project(lngLat).x + 8, map.project(lngLat).y - 8]);
+    var geom = encodeURIComponent([a.lng, a.lat, b.lng, b.lat].join(","));
+    for (var layer = 1; layer <= 2; layer++) {
+      var r = await fetch(MVUM + "/" + layer + "/query?where=1%3D1&geometry=" + geom + "&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&returnGeometry=false&resultRecordCount=1&f=json&outFields=*");
+      if (!r.ok) throw new Error("unavailable");
+      var d = await r.json();
+      if (d.error) throw new Error("unavailable");
+      var row = d.features && d.features[0] && d.features[0].attributes;
+      if (!row) continue;
+      var parts = [(layer === 1 ? "Road " : "Trail ") + [row.id, row.name].filter(Boolean).join(" ")];
+      if (row.mvum_symbol_name) parts.push(row.mvum_symbol_name);
+      if (String(row.seasonal || "").toLowerCase() === "seasonal") {
+        var dates = [];
+        MVUM_FIELDS.forEach(function (f) {
+          var open = String(row[f[0]] || "").toLowerCase() === "open";
+          var when = row[f[0].replace("inches", "") + "_datesopen"] || row[f[0] + "_datesopen"];
+          if (open && when) dates.push(f[1] + " " + when);
+        });
+        if (dates.length) parts.push("open " + dates.slice(0, 3).join(", "));
+      }
+      if (row.forestname) parts.push(row.forestname + (row.districtname ? ", " + row.districtname : ""));
+      return parts.join(" · ") + " (USFS MVUM)";
+    }
+    return "";
+  }
+
   function put(map, source, data) {
-    var src = map.getSource(source);
+    var src = source && map.getSource(source);
     if (src) src.setData(data || empty());
   }
 
@@ -205,23 +260,27 @@
     if (state.layers.pad) tasks.push(["pad", "pad", "PUBLIC LAND", 0.4]);
     if (state.layers.fire) tasks.push(["fire", "fire", "FIRES THIS YEAR", 6]);
     if (state.layers.firehist) tasks.push(["firehist", "firehist", "FIRE HISTORY", 1.2]);
+    if (state.layers.mvum) tasks.push(["mvum", "", "MVUM", 2]);
     if (state.layers.ham) tasks.push(["ham", "ham", "HAM", 0.45]);
     if (state.layers.leaf) tasks.push(["leaf", "leaf", "LEAF", 0.45]);
     for (var i = 0; i < tasks.length; i++) {
       var task = tasks[i];
-      if (spanTooWide(bounds, task[3])) {
+      if (task[0] === "mvum" ? map.getZoom() < 10 : spanTooWide(bounds, task[3])) {
         put(map, task[1], empty());
         notes.push(task[2] + " — ZOOM IN");
         continue;
       }
       try {
         var result = task[0] === "flood" ? await loadFlood(bounds) : task[0] === "pad" ? await loadPad(bounds)
+          : task[0] === "mvum" ? await loadMvumCount(bounds)
           : task[0] === "fire" ? await loadFireYtd(bounds) : task[0] === "firehist" ? await loadFireHistory(bounds) : await loadProxy(task[0], bounds);
         if (token !== job) return;
         var data = result.data || {};
         if (!result.ok || data.error === "unavailable" || data.error === "origin") {
           put(map, task[1], empty());
           notes.push(task[2] + " UNAVAILABLE");
+        } else if (task[0] === "mvum") {
+          notes.push(data.count ? "MVUM " + data.roads + " roads, " + data.trails + " trails · USFS, designated for motor vehicles" : "MVUM — NONE IN VIEW · only National Forest routes designated for motor vehicles are listed");
         } else if (data.error === "zoom") {
           put(map, task[1], empty());
           notes.push(task[2] + " — ZOOM IN");
@@ -248,12 +307,12 @@
     clearTimeout(timer);
     job += 1;
     var token = job;
-    if (!state.layers.flood && !state.layers.ham && !state.layers.leaf && !state.layers.pad && !state.layers.fire && !state.layers.firehist) return;
+    if (!state.layers.flood && !state.layers.ham && !state.layers.leaf && !state.layers.pad && !state.layers.fire && !state.layers.firehist && !state.layers.mvum) return;
     timer = setTimeout(function () {
       pull(map, state, setStatus, token);
     }, 650);
   }
 
   root.EXO = root.EXO || {};
-  root.EXO.overlays = { sync: sync, padInfo: padInfo };
+  root.EXO.overlays = { sync: sync, padInfo: padInfo, mvumAt: mvumAt };
 })(typeof globalThis !== "undefined" ? globalThis : this);

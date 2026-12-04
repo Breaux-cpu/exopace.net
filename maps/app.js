@@ -16,7 +16,7 @@
     layers: {
       woods: true, water: true, roads: true, trails: true, rail: true,
       air: true, buildings: true, land: true, peaks: true, grid: true,
-      power: false, pipeline: false, flood: false, dep: false, slope: false, pad: false, fire: false, firehist: false, ham: false, leaf: false,
+      power: false, pipeline: false, flood: false, dep: false, slope: false, pad: false, fire: false, firehist: false, mvum: false, ham: false, leaf: false,
     },
     sheets: [],
     active: null,
@@ -1979,6 +1979,7 @@
         if (key === "units" && imported) importNote(importSummaryText());
         if (key === "units" && profile) paintProfile();
         if (key === "units" && savedItems.length) paintMarks();
+        if (key === "layer-mvum" && $("fm-mvum-key")) $("fm-mvum-key").hidden = !state.layers.mvum;
         if ((key === "layer-fire" || key === "layer-firehist") && $("fm-fire-key")) $("fm-fire-key").hidden = !(state.layers.fire || state.layers.firehist);
         if (key === "layer-pad" && $("fm-pad-key")) $("fm-pad-key").hidden = !state.layers.pad;
         if (key === "layer-slope") {
@@ -2177,10 +2178,22 @@
         }
       }
       if (moved) { moved = false; return; }
-      var id = hitSheet(ev.point);
-      if (id && id === state.active) removeSheet(id);
-      else if (id) { state.active = id; syncSheets(); }
-      else addSheet(ev.lngLat.lat, ev.lngLat.lng);
+      var tapPoint = ev.point, tapAt = ev.lngLat;
+      function sheetTap() {
+        var id = hitSheet(tapPoint);
+        if (id && id === state.active) removeSheet(id);
+        else if (id) { state.active = id; syncSheets(); }
+        else addSheet(tapAt.lat, tapAt.lng);
+      }
+      if (state.layers.mvum && map.getZoom() >= 10 && EXO.overlays && EXO.overlays.mvumAt) {
+        setStatus("MVUM · checking this route…");
+        EXO.overlays.mvumAt(map, tapAt).then(function (text) {
+          if (text) setStatus(text);
+          else { setStatus("MVUM · no designated route here"); sheetTap(); }
+        }).catch(function () { setStatus("MVUM UNAVAILABLE · the Forest Service service did not answer"); sheetTap(); });
+        return;
+      }
+      sheetTap();
     });
     map.on("mousedown", function (ev) {
       if (state.measure === "on") return;

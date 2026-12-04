@@ -126,7 +126,14 @@ assert(read("mission/index.html").includes("z-index: 200") && read("mission/inde
 assert(meshSw.includes("location.origin"), "Radio SW same-origin only");
 assert(meshSw.includes("exopace-mesh-v77"), "Radio SW cache bumped");
 const mapsSw = read("maps/sw.js");
-assert(mapsSw.includes("exopace-maps-v47"), "Maps SW cache bumped");
+assert(mapsSw.includes("exopace-maps-v48"), "Maps SW cache bumped");
+{
+  const h = read("maps/index.html"), ov = read("maps/overlays.js"), st = read("maps/style.js");
+  assert(/data-key="layer-mvum"[\s\S]{0,200}data-value="false" aria-pressed="true"/.test(h), "MVUM starts hidden");
+  assert(st.includes("apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MVUM_01/MapServer/export") && /id: "mvum"[^\n]*minzoom: 10/.test(st), "MVUM draws the USFS service from zoom 10");
+  assert(ov.includes('"MVUM", 2') && ov.includes("mvumAt") && ov.includes('task[0] === "mvum" ? map.getZoom() < 10'), "MVUM status, zoom gate matches drawing, tap");
+  assert(h.includes("36 CFR 212.56") && h.includes("legal document"), "MVUM caveat shown");
+}
 {
   const h = read("maps/index.html"), ov = read("maps/overlays.js");
   assert(/data-key="layer-fire"[\s\S]{0,200}data-value="false" aria-pressed="true"/.test(h) && /data-key="layer-firehist"[\s\S]{0,200}data-value="false" aria-pressed="true"/.test(h), "Fire layers start hidden");

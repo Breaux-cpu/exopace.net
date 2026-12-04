@@ -44,6 +44,14 @@
           maxzoom: 15,
           attribution: "Slope from USGS 3DEP 10 m (AWS Terrain Tiles)",
         },
+        mvum: {
+          type: "raster",
+          tiles: ["https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MVUM_01/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&dpi=96&format=png32&transparent=true&layers=show:1,2&f=image"],
+          tileSize: 256,
+          minzoom: 10,
+          maxzoom: 17,
+          attribution: "USDA Forest Service MVUM",
+        },
         dep: {
           type: "raster",
           tiles: ["https://basemap.nationalmap.gov/arcgis/rest/services/USGSShadedReliefOnly/MapServer/tile/{z}/{y}/{x}"],
@@ -210,6 +218,7 @@
           },
         },
         { id: "contours", type: "raster", source: "contours", paint: { "raster-opacity": 0.95 } },
+        { id: "mvum", type: "raster", source: "mvum", minzoom: 10, layout: { visibility: "none" }, paint: { "raster-opacity": 1 } },
         {
           id: "sheets-fill", type: "fill", source: "sheets",
           paint: {
@@ -445,6 +454,7 @@
     show(map, "grid-line", !!(state.layers.grid || state.secondary === "utm"));
     show(map, "graticule-line", state.secondary === "latlon");
     show(map, "dep", !!state.layers.dep);
+    show(map, "mvum", !!state.layers.mvum);
     show(map, "slope", !!state.layers.slope);
     show(map, "power-line", !!state.layers.power);
     show(map, "power-sub", !!state.layers.power);

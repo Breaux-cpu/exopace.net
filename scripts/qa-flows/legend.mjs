@@ -38,7 +38,7 @@ export const flows = {
         await openLegend(page);
         const n = await page.$$eval("#legend .lg-symbols li .sw", (els) => els.length);
         await closeLegend(page);
-        return { ok: n === 18, detail: n + " symbols" };
+        return { ok: n === 19, detail: n + " symbols" };
       },
     },
     {
