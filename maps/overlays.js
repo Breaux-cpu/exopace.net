@@ -1,4 +1,4 @@
-/* FEMA flood, USGS PAD-US public land, OSM leaf type, and OSM amateur radio for the current view. */
+/* FEMA flood, USGS PAD-US public land, NIFC fire perimeters, OSM leaf type, and OSM amateur radio for the current view. */
 (function (root) {
   var timer = null;
   var job = 0;
@@ -104,6 +104,93 @@
     return { ok: true, data: { features: features, truncated: !!(raw.exceededTransferLimit || (raw.properties && raw.properties.exceededTransferLimit)), meta: meta } };
   }
 
+  var NIFC = "https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/";
+  var FIRE_YTD = NIFC + "WFIGS_Interagency_Perimeters_YearToDate/FeatureServer/0";
+  var FIRE_WFIGS = NIFC + "WFIGS_Interagency_Perimeters/FeatureServer/0";
+  var FIRE_HIST = NIFC + "InterAgencyFirePerimeterHistory_All_Years_View/FeatureServer/0";
+  var fireMeta = {};
+
+  /* When NIFC last changed a layer, read from the layer itself. */
+  function editedAt(url) {
+    if (fireMeta[url]) return fireMeta[url];
+    fireMeta[url] = fetch(url + "?f=json").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      var t = d && d.editingInfo && (d.editingInfo.dataLastEditDate || d.editingInfo.lastEditDate);
+      return t ? new Date(t) : null;
+    }).catch(function () { fireMeta[url] = null; return null; });
+    return fireMeta[url];
+  }
+
+  function shortDate(d, withTime) {
+    if (!d) return "";
+    var o = { month: "short", day: "numeric", year: "numeric" };
+    if (withTime) { o.hour = "numeric"; o.minute = "2-digit"; }
+    return d.toLocaleString("en-US", o);
+  }
+
+  function envelope(bounds) {
+    return "&geometry=" + encodeURIComponent([bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()].join(","))
+      + "&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&returnGeometry=true&outSR=4326&f=geojson&geometryPrecision=5"
+      + "&maxAllowableOffset=" + Math.max(0.00002, Math.min(0.003, (bounds.getEast() - bounds.getWest()) / 1200)).toFixed(6);
+  }
+
+  async function arcgis(url) {
+    var res = await fetch(url);
+    if (!res.ok) throw new Error("unavailable");
+    var raw = await res.json();
+    if (raw.error) throw new Error("unavailable");
+    return { features: (raw.features || []).filter(function (f) { return f && f.geometry; }), truncated: !!(raw.exceededTransferLimit || (raw.properties && raw.properties.exceededTransferLimit)) };
+  }
+
+  function acres(v) { var n = Number(v); return isFinite(n) && n > 0 ? Math.round(n) : 0; }
+
+  /* This year's wildfire perimeters from NIFC WFIGS. Fires with no out date are drawn as active. */
+  async function loadFireYtd(bounds) {
+    try {
+      var got = await arcgis(FIRE_YTD + "/query?where=1%3D1&outFields=poly_IncidentName,poly_GISAcres,attr_FireDiscoveryDateTime,attr_FireOutDateTime,attr_PercentContained,poly_DateCurrent&orderByFields=poly_GISAcres%20DESC&resultRecordCount=800" + envelope(bounds));
+      var features = got.features.map(function (f) {
+        var p = f.properties || {};
+        return { type: "Feature", geometry: f.geometry, properties: {
+          name: String(p.poly_IncidentName || "Unnamed fire").slice(0, 80),
+          year: p.attr_FireDiscoveryDateTime ? new Date(p.attr_FireDiscoveryDateTime).getFullYear() : new Date().getFullYear(),
+          acres: acres(p.poly_GISAcres),
+          active: p.attr_FireOutDateTime ? 0 : 1,
+          contained: p.attr_PercentContained == null ? -1 : Number(p.attr_PercentContained),
+          mapped: p.poly_DateCurrent ? shortDate(new Date(p.poly_DateCurrent)) : "",
+        } };
+      });
+      var at = await editedAt(FIRE_YTD);
+      return { ok: true, data: { features: features, truncated: got.truncated, source: "NIFC WFIGS" + (at ? ", updated " + shortDate(at, true) : "") } };
+    } catch (err) {
+      return { ok: false, data: { error: "unavailable" } };
+    }
+  }
+
+  /* Past fires: the NIFC Interagency Fire Perimeter History up to 2019, then WFIGS perimeters from 2020 through last year. */
+  async function loadFireHistory(bounds) {
+    var thisYear = new Date().getFullYear();
+    try {
+      var both = await Promise.all([
+        arcgis(FIRE_HIST + "/query?where=FIRE_YEAR_INT%20%3C%3D%202019&outFields=INCIDENT,FIRE_YEAR_INT,GIS_ACRES&orderByFields=GIS_ACRES%20DESC&resultRecordCount=500" + envelope(bounds)),
+        arcgis(FIRE_WFIGS + "/query?where=" + encodeURIComponent("attr_IncidentTypeCategory = 'WF' AND attr_FireDiscoveryDateTime >= TIMESTAMP '2020-01-01 00:00:00' AND attr_FireDiscoveryDateTime < TIMESTAMP '" + thisYear + "-01-01 00:00:00'")
+          + "&outFields=poly_IncidentName,poly_GISAcres,attr_FireDiscoveryDateTime&orderByFields=poly_GISAcres%20DESC&resultRecordCount=500" + envelope(bounds)),
+      ]);
+      var features = [];
+      both[0].features.forEach(function (f) {
+        var p = f.properties || {};
+        features.push({ type: "Feature", geometry: f.geometry, properties: { name: String(p.INCIDENT || "Unnamed fire").slice(0, 80), year: Number(p.FIRE_YEAR_INT) || 0, acres: acres(p.GIS_ACRES) } });
+      });
+      both[1].features.forEach(function (f) {
+        var p = f.properties || {};
+        features.push({ type: "Feature", geometry: f.geometry, properties: { name: String(p.poly_IncidentName || "Unnamed fire").slice(0, 80), year: p.attr_FireDiscoveryDateTime ? new Date(p.attr_FireDiscoveryDateTime).getFullYear() : 0, acres: acres(p.poly_GISAcres) } });
+      });
+      features.forEach(function (f) { f.properties.age = f.properties.year ? thisYear - f.properties.year : 99; });
+      var at = await editedAt(FIRE_HIST);
+      return { ok: true, data: { features: features, truncated: both[0].truncated || both[1].truncated, source: "NIFC fire history" + (at ? " " + shortDate(at) : "") + " + WFIGS 2020–" + (thisYear - 1) } };
+    } catch (err) {
+      return { ok: false, data: { error: "unavailable" } };
+    }
+  }
+
   function put(map, source, data) {
     var src = map.getSource(source);
     if (src) src.setData(data || empty());
@@ -115,6 +202,8 @@
     var tasks = [];
     if (state.layers.flood) tasks.push(["flood", "flood", "FLOOD", 0.75]);
     if (state.layers.pad) tasks.push(["pad", "pad", "PUBLIC LAND", 0.4]);
+    if (state.layers.fire) tasks.push(["fire", "fire", "FIRES THIS YEAR", 6]);
+    if (state.layers.firehist) tasks.push(["firehist", "firehist", "FIRE HISTORY", 1.2]);
     if (state.layers.ham) tasks.push(["ham", "ham", "HAM", 0.45]);
     if (state.layers.leaf) tasks.push(["leaf", "leaf", "LEAF", 0.45]);
     for (var i = 0; i < tasks.length; i++) {
@@ -125,7 +214,8 @@
         continue;
       }
       try {
-        var result = task[0] === "flood" ? await loadFlood(bounds) : task[0] === "pad" ? await loadPad(bounds) : await loadProxy(task[0], bounds);
+        var result = task[0] === "flood" ? await loadFlood(bounds) : task[0] === "pad" ? await loadPad(bounds)
+          : task[0] === "fire" ? await loadFireYtd(bounds) : task[0] === "firehist" ? await loadFireHistory(bounds) : await loadProxy(task[0], bounds);
         if (token !== job) return;
         var data = result.data || {};
         if (!result.ok || data.error === "unavailable" || data.error === "origin") {
@@ -139,6 +229,7 @@
           if (data.truncated) notes.push(task[2] + " PARTIAL — ZOOM IN");
           else if (!(data.features || []).length) notes.push(task[2] + " — NONE IN VIEW");
           else notes.push(task[2] + " " + data.features.length);
+          if (data.source) notes.push(data.source);
           if (task[0] === "pad" && data.meta) notes.push("USGS PAD-US " + data.meta.version + (data.meta.date ? ", updated " + data.meta.date : ""));
         }
       } catch (err) {
@@ -156,7 +247,7 @@
     clearTimeout(timer);
     job += 1;
     var token = job;
-    if (!state.layers.flood && !state.layers.ham && !state.layers.leaf && !state.layers.pad) return;
+    if (!state.layers.flood && !state.layers.ham && !state.layers.leaf && !state.layers.pad && !state.layers.fire && !state.layers.firehist) return;
     timer = setTimeout(function () {
       pull(map, state, setStatus, token);
     }, 650);

@@ -59,6 +59,8 @@
         },
         flood: { type: "geojson", data: empty() },
         pad: { type: "geojson", data: empty(), attribution: "USGS PAD-US" },
+        firehist: { type: "geojson", data: empty(), attribution: "NIFC" },
+        fire: { type: "geojson", data: empty(), attribution: "NIFC WFIGS" },
         ham: { type: "geojson", data: empty() },
         leaf: { type: "geojson", data: empty() },
         contours: {
@@ -127,6 +129,28 @@
             "line-width": ["interpolate", ["linear"], ["zoom"], 8, 0.5, 14, 1.4],
             "line-opacity": 0.8,
           },
+        },
+        {
+          id: "firehist-fill", type: "fill", source: "firehist", layout: { visibility: "none" },
+          paint: {
+            "fill-color": ["step", ["get", "age"], "#d9541e", 6, "#b7791f", 16, "#8a7f72"],
+            "fill-opacity": 0.22,
+          },
+        },
+        {
+          id: "firehist-line", type: "line", source: "firehist", layout: { visibility: "none" },
+          paint: {
+            "line-color": ["step", ["get", "age"], "#a33a12", 6, "#7d5414", 16, "#5c544b"],
+            "line-width": 1, "line-dasharray": [3, 2],
+          },
+        },
+        {
+          id: "fire-fill", type: "fill", source: "fire", layout: { visibility: "none" },
+          paint: { "fill-color": ["case", ["==", ["get", "active"], 1], "#ff3b1f", "#ff9f1c"], "fill-opacity": 0.3 },
+        },
+        {
+          id: "fire-line", type: "line", source: "fire", layout: { visibility: "none" },
+          paint: { "line-color": ["case", ["==", ["get", "active"], 1], "#c41e0a", "#c26a00"], "line-width": ["interpolate", ["linear"], ["zoom"], 6, 0.8, 13, 2] },
         },
         {
           id: "waterway", type: "line", source: "openmaptiles", "source-layer": "waterway",
@@ -428,6 +452,10 @@
     show(map, "flood-fill", !!state.layers.flood);
     show(map, "pad-fill", !!state.layers.pad);
     show(map, "pad-line", !!state.layers.pad);
+    show(map, "fire-fill", !!state.layers.fire);
+    show(map, "fire-line", !!state.layers.fire);
+    show(map, "firehist-fill", !!state.layers.firehist);
+    show(map, "firehist-line", !!state.layers.firehist);
     show(map, "leaf-fill", !!state.layers.leaf);
     show(map, "ham-point", !!state.layers.ham);
     show(map, "ham-label", !!state.layers.ham);

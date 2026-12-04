@@ -16,7 +16,7 @@
     layers: {
       woods: true, water: true, roads: true, trails: true, rail: true,
       air: true, buildings: true, land: true, peaks: true, grid: true,
-      power: false, pipeline: false, flood: false, dep: false, slope: false, pad: false, ham: false, leaf: false,
+      power: false, pipeline: false, flood: false, dep: false, slope: false, pad: false, fire: false, firehist: false, ham: false, leaf: false,
     },
     sheets: [],
     active: null,
@@ -1979,6 +1979,7 @@
         if (key === "units" && imported) importNote(importSummaryText());
         if (key === "units" && profile) paintProfile();
         if (key === "units" && savedItems.length) paintMarks();
+        if ((key === "layer-fire" || key === "layer-firehist") && $("fm-fire-key")) $("fm-fire-key").hidden = !(state.layers.fire || state.layers.firehist);
         if (key === "layer-pad" && $("fm-pad-key")) $("fm-pad-key").hidden = !state.layers.pad;
         if (key === "layer-slope") {
           slopeTiles = { ok: 0, miss: 0 };
@@ -2150,6 +2151,18 @@
         var ham = map.queryRenderedFeatures(ev.point, { layers: ["ham-point"] });
         if (ham.length && ham[0].properties && ham[0].properties.label) {
           setStatus(String(ham[0].properties.label));
+          return;
+        }
+      }
+      if ((state.layers.fire || state.layers.firehist) && map.getLayer("fire-fill") && !moved) {
+        var fireHit = map.queryRenderedFeatures(ev.point, { layers: ["fire-fill", "firehist-fill"] })[0];
+        if (fireHit) {
+          var fp = fireHit.properties || {};
+          var fa = Number(fp.acres) ? Number(fp.acres).toLocaleString("en-US") + " acres" : "acres not reported";
+          var fs = fireHit.layer.id === "fire-fill"
+            ? (Number(fp.active) ? "still burning" + (Number(fp.contained) >= 0 ? ", " + fp.contained + "% contained" : "") : "out") + (fp.mapped ? " · mapped " + fp.mapped : "")
+            : "past fire";
+          setStatus(String(fp.name) + " fire · " + (fp.year || "year unknown") + " · " + fa + " · " + fs + " (NIFC)");
           return;
         }
       }
