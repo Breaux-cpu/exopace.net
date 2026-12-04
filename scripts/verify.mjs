@@ -126,7 +126,16 @@ assert(read("mission/index.html").includes("z-index: 200") && read("mission/inde
 assert(meshSw.includes("location.origin"), "Radio SW same-origin only");
 assert(meshSw.includes("exopace-mesh-v77"), "Radio SW cache bumped");
 const mapsSw = read("maps/sw.js");
-assert(mapsSw.includes("exopace-maps-v44"), "Maps SW cache bumped");
+assert(mapsSw.includes("exopace-maps-v45"), "Maps SW cache bumped");
+{
+  const h = read("maps/index.html"), ap = read("maps/app.js"), mk = read("maps/marks.js");
+  assert(h.includes('id="fm-mark-point"') && h.includes('<label class="fm-label" for="fm-mark-name">'), "SAVED ON THIS DEVICE has labelled name and ADD POINT");
+  assert(h.includes('id="fm-mark-export" hidden') && h.includes('id="fm-mark-list" aria-label="Saved items" hidden'), "saved list and exports start hidden");
+  assert(mk.includes("indexedDB.open(DB, 1)") && mk.includes("persistent = false"), "saved items use IndexedDB and say when storage is blocked");
+  assert(ap.includes('"marks.js?v=1"') && !h.includes('["marks.js'), "marks.js loads after the map, not at startup");
+  assert(ap.includes("CONFIRM DELETE ALL") && ap.includes('"exopace-saved.gpx"') && ap.includes('"exopace-saved.kml"'), "DELETE ALL confirms; saved GPX/KML export");
+  assert(mapsSw.includes('"/maps/marks.js?v=1"'), "Maps SW caches marks.js");
+}
 {
   const h = read("maps/index.html"), ap = read("maps/app.js"), me = read("maps/measure.js");
   assert(h.includes('id="fm-profile-route"') && h.includes('id="fm-profile-svg"') && h.includes('role="img" aria-labelledby="fm-profile-sum"'), "ELEVATION PROFILE has a labelled chart");

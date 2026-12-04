@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="/assets/exo-modern.css?v=14" />
 <link rel="stylesheet" href="/assets/exo-tokens.css" />
 <link rel="stylesheet" href="/assets/exo-layout.css?v=7" data-exo-layout="1" />
-<link rel="stylesheet" href="maps.css?v=21" />
+<link rel="stylesheet" href="maps.css?v=22" />
 </head>
 <body>
 <header class="exo-bar">
@@ -102,6 +102,23 @@
           <button type="button" class="fm-btn" id="fm-import-zoom" hidden>ZOOM TO FILE</button>
           <button type="button" class="fm-btn" id="fm-import-clear" hidden>CLOSE FILE</button>
           <input id="fm-import-file" type="file" accept=".gpx,.kml,.kmz,.geojson,.json,application/gpx+xml,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz,application/geo+json,application/json" hidden>
+        </div>
+        <h2>SAVED ON THIS DEVICE</h2>
+        <details class="fm-help"><summary>How this works</summary><p>Saved points, lines, and areas stay in this browser on this device, even after a reload. They are not sent anywhere and do not sync to other devices. ADD POINT drops a point at your next tap on the map. SAVE ROUTE AS LINE keeps the measured route. SAVE ROUTE AS AREA closes it into an area of three or more points. SAVE OPEN FILE keeps everything in the opened file. SAVED GPX and SAVED KML download them all, and OPEN FILE reads those files back. GPX has no areas, so an area is written there as a closed track. Up to 500 items.</p></details>
+        <label class="fm-label" for="fm-mark-name">Name for the next save</label>
+        <input class="fm-input" id="fm-mark-name" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="Optional, for example Camp 2">
+        <div class="fm-row">
+          <button type="button" class="fm-btn" id="fm-mark-point" aria-pressed="false">ADD POINT</button>
+          <button type="button" class="fm-btn" id="fm-mark-line">SAVE ROUTE AS LINE</button>
+          <button type="button" class="fm-btn" id="fm-mark-area">SAVE ROUTE AS AREA</button>
+          <button type="button" class="fm-btn" id="fm-mark-file" hidden>SAVE OPEN FILE</button>
+        </div>
+        <p class="fm-note" id="fm-mark-note" aria-live="polite">Nothing saved on this device yet.</p>
+        <ul class="fm-mark-list" id="fm-mark-list" aria-label="Saved items" hidden></ul>
+        <div class="fm-row" id="fm-mark-export" hidden>
+          <button type="button" class="fm-btn" id="fm-mark-gpx">SAVED GPX</button>
+          <button type="button" class="fm-btn" id="fm-mark-kml">SAVED KML</button>
+          <button type="button" class="fm-btn" id="fm-mark-clear">DELETE ALL</button>
         </div>
       </section>
       <section class="fm-sec" id="fm-sec-sheet" role="tabpanel" aria-labelledby="fm-tab-sheet" data-sec="sheet" hidden>
@@ -366,7 +383,7 @@
       ["measure.js?v=5"],
       ["sheets.js?v=10"],
       ["terrain.js?v=5"],
-      ["style.js?v=8"],
+      ["style.js?v=9"],
       ["print.js?v=7"],
       ["atak.js?v=3"],
       ["search.js?v=1"],
@@ -386,7 +403,7 @@
       ["/assets/exo-room.js"],
       ["/assets/exo-aar.js"],
       ["/assets/exo-decide.js",1],
-      ["app.js?v=29"],
+      ["app.js?v=30"],
       ["layout.js?v=1"],
       ["/assets/exo-adsb-ais.js"],
       ["/assets/exo-mavlink.js"],
@@ -460,6 +477,7 @@
         <li><i class="sw" style="background:#8ea84e"></i>OSM broadleaved wood. Needleleaved is darker. Deciduous, where only the cycle is tagged, is tan.</li>
         <li><i class="sw" style="background:#ffe08a"></i>OSM amateur radio. Not a complete repeater list.</li>
         <li><i class="sw" style="background:#d63020"></i>Slope angle when SLOPE is on: yellow 27–30°, orange 30–35°, red 35–40°, dark red 40–45°, black over 45°. From USGS 3DEP 10 m elevation, drawn on this device. Not an avalanche forecast.</li>
+        <li><i class="sw" style="background:#d97706"></i>Point, line, or area you saved on this device.</li>
         <li><i class="sw" style="background:#0e7490"></i>Line or area from a file you opened. Amber dots are its points.</li>
         <li><i class="sw" style="background:#9a3412"></i>Measured route on a printed page. Numbered points are the clicks that fall inside that page.</li>
       </ul>
