@@ -117,7 +117,7 @@ const meshSw = read("mesh/sw.js");
 assert(mocSw.includes('"/mesh"') && mocSw.includes('"/radio"'), "MOC SW skips /mesh/ and /radio/");
 assert(mocSw.includes("/cesium/"), "MOC SW skips /cesium/");
 assert(mocSw.includes('p === "/env.js"') && !/const ASSETS = \[[^\]]*"\/env\.js"/.test(mocSw), "MOC SW no-stores env.js and does not pin it");
-assert(mocSw.includes("exopace-moc-v109"), "MOC SW cache bumped");
+assert(mocSw.includes("exopace-moc-v110"), "MOC SW cache bumped");
 assert(mocSw.includes('cache: "no-store"') && mocSw.includes("noStore"), "MOC SW fetches HUD overlay without HTTP cache");
 assert(!/const ASSETS = \[[^\]]*"\/moc-phone\.css"/.test(mocSw), "MOC SW does not precache moc-phone.css");
 assert(!/const ASSETS = \[[^\]]*["']\/index\.html["']/.test(mocSw) && !/const ASSETS = \[[^\]]*["']\/["']/.test(mocSw), "MOC SW does not precache index.html or /");
@@ -817,7 +817,7 @@ assert(read("sw.js").includes("/tle/"), "MOC SW skips /tle/ so the snapshot is n
   assert(layoutJs.includes("https://cams.exopace.net/api/me") && layoutJs.includes('credentials: "include"') && layoutJs.includes("sessionStorage"), "top bar probes cams /api/me with credentials, cached for the session");
   assert(layoutJs.includes('link.href = "/signin/"'), "top bar account indicator links to /signin/");
   assert(signin.includes("https://cams.exopace.net/account?next=https%3A%2F%2Fexopace.net%2Fsignin%2F") && signin.includes("Sign in with Google"), "signin sends Google sign-in to cams with next=/signin/");
-  assert(signin.includes("Can't reach cams") && signin.includes('id="si-retry"'), "signin handles a failed probe with Retry");
+  assert(signin.includes("Can't reach the Cameras site") && signin.includes('id="si-retry"'), "signin handles a failed probe with Retry");
   assert(signin.includes('id="si-in"') && signin.includes("Sign out") && signin.includes('href="https://cams.exopace.net/account"'), "signin signed-in state has Account + Sign out");
   assert(signin.includes("probeMe({ fresh: true })"), "signin always re-probes after Google returns");
   assert(read("system/index.html").includes('id="sys-account" href="/signin/"'), "System account control points to /signin/");
