@@ -142,6 +142,7 @@ const camPage = read("cameras/index.html");
 assert(camPage.includes('id="cams-frame"') && camPage.includes("https://cams.exopace.net/map?embed=1"), "/cameras/ embeds the cams map");
 assert(!camPage.includes("location.replace"), "/cameras/ does not bounce the top-level page to cams");
 assert(camPage.includes('href="/cameras/" aria-current="page">Cameras'), "/cameras/ marks Cameras current in the shared bar");
+assert(camPage.includes('<h1 id="cams-title" class="cams-visually-hidden">Cameras</h1>') && camPage.includes('aria-labelledby="cams-title"'), "/cameras/ has a visually hidden Cameras heading that names the main landmark");
 assert(camPage.includes('account: { path: "/account", title: "Cameras account" }') && camPage.includes('alerts: { path: "/alerts", title: "Cameras alerts" }'), "/cameras/ shows the cams account and alerts for #view=account and #view=alerts");
 assert(camPage.includes('e.origin !== CAMS || e.source !== frame.contentWindow'), "/cameras/ accepts session messages only from its cams frame");
 assert(camPage.includes("camera=") && camPage.includes("&lat=") && camPage.includes("&lon=") && camPage.includes("&z=13"), "/cameras/ maps #cam and at= to the iframe query");
