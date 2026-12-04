@@ -83,3 +83,36 @@ export const flows = {
     }
   ]
 };
+
+flows.cameras.push(
+  {
+    name: "#view=account frames the cams account, top stays on exopace.net",
+    test: async (page) => {
+      await page.goto(baseOf(page) + "/cameras/#view=account", { waitUntil: "domcontentloaded", timeout: 15000 });
+      await new Promise((r) => setTimeout(r, 800));
+      const src = await frameSrc(page);
+      const title = await page.$eval("#cams-frame", (el) => el.getAttribute("title"));
+      const top = new URL(page.url());
+      return { ok: top.hostname === new URL(baseOf(page)).hostname && src === "https://cams.exopace.net/account?embed=1" && title === "Cameras account", detail: "top=" + page.url() + " frame=" + src + " title=" + title };
+    }
+  },
+  {
+    name: "#view=alerts frames cams alerts, top stays on exopace.net",
+    test: async (page) => {
+      await page.goto(baseOf(page) + "/cameras/#view=alerts", { waitUntil: "domcontentloaded", timeout: 15000 });
+      await new Promise((r) => setTimeout(r, 800));
+      const src = await frameSrc(page);
+      const top = new URL(page.url());
+      return { ok: top.hostname === new URL(baseOf(page)).hostname && src === "https://cams.exopace.net/alerts?embed=1", detail: "top=" + page.url() + " frame=" + src };
+    }
+  },
+  {
+    name: "switching #view back to the map restores the map in the frame",
+    test: async (page) => {
+      await page.evaluate(() => { location.hash = ""; });
+      await new Promise((r) => setTimeout(r, 800));
+      const src = await frameSrc(page);
+      return { ok: src === "https://cams.exopace.net/map?embed=1", detail: "top=" + page.url() + " frame=" + src };
+    }
+  }
+);
