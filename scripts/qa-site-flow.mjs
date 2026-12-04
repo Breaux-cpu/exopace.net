@@ -21,7 +21,7 @@ export const PRIMARY = [
 ];
 
 export const OFF_ORIGIN = [
-  { path: "https://cams.exopace.net/map", name: "Cameras" },
+  { path: "/cameras/", name: "Cameras" },
 ];
 
 export const ALIASES = {
