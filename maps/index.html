@@ -256,6 +256,21 @@
           <button type="button" data-value="true">FLOOD</button>
           <button type="button" data-value="false" aria-pressed="true">HIDE</button>
         </div>
+        <div class="fm-seg" data-key="layer-pad" style="margin-top:6px">
+          <button type="button" data-value="true">PUBLIC LAND</button>
+          <button type="button" data-value="false" aria-pressed="true">HIDE</button>
+        </div>
+        <div class="fm-slope-key" id="fm-pad-key" hidden>
+          <p class="fm-note">Who manages the land, from USGS PAD-US. Zoom in until the view is about 40 km across. Tap an area for its name, manager, and public access. Not a legal boundary: check with the manager before you go.</p>
+          <ul aria-label="Public land colors">
+            <li><i style="background:#c9a227"></i>Federal</li>
+            <li><i style="background:#4f7fb0"></i>State</li>
+            <li><i style="background:#5f9e63"></i>Local</li>
+            <li><i style="background:#a0522d"></i>Tribal</li>
+            <li><i style="background:#7d98a3"></i>District</li>
+            <li><i style="background:#9a9a9a"></i>Private or nonprofit</li>
+          </ul>
+        </div>
         <div class="fm-seg" data-key="layer-dep" style="margin-top:6px">
           <button type="button" data-value="true">3DEP</button>
           <button type="button" data-value="false" aria-pressed="true">HIDE</button>
@@ -282,7 +297,7 @@
           <button type="button" data-value="true">LEAF TYPE</button>
           <button type="button" data-value="false" aria-pressed="true">HIDE</button>
         </div>
-        <details class="fm-help"><summary>How this works</summary><p>Power lines and pipelines are OpenStreetMap via OpenInfraMap. Flood zones are FEMA NFHL, United States only. 3DEP is USGS shaded relief, not a lidar point cloud. SLOPE colors each spot by its angle, computed on this device from USGS 3DEP 10 m elevation. Ten-meter cells smooth out small cliffs and gullies, so a real slope can be steeper than shown. It is not an avalanche forecast. Ham and leaf type are OpenStreetMap tags for this view. Untagged woods stay in WOODS. A missing ham point is not a statement that no repeater exists.</p></details>
+        <details class="fm-help"><summary>How this works</summary><p>Power lines and pipelines are OpenStreetMap via OpenInfraMap. Flood zones are FEMA NFHL, United States only. PUBLIC LAND is USGS PAD-US by manager type, United States only. It draws the largest areas first; if the status says PARTIAL, zoom in. While PUBLIC LAND is on, a tap on an area names it instead of adding a page. 3DEP is USGS shaded relief, not a lidar point cloud. SLOPE colors each spot by its angle, computed on this device from USGS 3DEP 10 m elevation. Ten-meter cells smooth out small cliffs and gullies, so a real slope can be steeper than shown. It is not an avalanche forecast. Ham and leaf type are OpenStreetMap tags for this view. Untagged woods stay in WOODS. A missing ham point is not a statement that no repeater exists.</p></details>
         <div class="fm-seg" data-key="layer-grid" style="margin-top:6px">
           <button type="button" data-value="true" aria-pressed="true">MGRS GRID</button>
           <button type="button" data-value="false">HIDE</button>
@@ -383,12 +398,12 @@
       ["measure.js?v=5"],
       ["sheets.js?v=10"],
       ["terrain.js?v=5"],
-      ["style.js?v=9"],
+      ["style.js?v=10"],
       ["print.js?v=7"],
       ["atak.js?v=3"],
       ["search.js?v=1"],
       ["garmin.js?v=2"],
-      ["overlays.js?v=2"],
+      ["overlays.js?v=3"],
       ["mbtiles.js?v=1"],
       ["topo.js?v=5"],
       ["field.js?v=3"],
@@ -403,7 +418,7 @@
       ["/assets/exo-room.js"],
       ["/assets/exo-aar.js"],
       ["/assets/exo-decide.js",1],
-      ["app.js?v=30"],
+      ["app.js?v=31"],
       ["layout.js?v=1"],
       ["/assets/exo-adsb-ais.js"],
       ["/assets/exo-mavlink.js"],
@@ -473,6 +488,7 @@
         <li><i class="sw" style="background:#1f2933"></i>MGRS / UTM grid</li>
         <li><i class="sw" style="background:#c45c26"></i>OSM power line or substation, from OpenInfraMap</li>
         <li><i class="sw" style="background:#6b3fa0"></i>OSM petroleum pipeline, from OpenInfraMap</li>
+        <li><i class="sw" style="background:#c9a227"></i>USGS PAD-US public land by manager: gold federal, blue state, green local, brown tribal, gray private or nonprofit. Not a legal boundary.</li>
         <li><i class="sw" style="background:#2f6f8f"></i>FEMA flood hazard zone. Zone X is lighter. United States only.</li>
         <li><i class="sw" style="background:#8ea84e"></i>OSM broadleaved wood. Needleleaved is darker. Deciduous, where only the cycle is tagged, is tan.</li>
         <li><i class="sw" style="background:#ffe08a"></i>OSM amateur radio. Not a complete repeater list.</li>
@@ -495,7 +511,7 @@
       </section>
       <section class="lg-section">
         <h3>Extra Layers</h3>
-        <p>3DEP is the USGS shaded-relief service. MULTI hillshade and SLOPE are drawn on this device from the same elevation tiles as the contours: in the United States those are USGS 3DEP 1/3 arc-second (about 10 m), built as AWS Terrain Tiles in November 2017. It is elevation, including lidar where USGS used lidar, and it is not a point cloud. Flood zones come from the FEMA National Flood Hazard Layer. Power lines and pipelines come from OpenInfraMap’s OpenStreetMap tiles. Leaf type and amateur radio are only the features OpenStreetMap has tagged in the current view. If a layer says unavailable, nothing is drawn. A 7.5′, 15′, or 30×60′ sheet uses the USGS National Map cell name when that polygon has the same edges. A 1×2° sheet keeps the corner label, because that degree index is 1° by 1°. FIND USGS SCAN opens the USGS GeoPDF of that paper map, collar included. SHOW crops that year's scan to the quadrangle. The link keeps that year, and opening the link places it again. The picture is the sharpest overview under about 1.2 MB, not the full sheet. Print draws it in the neatline, and the collar stays off the neighboring cells. A WGS84 sheet uses transverse mercator. A CONUS NAD27 polyconic sheet is shifted with the published three-parameter datum. Any other projection stays off the map. That placement is the USGS file, not a redraw.</p>
+        <p>3DEP is the USGS shaded-relief service. MULTI hillshade and SLOPE are drawn on this device from the same elevation tiles as the contours: in the United States those are USGS 3DEP 1/3 arc-second (about 10 m), built as AWS Terrain Tiles in November 2017. It is elevation, including lidar where USGS used lidar, and it is not a point cloud. Flood zones come from the FEMA National Flood Hazard Layer. Public land comes from USGS PAD-US, the Protected Areas Database of the United States (doi.org/10.5066/P96WBCHS); the status line shows its version and date. USGS notes it is not a legal or survey boundary. Power lines and pipelines come from OpenInfraMap’s OpenStreetMap tiles. Leaf type and amateur radio are only the features OpenStreetMap has tagged in the current view. If a layer says unavailable, nothing is drawn. A 7.5′, 15′, or 30×60′ sheet uses the USGS National Map cell name when that polygon has the same edges. A 1×2° sheet keeps the corner label, because that degree index is 1° by 1°. FIND USGS SCAN opens the USGS GeoPDF of that paper map, collar included. SHOW crops that year's scan to the quadrangle. The link keeps that year, and opening the link places it again. The picture is the sharpest overview under about 1.2 MB, not the full sheet. Print draws it in the neatline, and the collar stays off the neighboring cells. A WGS84 sheet uses transverse mercator. A CONUS NAD27 polyconic sheet is shifted with the published three-parameter datum. Any other projection stays off the map. That placement is the USGS file, not a redraw.</p>
       </section>
       <div class="lg-actions">
         <button type="button" class="exo-btn exo-btn-primary" data-exo-sheet-close>Back to the map</button>

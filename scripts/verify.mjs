@@ -126,7 +126,14 @@ assert(read("mission/index.html").includes("z-index: 200") && read("mission/inde
 assert(meshSw.includes("location.origin"), "Radio SW same-origin only");
 assert(meshSw.includes("exopace-mesh-v77"), "Radio SW cache bumped");
 const mapsSw = read("maps/sw.js");
-assert(mapsSw.includes("exopace-maps-v45"), "Maps SW cache bumped");
+assert(mapsSw.includes("exopace-maps-v46"), "Maps SW cache bumped");
+{
+  const h = read("maps/index.html"), ov = read("maps/overlays.js"), st = read("maps/style.js");
+  assert(/data-key="layer-pad"[\s\S]{0,200}data-value="false" aria-pressed="true"/.test(h), "PUBLIC LAND starts hidden");
+  assert(ov.includes("services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Manager_Type_PADUS/FeatureServer/0") && ov.includes('"PUBLIC LAND", 0.4'), "PUBLIC LAND queries USGS PAD-US directly and is zoom-gated");
+  assert(ov.includes("dataLastEditDate") && ov.includes('"USGS PAD-US "'), "PUBLIC LAND shows the PAD-US version and date");
+  assert(st.includes('id: "pad-fill"') && h.includes("Not a legal boundary"), "PAD-US layer and caveat");
+}
 {
   const h = read("maps/index.html"), ap = read("maps/app.js"), mk = read("maps/marks.js");
   assert(h.includes('id="fm-mark-point"') && h.includes('<label class="fm-label" for="fm-mark-name">'), "SAVED ON THIS DEVICE has labelled name and ADD POINT");

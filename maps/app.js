@@ -16,7 +16,7 @@
     layers: {
       woods: true, water: true, roads: true, trails: true, rail: true,
       air: true, buildings: true, land: true, peaks: true, grid: true,
-      power: false, pipeline: false, flood: false, dep: false, slope: false, ham: false, leaf: false,
+      power: false, pipeline: false, flood: false, dep: false, slope: false, pad: false, ham: false, leaf: false,
     },
     sheets: [],
     active: null,
@@ -1979,6 +1979,7 @@
         if (key === "units" && imported) importNote(importSummaryText());
         if (key === "units" && profile) paintProfile();
         if (key === "units" && savedItems.length) paintMarks();
+        if (key === "layer-pad" && $("fm-pad-key")) $("fm-pad-key").hidden = !state.layers.pad;
         if (key === "layer-slope") {
           slopeTiles = { ok: 0, miss: 0 };
           paintSlopeStatus();
@@ -2149,6 +2150,16 @@
         var ham = map.queryRenderedFeatures(ev.point, { layers: ["ham-point"] });
         if (ham.length && ham[0].properties && ham[0].properties.label) {
           setStatus(String(ham[0].properties.label));
+          return;
+        }
+      }
+      if (state.layers.pad && map.getLayer("pad-fill") && !moved) {
+        var padHit = map.queryRenderedFeatures(ev.point, { layers: ["pad-fill"] })[0];
+        if (padHit) {
+          var pp = padHit.properties || {};
+          var access = { OA: "open to the public", RA: "restricted access", XA: "closed to the public", UK: "access unknown" }[pp.access] || "access unknown";
+          var mgr = { BLM: "Bureau of Land Management", USFS: "US Forest Service", NPS: "National Park Service", FWS: "US Fish and Wildlife Service", USBR: "Bureau of Reclamation", DOD: "Dept. of Defense", BIA: "Bureau of Indian Affairs", CNTY: "County", CITY: "City", SFW: "State fish and wildlife", SPR: "State parks", SLB: "State land board", SDNR: "State natural resources", SDOL: "State land", NGO: "Nonprofit", PVT: "Private" }[pp.manager] || pp.manager;
+          setStatus((pp.unit || "Unnamed area") + " · " + (mgr || pp.mtype || "manager unknown") + " · " + access + " (USGS PAD-US)");
           return;
         }
       }
