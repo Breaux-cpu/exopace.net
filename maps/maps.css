@@ -509,6 +509,10 @@ body:has(.fm-body) > main.fm-body {
 .fm-slope-key[hidden] { display: none; }
 .fm-scan-op { margin: 8px 0 12px; }
 .fm-scan-op[hidden] { display: none; }
+.fm-naip > label { display: block; margin: 8px 0 2px; font: 600 12px/1.4 var(--fm-mono); letter-spacing: 0.08em; color: var(--fm-ink); }
+.fm-naip select { width: 100%; min-height: 44px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--fm-line); background: var(--fm-solid); color: var(--fm-ink); font: 13px var(--fm-mono); }
+.fm-naip select:focus-visible { outline: 2px solid var(--fm-cyan); outline-offset: 2px; }
+.fm-naip .fm-btn { margin-top: 10px; }
 .fm-scan-op label { display: flex; justify-content: space-between; font: 600 12px/1.4 var(--fm-mono); letter-spacing: 0.08em; color: var(--fm-ink); }
 .fm-scan-op output { color: var(--fm-cyan); }
 .fm-scan-op input[type="range"] { width: 100%; min-height: 44px; accent-color: var(--fm-cyan); margin: 2px 0; }

@@ -126,7 +126,14 @@ assert(read("mission/index.html").includes("z-index: 200") && read("mission/inde
 assert(meshSw.includes("location.origin"), "Radio SW same-origin only");
 assert(meshSw.includes("exopace-mesh-v77"), "Radio SW cache bumped");
 const mapsSw = read("maps/sw.js");
-assert(mapsSw.includes("exopace-maps-v49"), "Maps SW cache bumped");
+assert(mapsSw.includes("exopace-maps-v50"), "Maps SW cache bumped");
+{
+  const h = read("maps/index.html"), app = read("maps/app.js"), st = read("maps/style.js");
+  assert(/data-key="layer-naip"[\s\S]{0,200}data-value="false" aria-pressed="true"/.test(h), "AERIAL PHOTO starts hidden");
+  assert(st.includes("imagery.geoplatform.gov/iipp/rest/services/NAIP/NAIP2022_CONUS/ImageServer/exportImage") && /id: "naip-a"[^\n]*minzoom: 11/.test(st), "NAIP draws one GeoPlatform year from zoom 11");
+  assert(/<label for="fm-naip-a">/.test(h) && /<label for="fm-naip-b">/.test(h) && /<label for="fm-naip-fade">/.test(h), "NAIP year, compare and fade are labelled");
+  assert(app.includes("where=category%3D1") && app.includes("naipFlown"), "NAIP lists years and flight dates at the map center");
+}
 {
   const h = read("maps/index.html"), app = read("maps/app.js");
   assert(/id="fm-scan-op-row" hidden/.test(h) && /<label for="fm-scan-op">/.test(h), "Scan opacity is labelled and hidden until a scan is on the map");

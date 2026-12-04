@@ -44,6 +44,8 @@
           maxzoom: 15,
           attribution: "Slope from USGS 3DEP 10 m (AWS Terrain Tiles)",
         },
+        "naip-a": { type: "raster", tiles: ["https://imagery.geoplatform.gov/iipp/rest/services/NAIP/NAIP2022_CONUS/ImageServer/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&format=jpgpng&bandIds=0,1,2&f=image"], tileSize: 256, minzoom: 11, maxzoom: 18, attribution: "USDA NAIP via USFS GTAC / GeoPlatform" },
+        "naip-b": { type: "raster", tiles: ["https://imagery.geoplatform.gov/iipp/rest/services/NAIP/NAIP2019_CONUS/ImageServer/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&format=jpgpng&bandIds=0,1,2&f=image"], tileSize: 256, minzoom: 11, maxzoom: 18, attribution: "USDA NAIP via USFS GTAC / GeoPlatform" },
         mvum: {
           type: "raster",
           tiles: ["https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MVUM_01/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&dpi=96&format=png32&transparent=true&layers=show:1,2&f=image"],
@@ -217,6 +219,8 @@
             "fill-opacity": 0.45,
           },
         },
+        { id: "naip-a", type: "raster", source: "naip-a", minzoom: 11, layout: { visibility: "none" }, paint: { "raster-opacity": 1, "raster-fade-duration": 0 } },
+        { id: "naip-b", type: "raster", source: "naip-b", minzoom: 11, layout: { visibility: "none" }, paint: { "raster-opacity": 0.5, "raster-fade-duration": 0 } },
         { id: "contours", type: "raster", source: "contours", paint: { "raster-opacity": 0.95 } },
         { id: "mvum", type: "raster", source: "mvum", minzoom: 10, layout: { visibility: "none" }, paint: { "raster-opacity": 1 } },
         {
@@ -455,6 +459,8 @@
     show(map, "graticule-line", state.secondary === "latlon");
     show(map, "dep", !!state.layers.dep);
     show(map, "mvum", !!state.layers.mvum);
+    show(map, "naip-a", !!state.layers.naip);
+    show(map, "naip-b", !!state.layers.naip && !!state.naipB);
     show(map, "slope", !!state.layers.slope);
     show(map, "power-line", !!state.layers.power);
     show(map, "power-sub", !!state.layers.power);
