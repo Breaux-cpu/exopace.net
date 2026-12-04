@@ -168,25 +168,34 @@
           var c3 = v01 >= level ? 1 : 0;
           var idx = c0 | (c1 << 1) | (c2 << 2) | (c3 << 3);
           if (idx === 0 || idx === 15) continue;
-          function pt(ax, ay, av, bx, by, bv) {
-            var t = (level - av) / (bv - av || 1);
-            return [ax + (bx - ax) * t, ay + (by - ay) * t];
+          // Same marching-squares edges as before, without allocating points or a segment table per cell.
+          var te = (level - v00) / (v10 - v00 || 1);
+          var tr = (level - v10) / (v11 - v10 || 1);
+          var tb = (level - v01) / (v11 - v01 || 1);
+          var tl = (level - v00) / (v01 - v00 || 1);
+          var ex = x + te, ey = y;
+          var rx = x + 1, ry = y + tr;
+          var bx = x + tb, by = y + 1;
+          var lx = x, ly = y + tl;
+          var s1x, s1y, s2x, s2y, s3x, s3y, s4x, s4y, two = false;
+          switch (idx) {
+            case 1: case 14: s1x = lx; s1y = ly; s2x = ex; s2y = ey; break;
+            case 2: case 13: s1x = ex; s1y = ey; s2x = rx; s2y = ry; break;
+            case 3: case 12: s1x = lx; s1y = ly; s2x = rx; s2y = ry; break;
+            case 4: case 11: s1x = rx; s1y = ry; s2x = bx; s2y = by; break;
+            case 6: case 9: s1x = ex; s1y = ey; s2x = bx; s2y = by; break;
+            case 7: case 8: s1x = lx; s1y = ly; s2x = bx; s2y = by; break;
+            case 5: case 10:
+              s1x = lx; s1y = ly; s2x = ex; s2y = ey;
+              s3x = rx; s3y = ry; s4x = bx; s4y = by; two = true;
+              break;
+            default: continue;
           }
-          var e = pt(x, y, v00, x + 1, y, v10);
-          var r = pt(x + 1, y, v10, x + 1, y + 1, v11);
-          var b = pt(x, y + 1, v01, x + 1, y + 1, v11);
-          var l = pt(x, y, v00, x, y + 1, v01);
-          var segs = {
-            1: [l, e], 2: [e, r], 3: [l, r], 4: [r, b], 5: [l, e, r, b],
-            6: [e, b], 7: [l, b], 8: [l, b], 9: [e, b], 10: [l, e, r, b],
-            11: [r, b], 12: [l, r], 13: [e, r], 14: [l, e],
-          }[idx];
-          if (!segs) continue;
-          ctx.moveTo(segs[0][0], segs[0][1]);
-          ctx.lineTo(segs[1][0], segs[1][1]);
-          if (segs.length === 4) {
-            ctx.moveTo(segs[2][0], segs[2][1]);
-            ctx.lineTo(segs[3][0], segs[3][1]);
+          ctx.moveTo(s1x, s1y);
+          ctx.lineTo(s2x, s2y);
+          if (two) {
+            ctx.moveTo(s3x, s3y);
+            ctx.lineTo(s4x, s4y);
           }
         }
       }
