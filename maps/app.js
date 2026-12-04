@@ -16,7 +16,7 @@
     layers: {
       woods: true, water: true, roads: true, trails: true, rail: true,
       air: true, buildings: true, land: true, peaks: true, grid: true,
-      power: false, pipeline: false, flood: false, dep: false, slope: false, pad: false, fire: false, firehist: false, mvum: false, ham: false, leaf: false,
+      power: false, pipeline: false, flood: false, dep: false, slope: false, pad: false, fire: false, firehist: false, mvum: false, naip: false, ham: false, leaf: false,
     },
     sheets: [],
     active: null,
@@ -1679,6 +1679,88 @@
   }
 
   var scanOpacity = 0.9;
+  var NAIP_BASE = "https://imagery.geoplatform.gov/iipp/rest/services/NAIP/";
+  var NAIP_YEARS = [];
+  for (var ny = 2023; ny >= 2004; ny--) NAIP_YEARS.push(ny);
+  var naipHere = null, naipToken = 0, naipFade = 0.5;
+  state.naipA = 2022;
+  state.naipB = 0;
+
+  function naipTiles(year) {
+    return [NAIP_BASE + "NAIP" + year + "_CONUS/ImageServer/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&format=jpgpng&bandIds=0,1,2&f=image"];
+  }
+
+  function naipFlown(name) {
+    var m = /_(\d{4})(\d{2})(\d{2})(?:\.\w+)?$/.exec(String(name || ""));
+    if (!m) return "";
+    return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  }
+
+  function naipOptions() {
+    var a = $("fm-naip-a"), b = $("fm-naip-b");
+    if (!a || !b) return;
+    function label(y) { return y + (naipHere && !naipHere[y] ? " — none here" : naipHere && naipHere[y] ? " · flown " + naipHere[y] : ""); }
+    a.innerHTML = ""; b.innerHTML = "";
+    var off = document.createElement("option"); off.value = "0"; off.textContent = "No comparison"; b.appendChild(off);
+    NAIP_YEARS.forEach(function (y) {
+      var o = document.createElement("option"); o.value = String(y); o.textContent = label(y); a.appendChild(o);
+      var o2 = document.createElement("option"); o2.value = String(y); o2.textContent = label(y); b.appendChild(o2);
+    });
+    a.value = String(state.naipA);
+    b.value = String(state.naipB || 0);
+    if ($("fm-naip-fade-row")) $("fm-naip-fade-row").hidden = !state.naipB;
+  }
+
+  function naipStatus() {
+    if (!state.layers.naip || !map) return;
+    if (map.getZoom() < 11) { setStatus("AERIAL — ZOOM IN to see USDA NAIP photos"); return; }
+    if (!naipHere) { setStatus("AERIAL NAIP " + state.naipA + " · USDA, via USFS GTAC / GeoPlatform"); return; }
+    var have = NAIP_YEARS.filter(function (y) { return naipHere[y]; });
+    if (naipHere.error) { setStatus("AERIAL NAIP " + state.naipA + " · could not list years here (GeoPlatform did not answer)"); return; }
+    var a = naipHere[state.naipA] ? "flown " + naipHere[state.naipA] : "no " + state.naipA + " photo here";
+    var b = state.naipB ? " · compare " + state.naipB + (naipHere[state.naipB] ? " flown " + naipHere[state.naipB] : ": none here") : "";
+    setStatus("AERIAL NAIP " + state.naipA + " " + a + b + " · years here: " + (have.length ? have.join(", ") : "none") + " · USDA");
+  }
+
+  /* Which NAIP years have a full-resolution photo at the map center, and when each was flown. */
+  function naipCheck(pickNewest) {
+    if (!map) return Promise.resolve();
+    var token = ++naipToken, c = map.getCenter();
+    setStatus("AERIAL · checking which NAIP years cover the map center…");
+    return Promise.all(NAIP_YEARS.map(function (y) {
+      return fetch(NAIP_BASE + "NAIP" + y + "_CONUS/ImageServer/query?where=category%3D1&geometry=" + c.lng.toFixed(5) + "," + c.lat.toFixed(5)
+        + "&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=name&returnGeometry=false&resultRecordCount=1&f=json")
+        .then(function (r) { return r.ok ? r.json() : { error: 1 }; })
+        .then(function (d) { return d.error ? null : (d.features && d.features[0] ? (naipFlown(d.features[0].attributes.name) || String(y)) : ""); })
+        .catch(function () { return null; });
+    })).then(function (rows) {
+      if (token !== naipToken) return;
+      var here = {}, failed = 0;
+      rows.forEach(function (v, i) { if (v === null) failed++; else if (v) here[NAIP_YEARS[i]] = v; });
+      if (failed === rows.length) here.error = true;
+      naipHere = here;
+      if (pickNewest) {
+        var newest = NAIP_YEARS.filter(function (y) { return here[y]; })[0];
+        if (newest) setNaipYear("a", newest);
+      }
+      naipOptions();
+      naipStatus();
+    });
+  }
+
+  function setNaipYear(which, year) {
+    if (which === "a") {
+      state.naipA = year;
+      var sa = map && map.getSource("naip-a"); if (sa && sa.setTiles) sa.setTiles(naipTiles(year));
+    } else {
+      state.naipB = year;
+      if (year) { var sb = map && map.getSource("naip-b"); if (sb && sb.setTiles) sb.setTiles(naipTiles(year)); }
+      if (map && map.getLayer("naip-b")) {
+        map.setPaintProperty("naip-b", "raster-opacity", naipFade);
+        map.setLayoutProperty("naip-b", "visibility", state.layers.naip && year ? "visible" : "none");
+      }
+    }
+  }
 
   function scanOpacityUi(on) {
     var row = $("fm-scan-op-row");
@@ -1991,6 +2073,10 @@
         if (key === "units" && imported) importNote(importSummaryText());
         if (key === "units" && profile) paintProfile();
         if (key === "units" && savedItems.length) paintMarks();
+        if (key === "layer-naip") {
+          if ($("fm-naip-key")) $("fm-naip-key").hidden = !state.layers.naip;
+          if (state.layers.naip) { setNaipYear("a", state.naipA); setNaipYear("b", state.naipB); if (map.getZoom() >= 11) naipCheck(!naipHere); else naipStatus(); }
+        }
         if (key === "layer-mvum" && $("fm-mvum-key")) $("fm-mvum-key").hidden = !state.layers.mvum;
         if ((key === "layer-fire" || key === "layer-firehist") && $("fm-fire-key")) $("fm-fire-key").hidden = !(state.layers.fire || state.layers.firehist);
         if (key === "layer-pad" && $("fm-pad-key")) $("fm-pad-key").hidden = !state.layers.pad;
@@ -2007,6 +2093,17 @@
         if (EXO.overlays && (key.indexOf("layer-") === 0)) EXO.overlays.sync(map, state, setStatus);
       });
     });
+    if ($("fm-naip-a")) {
+      naipOptions();
+      $("fm-naip-a").addEventListener("change", function () { setNaipYear("a", Number(this.value)); naipStatus(); });
+      $("fm-naip-b").addEventListener("change", function () { setNaipYear("b", Number(this.value)); $("fm-naip-fade-row").hidden = !state.naipB; naipStatus(); });
+      $("fm-naip-fade").addEventListener("input", function () {
+        naipFade = Number(this.value) / 100;
+        $("fm-naip-fade-val").textContent = this.value + "%";
+        if (map && map.getLayer("naip-b")) map.setPaintProperty("naip-b", "raster-opacity", naipFade);
+      });
+      $("fm-naip-here").addEventListener("click", function () { naipCheck(false); });
+    }
     if ($("fm-scan-op")) $("fm-scan-op").addEventListener("input", function () {
       scanOpacity = Math.max(0.1, Math.min(1, Number(this.value) / 100));
       if ($("fm-scan-op-val")) $("fm-scan-op-val").textContent = Math.round(scanOpacity * 100) + "%";
@@ -2127,6 +2224,7 @@
     map.on("move", readout);
     map.on("moveend", function () {
       if (state.layers.slope) { slopeTiles = { ok: 0, miss: 0 }; paintSlopeStatus(); }
+      if (state.layers.naip && !(state.layers.flood || state.layers.pad || state.layers.fire || state.layers.firehist || state.layers.mvum || state.layers.ham || state.layers.leaf)) naipStatus();
       syncGrid();
       syncGraticule();
       if (hashReady) writeHash();
