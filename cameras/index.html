@@ -54,6 +54,17 @@
       pointer-events: none;
     }
     .cams-fallback a { pointer-events: auto; color: #7ee0ff; }
+    .cams-visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+      border: 0;
+    }
   </style>
 </head>
 <body class="exo-stage cams-shell">
@@ -71,7 +82,8 @@
     <a href="/system/">System</a>
   </nav>
 </header>
-<main id="exo-main">
+<main id="exo-main" aria-labelledby="cams-title">
+  <h1 id="cams-title" class="cams-visually-hidden">Cameras</h1>
   <iframe
     class="cams-frame"
     id="cams-frame"
@@ -114,6 +126,8 @@
       }
       if (frame.getAttribute("src") !== dest) frame.setAttribute("src", dest);
       if (frame.getAttribute("title") !== VIEWS[view].title) frame.setAttribute("title", VIEWS[view].title);
+      var heading = document.getElementById("cams-title");
+      if (heading && heading.textContent !== VIEWS[view].title) heading.textContent = VIEWS[view].title;
     }
     apply();
     window.addEventListener("hashchange", apply);
