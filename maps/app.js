@@ -434,6 +434,7 @@
   }
 
   function syncMeasure() {
+    if (profile && profile.label === "Route" && profile.sig !== EXO.measure.encodeRoute(measurePoints)) hideProfile("The route changed. Press PROFILE ROUTE to draw it again.");
     var src = map && map.getSource("measure");
     if (src) src.setData(measureFC());
     paintMeasure();
@@ -518,6 +519,8 @@
   function paintImportButtons() {
     if ($("fm-import-zoom")) $("fm-import-zoom").hidden = !imported;
     if ($("fm-import-clear")) $("fm-import-clear").hidden = !imported;
+    if ($("fm-profile-file")) $("fm-profile-file").hidden = !(imported && imported.summary && imported.summary.lines);
+    if (profile && profile.label !== "Route") hideProfile("Click two or more points, or open a file with a line, then draw its profile.");
   }
 
   function importSummaryText() {
@@ -591,6 +594,173 @@
     paintImportButtons();
     setStatus("Opened " + imported.name);
     zoomToImport();
+  }
+
+  var profile = null;
+  var profileToken = 0;
+
+  function profileNote(text) {
+    var el = $("fm-profile-note");
+    if (el) el.textContent = text;
+  }
+
+  function hideProfile(text) {
+    profile = null;
+    profileToken += 1;
+    if ($("fm-profile")) $("fm-profile").hidden = true;
+    setProfileCursor(null);
+    if (text) profileNote(text);
+  }
+
+  function setProfileCursor(sample) {
+    var src = map && map.getSource && map.getSource("profile-cursor");
+    if (!src) return;
+    src.setData(sample ? { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [sample.lon, sample.lat] } }] } : EXO.mapStyle.empty());
+  }
+
+  function elevUnit(m) {
+    var imperial = state.units === "imperial";
+    return Math.round(imperial ? m * 3.280839895 : m).toLocaleString("en-US") + (imperial ? " FT" : " M");
+  }
+
+  function longestFileLine() {
+    if (!imported) return null;
+    var best = null;
+    var bestLen = 0;
+    imported.fc.features.forEach(function (f) {
+      var g = f.geometry;
+      var parts = g.type === "LineString" ? [g.coordinates] : g.type === "MultiLineString" ? g.coordinates : [];
+      parts.forEach(function (c) {
+        var len = EXO.measure.profileSamples(c, 2).length ? EXO.measure.profileSamples(c, 2)[1].d : 0;
+        if (len > bestLen) { bestLen = len; best = { coords: c, name: f.properties.name || imported.name }; }
+      });
+    });
+    return best;
+  }
+
+  function sampleZoom(samples) {
+    if (samples.length < 2) return 14;
+    var spacing = samples[1].d;
+    var lat = samples[0].lat * Math.PI / 180;
+    var z = Math.round(Math.log2(156543.03392 * Math.cos(lat) / Math.max(1, spacing)));
+    return Math.max(8, Math.min(14, z));
+  }
+
+  async function drawProfile(line, label) {
+    var samples = EXO.measure.profileSamples(line, 120);
+    if (samples.length < 2) {
+      hideProfile("That line has no length to profile.");
+      return;
+    }
+    var token = ++profileToken;
+    profileNote("Reading 120 heights along " + label + "…");
+    setStatus("Profile · reading USGS 3DEP 10 m heights…");
+    var z = sampleZoom(samples);
+    var heights = await Promise.all(samples.map(function (p) {
+      return EXO.terrain.sample(p.lat, p.lon, z).catch(function () { return null; });
+    }));
+    if (token !== profileToken) return;
+    samples.forEach(function (p, i) { p.elev = heights[i]; });
+    var stats = EXO.measure.profileStats(samples, 3);
+    if (!stats) {
+      hideProfile("Elevation tiles did not load, so there is no profile. Check the connection and try again.");
+      setStatus("Profile unavailable · elevation tiles did not load");
+      return;
+    }
+    profile = { samples: samples, stats: stats, label: label, sig: label === "Route" ? EXO.measure.encodeRoute(measurePoints) : "" };
+    paintProfile();
+    setStatus("Profile · " + label);
+  }
+
+  function paintProfile() {
+    var fig = $("fm-profile");
+    var svg = $("fm-profile-svg");
+    if (!profile || !fig || !svg) return;
+    var st = profile.stats;
+    var W = 320, H = 132, L = 46, R = 8, T = 8, B = 22;
+    var span = Math.max(10, st.max - st.min);
+    var lo = st.min - span * 0.08;
+    var hi = st.max + span * 0.08;
+    var total = st.distanceM;
+    function px(d) { return L + (W - L - R) * d / total; }
+    function py(e) { return T + (H - T - B) * (1 - (e - lo) / (hi - lo)); }
+    var known = profile.samples.filter(function (p) { return Number.isFinite(p.elev); });
+    var line = known.map(function (p, i) { return (i ? "L" : "M") + px(p.d).toFixed(1) + " " + py(p.elev).toFixed(1); }).join(" ");
+    var area = line + " L" + px(known[known.length - 1].d).toFixed(1) + " " + (H - B) + " L" + px(known[0].d).toFixed(1) + " " + (H - B) + " Z";
+    var parts = [];
+    [st.max, (st.max + st.min) / 2, st.min].forEach(function (e) {
+      var y = py(e).toFixed(1);
+      parts.push('<line class="pf-grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '"/>');
+      parts.push('<text class="pf-axis" x="' + (L - 4) + '" y="' + (Number(y) + 3) + '" text-anchor="end">' + elevUnit(e) + "</text>");
+    });
+    parts.push('<path class="pf-area" d="' + area + '"/>');
+    parts.push('<path class="pf-line" d="' + line + '"/>');
+    parts.push('<text class="pf-axis" x="' + L + '" y="' + (H - 6) + '">0</text>');
+    parts.push('<text class="pf-axis" x="' + (W - R) + '" y="' + (H - 6) + '" text-anchor="end">' + EXO.measure.formatDistance(total, state.units) + "</text>");
+    parts.push('<g id="fm-profile-hover" visibility="hidden"><line class="pf-hair" y1="' + T + '" y2="' + (H - B) + '"/><circle class="pf-dot" r="4"/><text class="pf-read" y="' + (T + 9) + '"></text></g>');
+    svg.innerHTML = parts.join("");
+    var missing = st.total - st.known;
+    $("fm-profile-sum").textContent = profile.label + " · " + EXO.measure.formatDistance(total, state.units)
+      + " · climb +" + elevUnit(st.gain) + " · descent −" + elevUnit(st.loss)
+      + " · low " + elevUnit(st.min) + " · high " + elevUnit(st.max)
+      + " · steepest " + Math.round(st.steepestPct) + "% over " + EXO.measure.formatDistance(st.steepWindowM, state.units)
+      + (missing ? " · heights missing at " + missing + " of " + st.total + " samples" : "")
+      + ". Heights: USGS 3DEP 10 m (AWS Terrain Tiles).";
+    fig.hidden = false;
+    profileNote("Move along the chart to see that spot on the map.");
+  }
+
+  function profileHover(ev) {
+    if (!profile) return;
+    var svg = $("fm-profile-svg");
+    var g = $("fm-profile-hover");
+    if (!svg || !g) return;
+    var r = svg.getBoundingClientRect();
+    var W = 320, L = 46, R = 8;
+    var x = (ev.clientX - r.left) / r.width * W;
+    var t = Math.max(0, Math.min(1, (x - L) / (W - L - R)));
+    var want = t * profile.stats.distanceM;
+    var best = null;
+    profile.samples.forEach(function (p) {
+      if (!Number.isFinite(p.elev)) return;
+      if (!best || Math.abs(p.d - want) < Math.abs(best.d - want)) best = p;
+    });
+    if (!best) return;
+    var st = profile.stats;
+    var span = Math.max(10, st.max - st.min);
+    var lo = st.min - span * 0.08;
+    var hi = st.max + span * 0.08;
+    var gx = L + (W - L - R) * best.d / st.distanceM;
+    var gy = 8 + (132 - 8 - 22) * (1 - (best.elev - lo) / (hi - lo));
+    var hair = g.querySelector("line");
+    hair.setAttribute("x1", gx.toFixed(1));
+    hair.setAttribute("x2", gx.toFixed(1));
+    g.querySelector("circle").setAttribute("cx", gx.toFixed(1));
+    g.querySelector("circle").setAttribute("cy", gy.toFixed(1));
+    var label = g.querySelector("text");
+    label.textContent = EXO.measure.formatDistance(best.d, state.units) + " · " + elevUnit(best.elev);
+    label.setAttribute("x", (gx > W / 2 ? gx - 6 : gx + 6).toFixed(1));
+    label.setAttribute("text-anchor", gx > W / 2 ? "end" : "start");
+    g.setAttribute("visibility", "visible");
+    setProfileCursor(best);
+  }
+
+  function profileRoute() {
+    if (measurePoints.length < 2) {
+      profileNote("Turn MEASURE on and click two or more points first.");
+      setStatus("Click two points on the map");
+      return;
+    }
+    drawProfile(EXO.measure.routeLine(measurePoints), "Route");
+  }
+
+  function profileFile() {
+    var best = longestFileLine();
+    if (!best) {
+      profileNote("The open file has no line to profile.");
+      return;
+    }
+    drawProfile(best.coords, String(best.name).slice(0, 60));
   }
 
   function addSheet(lat, lon, quiet) {
@@ -1566,6 +1736,7 @@
         applyStyle();
         if (key === "measure" || key === "units") syncMeasure();
         if (key === "units" && imported) importNote(importSummaryText());
+        if (key === "units" && profile) paintProfile();
         if (key === "layer-slope") {
           slopeTiles = { ok: 0, miss: 0 };
           paintSlopeStatus();
@@ -1606,6 +1777,15 @@
     $("fm-route-clear").onclick = clearRoute;
     $("fm-gpx").onclick = downloadGpx;
     $("fm-kml").onclick = downloadKml;
+    $("fm-profile-route").onclick = profileRoute;
+    $("fm-profile-file").onclick = profileFile;
+    $("fm-profile-svg").addEventListener("pointermove", profileHover);
+    $("fm-profile-svg").addEventListener("pointerdown", profileHover);
+    $("fm-profile-svg").addEventListener("pointerleave", function () {
+      var g = $("fm-profile-hover");
+      if (g) g.setAttribute("visibility", "hidden");
+      setProfileCursor(null);
+    });
     $("fm-import").onclick = function () { var input = $("fm-import-file"); input.value = ""; input.click(); };
     $("fm-import-file").addEventListener("change", function (ev) { openFile(ev.target.files && ev.target.files[0]); });
     $("fm-import-zoom").onclick = zoomToImport;

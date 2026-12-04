@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="/assets/exo-modern.css?v=14" />
 <link rel="stylesheet" href="/assets/exo-tokens.css" />
 <link rel="stylesheet" href="/assets/exo-layout.css?v=7" data-exo-layout="1" />
-<link rel="stylesheet" href="maps.css?v=20" />
+<link rel="stylesheet" href="maps.css?v=21" />
 </head>
 <body>
 <header class="exo-bar">
@@ -77,8 +77,18 @@
           <button type="button" data-value="off" aria-pressed="true">OFF</button>
           <button type="button" data-value="on">ON</button>
         </div>
-        <details class="fm-help"><summary>How this works</summary><p>Each click adds a point, up to 24. The latest leg is a WGS84 geodesic. Azimuth is clockwise from north at the start of that leg. Grid north uses that point’s UTM zone. Magnetic north is the World Magnetic Model when NOAA answers. Slope uses those elevations as the rise. ROUTE GPX is a track to import in ATAK or another GPS app. ROUTE KML is the same route for Google Earth, ATAK, or CalTopo. PDF, ATAK, and Garmin pages draw that route on each page it crosses. Every leg shows its own true, grid, and back azimuth. Magnetic azimuth stays with that leg after NOAA answers for its start. The link keeps the route to about one meter.</p></details>
-        <p class="fm-note" id="fm-leg">Measure is off. Turn it on, then click the map to start a route.</p>
+        <details class="fm-help"><summary>How this works</summary><p>Each click adds a point, up to 24. The latest leg is a WGS84 geodesic. Azimuth is clockwise from north at the start of that leg. Grid north uses that point’s UTM zone. Magnetic north is the World Magnetic Model when NOAA answers. Slope uses those elevations as the rise. ROUTE GPX is a track to import in ATAK or another GPS app. ROUTE KML is the same route for Google Earth, ATAK, or CalTopo. PROFILE ROUTE samples the route 120 times and reads each height from USGS 3DEP 10 m elevation. Climb and descent ignore changes under 3 m. Move along the chart to see that spot on the map. PDF, ATAK, and Garmin pages draw that route on each page it crosses. Every leg shows its own true, grid, and back azimuth. Magnetic azimuth stays with that leg after NOAA answers for its start. The link keeps the route to about one meter.</p></details>
+        <p class="fm-note" id="fm-leg" tabindex="0">Measure is off. Turn it on, then click the map to start a route.</p>
+        <h2>ELEVATION PROFILE</h2>
+        <p class="fm-note" id="fm-profile-note" aria-live="polite">Click two or more points, or open a file with a line, then draw its profile.</p>
+        <figure class="fm-profile" id="fm-profile" hidden>
+          <svg id="fm-profile-svg" viewBox="0 0 320 132" width="100%" role="img" aria-labelledby="fm-profile-sum"></svg>
+          <figcaption id="fm-profile-sum"></figcaption>
+        </figure>
+        <div class="fm-row">
+          <button type="button" class="fm-btn" id="fm-profile-route">PROFILE ROUTE</button>
+          <button type="button" class="fm-btn" id="fm-profile-file" hidden>PROFILE FILE LINE</button>
+        </div>
         <div class="fm-row">
           <button type="button" class="fm-btn" id="fm-route-clear">CLEAR ROUTE</button>
           <button type="button" class="fm-btn" id="fm-gpx">ROUTE GPX</button>
@@ -353,10 +363,10 @@
       ["pmvault.js?v=1"],
       ["/assets/exo-dem.js?v=1"],
       ["mgrs.js?v=1"],
-      ["measure.js?v=4"],
+      ["measure.js?v=5"],
       ["sheets.js?v=10"],
-      ["terrain.js?v=4"],
-      ["style.js?v=7"],
+      ["terrain.js?v=5"],
+      ["style.js?v=8"],
       ["print.js?v=7"],
       ["atak.js?v=3"],
       ["search.js?v=1"],
@@ -376,7 +386,7 @@
       ["/assets/exo-room.js"],
       ["/assets/exo-aar.js"],
       ["/assets/exo-decide.js",1],
-      ["app.js?v=28"],
+      ["app.js?v=29"],
       ["layout.js?v=1"],
       ["/assets/exo-adsb-ais.js"],
       ["/assets/exo-mavlink.js"],
