@@ -153,7 +153,8 @@
           name: String(p.poly_IncidentName || "Unnamed fire").slice(0, 80),
           year: p.attr_FireDiscoveryDateTime ? new Date(p.attr_FireDiscoveryDateTime).getFullYear() : new Date().getFullYear(),
           acres: acres(p.poly_GISAcres),
-          active: p.attr_FireOutDateTime ? 0 : 1,
+          out: p.attr_FireOutDateTime ? 1 : 0,
+          active: !p.attr_FireOutDateTime && !(Number(p.attr_PercentContained) >= 100) ? 1 : 0,
           contained: p.attr_PercentContained == null ? -1 : Number(p.attr_PercentContained),
           mapped: p.poly_DateCurrent ? shortDate(new Date(p.poly_DateCurrent)) : "",
         } };

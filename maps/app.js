@@ -2160,9 +2160,9 @@
           var fp = fireHit.properties || {};
           var fa = Number(fp.acres) ? Number(fp.acres).toLocaleString("en-US") + " acres" : "acres not reported";
           var fs = fireHit.layer.id === "fire-fill"
-            ? (Number(fp.active) ? "still burning" + (Number(fp.contained) >= 0 ? ", " + fp.contained + "% contained" : "") : "out") + (fp.mapped ? " · mapped " + fp.mapped : "")
+            ? (Number(fp.out) ? "declared out" : Number(fp.contained) >= 100 ? "100% contained, not yet declared out" : "burning" + (Number(fp.contained) >= 0 ? ", " + fp.contained + "% contained" : "")) + (fp.mapped ? " · perimeter mapped " + fp.mapped : "")
             : "past fire";
-          setStatus(String(fp.name) + " fire · " + (fp.year || "year unknown") + " · " + fa + " · " + fs + " (NIFC)");
+          setStatus(String(fp.name) + (/fire/i.test(String(fp.name)) ? "" : " fire") + " · " + (fp.year || "year unknown") + " · " + fa + " · " + fs + " (NIFC)");
           return;
         }
       }
