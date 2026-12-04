@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="/assets/exo-tokens.css" />
   <link rel="stylesheet" href="/assets/exo-modern.css?v=17" />
   <link rel="stylesheet" href="/assets/exo-layout.css?v=7" data-exo-layout="1" />
-  <link rel="stylesheet" href="/assets/exo-home.css?v=1" />
+  <link rel="stylesheet" href="/assets/exo-home.css?v=3" />
 </head>
 <body class="exo-stage exo-home">
 <header class="exo-bar">
@@ -40,7 +40,7 @@
       <section class="si-card" aria-labelledby="si-title">
         <p class="hm-k">Account · <b>one sign-in</b></p>
         <h1 class="si-title" id="si-title">Sign in</h1>
-        <p class="si-state" id="si-state" data-tone="wait" role="status" aria-live="polite"><i></i><span>Checking cams…</span></p>
+        <p class="si-state" id="si-state" data-tone="wait" role="status" aria-live="polite"><i></i><span>Checking the Cameras site…</span></p>
 
         <div class="si-panel" id="si-out" data-wait="true">
           <p class="si-lead">Sign in once with Google on cams.exopace.net. You come straight back here, and every EXOpace page shows that you're signed in.</p>
@@ -48,7 +48,7 @@
             <span class="g" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg></span>
             Sign in with Google
           </a>
-          <p class="si-note">Google sign-in runs on cams.exopace.net. EXOpace never sees your password, and this page only asks cams whether you're signed in.</p>
+          <p class="si-note">Google sign-in runs on cams.exopace.net. EXOpace never sees your password, and this page only asks the Cameras site whether you're signed in.</p>
         </div>
 
         <div class="si-panel" id="si-in" hidden>
@@ -57,14 +57,14 @@
             <a class="hm-btn is-primary" href="https://cams.exopace.net/account">Account</a>
             <a class="hm-btn is-amber" id="si-signout" href="https://cams.exopace.net/account">Sign out</a>
           </div>
-          <p class="si-note">Sign out happens on your cams account page.</p>
+          <p class="si-note">Sign out happens on your Cameras account page.</p>
         </div>
 
         <div class="si-panel" id="si-err" hidden>
-          <p class="si-lead">Can't reach cams right now, so this page can't tell whether you're signed in. Nothing is wrong with your account.</p>
+          <p class="si-lead">Can't reach the Cameras site right now, so this page can't tell whether you're signed in. Nothing is wrong with your account.</p>
           <div class="si-row">
             <button type="button" class="exo-btn" id="si-retry">Retry</button>
-            <a class="hm-btn" href="https://cams.exopace.net/account?next=https%3A%2F%2Fexopace.net%2Fsignin%2F">Open cams account</a>
+            <a class="hm-btn" href="https://cams.exopace.net/account?next=https%3A%2F%2Fexopace.net%2Fsignin%2F">Open Cameras account</a>
           </div>
         </div>
       </section>
@@ -79,7 +79,7 @@
           </li>
           <li>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
-            <div><b>Alerts</b><span>Your cams alerts and account settings.</span></div>
+            <div><b>Alerts</b><span>Your Cameras alerts and account settings.</span></div>
           </li>
           <li>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
@@ -129,10 +129,10 @@
   var retry = document.getElementById("si-retry");
   function show(s) {
     var label = state.querySelector("span");
-    if (s === "checking") { state.setAttribute("data-tone", "wait"); label.textContent = "Checking cams…"; }
+    if (s === "checking") { state.setAttribute("data-tone", "wait"); label.textContent = "Checking the Cameras site…"; }
     else if (s === "in") { state.setAttribute("data-tone", "ok"); label.textContent = "Signed in"; }
     else if (s === "out") { state.setAttribute("data-tone", "warn"); label.textContent = "Signed out"; }
-    else { state.setAttribute("data-tone", "warn"); label.textContent = "Can't reach cams"; }
+    else { state.setAttribute("data-tone", "warn"); label.textContent = "Can't reach the Cameras site"; }
     /* While checking, keep the signed-out panel's space (invisible) so nothing
        below jumps when the answer lands (phone CLS). */
     for (var k in panels) document.getElementById(panels[k]).hidden = s === "checking" ? k !== "out" : k !== s;
