@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="/assets/exo-modern.css?v=14" />
 <link rel="stylesheet" href="/assets/exo-tokens.css" />
 <link rel="stylesheet" href="/assets/exo-layout.css?v=7" data-exo-layout="1" />
-<link rel="stylesheet" href="maps.css?v=24" />
+<link rel="stylesheet" href="maps.css?v=25" />
 </head>
 <body>
 <header class="exo-bar">
@@ -261,7 +261,8 @@
           <button type="button" data-value="false" aria-pressed="true">HIDE</button>
         </div>
         <div class="fm-slope-key" id="fm-pad-key" hidden>
-          <p class="fm-note">Who manages the land, from USGS PAD-US. Zoom in until the view is about 40 km across. Tap an area for its name, manager, and public access. Not a legal boundary: check with the manager before you go.</p>
+          <p class="fm-caution" role="note"><strong>Reference only.</strong> Not a legal boundary. PAD-US is compiled from many agencies. Lines can be offset or out of date, and private land inside a unit may not be shown. Check with the land manager or county records before you hunt, camp or cross.</p>
+          <p class="fm-note">Who manages the land, from USGS PAD-US. Zoom in until the view is about 40 km across. Tap an area for its name, manager, and public access.</p>
           <ul aria-label="Public land colors">
             <li><i style="background:#c9a227"></i>Federal</li>
             <li><i style="background:#4f7fb0"></i>State</li>
@@ -280,7 +281,8 @@
           <button type="button" data-value="false" aria-pressed="true">HIDE</button>
         </div>
         <div class="fm-slope-key" id="fm-fire-key" hidden>
-          <p class="fm-note">Wildfire perimeters from NIFC. This year's fires load when the view is about 6° across or smaller; history loads at about 1° (roughly 100 km). Tap a fire for its name, year, and acres. Perimeters are mapped estimates, not evacuation or closure information: check InciWeb and the local agency before you go.</p>
+          <p class="fm-note">Wildfire perimeters from NIFC. This year's fires load when the view is about 6° across or smaller; history loads at about 1° (roughly 100 km). Tap a fire for its name, year, acres and when its perimeter was mapped. Perimeters are mapped estimates, not evacuation information.</p>
+          <p class="fm-note" id="fm-fire-age" aria-live="polite" hidden></p>
           <ul aria-label="Fire colors">
             <li><i style="background:#ff3b1f"></i>Burning, not fully contained</li>
             <li><i style="background:#ff9f1c"></i>Contained or out this year</li>
@@ -288,6 +290,7 @@
             <li><i style="background:#b7791f"></i>6–15 years ago</li>
             <li><i style="background:#8a7f72"></i>Older</li>
           </ul>
+          <p class="fm-caution" role="note"><strong>Closures are not on this map.</strong> A fire closure is a legal order from the land manager. It is often larger than the perimeter and opens and closes on its own schedule. Check inciweb.wildfire.gov and the forest or BLM office's alerts before you go.</p>
         </div>
         <div class="fm-seg" data-key="layer-mvum" style="margin-top:6px">
           <button type="button" data-value="true">MOTOR VEHICLE USE (USFS)</button>
@@ -453,7 +456,7 @@
       ["/assets/exo-state.js"],
       ["/assets/exo-link.js?v=2"],
       ["/assets/exo-decide.js",1],
-      ["app.js?v=36"],
+      ["app.js?v=37"],
       ["layout.js?v=1"],
       ["/assets/exo-layout.js?v=9",2],
       ["/assets/exo-cmd.js?v=3"]];
@@ -530,8 +533,8 @@
         <li><i class="sw" style="background:#6b3fa0"></i>OSM petroleum pipeline, from OpenInfraMap</li>
         <li><i class="sw" style="background:#5b6b4a"></i>USDA NAIP aerial photo of the chosen year, optionally faded against a second year. From zoom 11.</li>
         <li><i class="sw" style="background:#111;border:2px dashed #fff"></i>USFS Motor Vehicle Use Map routes, in the official MVUM symbols. Tap one for allowed vehicles and dates. The printed MVUM is the legal record.</li>
-        <li><i class="sw" style="background:#ff3b1f"></i>NIFC fire perimeter: red burning and not fully contained, orange contained or out this year, dashed for past years (darker is older). Mapped estimate, not evacuation information.</li>
-        <li><i class="sw" style="background:#c9a227"></i>USGS PAD-US public land by manager: gold federal, blue state, green local, brown tribal, gray private or nonprofit. Not a legal boundary.</li>
+        <li><i class="sw" style="background:#ff3b1f"></i>NIFC fire perimeter: red burning and not fully contained, orange contained or out this year, dashed for past years (darker is older). Mapped estimate, not evacuation information. Not a closure: closure orders are not shown on this map.</li>
+        <li><i class="sw" style="background:#c9a227"></i>USGS PAD-US public land by manager: gold federal, blue state, green local, brown tribal, gray private or nonprofit. Reference only, not a legal boundary.</li>
         <li><i class="sw" style="background:#2f6f8f"></i>FEMA flood hazard zone. Zone X is lighter. United States only.</li>
         <li><i class="sw" style="background:#8ea84e"></i>OSM broadleaved wood. Needleleaved is darker. Deciduous, where only the cycle is tagged, is tan.</li>
         <li><i class="sw" style="background:#ffe08a"></i>OSM amateur radio. Not a complete repeater list.</li>

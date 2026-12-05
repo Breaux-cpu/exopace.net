@@ -126,7 +126,7 @@ assert(read("mission/index.html").includes("z-index: 200") && read("mission/inde
 assert(meshSw.includes("location.origin"), "Radio SW same-origin only");
 assert(meshSw.includes("exopace-mesh-v77"), "Radio SW cache bumped");
 const mapsSw = read("maps/sw.js");
-assert(mapsSw.includes("exopace-maps-v54"), "Maps SW cache bumped");
+assert(mapsSw.includes("exopace-maps-v55"), "Maps SW cache bumped");
 {
   const h = read("maps/index.html"), app = read("maps/app.js"), st = read("maps/style.js");
   assert(/data-key="layer-naip"[\s\S]{0,200}data-value="false" aria-pressed="true"/.test(h), "AERIAL PHOTO starts hidden");
@@ -914,6 +914,13 @@ assert(read("sw.js").includes("/tle/"), "MOC SW skips /tle/ so the snapshot is n
   assert(feed.includes("ORBIT DATA OUT OF DATE") && feed.includes("good until") && moc.includes('"data-exo-orbit"'), "Orbit data age in plain words with an out-of-date warning, also in the selection card");
   assert(/cron: "\d+ \d+ \* \* [\d,]+"/.test(wf) && wf.includes("scripts/tle-refresh.mjs") && wf.includes("contents: write"), "Scheduled orbit data refresh workflow");
   assert(read("mission/index.html").includes("exo-feed.js?v=4"), "Mission loads the new orbit age code");
+}
+
+{
+  const h = read("maps/index.html"), ov = read("maps/overlays.js"), ap = read("maps/app.js");
+  assert(h.includes("<strong>Reference only.</strong> Not a legal boundary") && ap.includes("reference only, not a legal boundary") && ov.includes("reference only, not a legal boundary"), "PAD-US is marked reference only in the key, status and tap");
+  assert(ov.includes("function ago(") && h.includes('id="fm-fire-age"') && ov.includes("perimeters, not closures"), "Fire data shows its age and says perimeters are not closures");
+  assert(h.includes("<strong>Closures are not on this map.</strong>") && ap.includes("not a closure order"), "Closures kept visibly separate from fire perimeters");
 }
 
 if (fail.length) {

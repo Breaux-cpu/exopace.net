@@ -488,7 +488,7 @@
 
   /* Code that is not needed for the first paint loads on first use. Order matters where one chunk calls another. */
   var CHUNKS = {
-    overlays: { file: "overlays.js?v=5", deps: [] },
+    overlays: { file: "overlays.js?v=6", deps: [] },
     topo: { file: "topo.js?v=5", deps: [] },
     print: { file: "print.js?v=7", deps: ["topo"] },
     atak: { file: "atak.js?v=3", deps: [] },
@@ -2339,7 +2339,7 @@
           var fs = fireHit.layer.id === "fire-fill"
             ? (Number(fp.out) ? "declared out" : Number(fp.contained) >= 100 ? "100% contained, not yet declared out" : "burning" + (Number(fp.contained) >= 0 ? ", " + fp.contained + "% contained" : "")) + (fp.mapped ? " · perimeter mapped " + fp.mapped : "")
             : "past fire";
-          setStatus(String(fp.name) + (/fire/i.test(String(fp.name)) ? "" : " fire") + " · " + (fp.year || "year unknown") + " · " + fa + " · " + fs + " (NIFC)");
+          setStatus(String(fp.name) + (/fire/i.test(String(fp.name)) ? "" : " fire") + " · " + (fp.year || "year unknown") + " · " + fa + " · " + fs + " (NIFC perimeter, not a closure order)");
           return;
         }
       }
@@ -2349,7 +2349,7 @@
           var pp = padHit.properties || {};
           var access = { OA: "open to the public", RA: "restricted access", XA: "closed to the public", UK: "access unknown" }[pp.access] || "access unknown";
           var mgr = { BLM: "Bureau of Land Management", USFS: "US Forest Service", NPS: "National Park Service", FWS: "US Fish and Wildlife Service", USBR: "Bureau of Reclamation", DOD: "Dept. of Defense", BIA: "Bureau of Indian Affairs", CNTY: "County", CITY: "City", SFW: "State fish and wildlife", SPR: "State parks", SLB: "State land board", SDNR: "State natural resources", SDOL: "State land", NGO: "Nonprofit", PVT: "Private" }[pp.manager] || pp.manager;
-          setStatus((pp.unit || "Unnamed area") + " · " + (mgr || pp.mtype || "manager unknown") + " · " + access + " (USGS PAD-US)");
+          setStatus((pp.unit || "Unnamed area") + " · " + (mgr || pp.mtype || "manager unknown") + " · " + access + " (USGS PAD-US · reference only, not a legal boundary)");
           return;
         }
       }
