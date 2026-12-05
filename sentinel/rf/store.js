@@ -41,6 +41,8 @@ export const defaultSettings = {
   threshold: 50,
   enabledCategories: null,
   customEntries: [],
+  safePlaces: [],
+  autoStopMin: 0,
 };
 
 export async function loadSettings() {

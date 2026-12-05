@@ -5,6 +5,7 @@
  */
 import { CATEGORIES, classify, isAlertable, loadPresetEntries } from "./matcher.js";
 import { capabilityReport, createScanner } from "./scan.js";
+import { SAFE_RADIUS_M, batteryLine, insideSafe, nextName } from "./quiet.js";
 import {
   allDetections, clearDetections, loadSettings, saveSettings, shareOrDownload, upsertDetection,
 } from "./store.js";
@@ -28,6 +29,11 @@ const els = {
   exportJson: document.getElementById("rf-export-json"),
   exportCsv: document.getElementById("rf-export-csv"),
   clear: document.getElementById("rf-clear"),
+  quiet: document.getElementById("rf-quiet-status"),
+  safeList: document.getElementById("rf-safe-list"),
+  safeAdd: document.getElementById("rf-safe-add"),
+  autoStop: document.getElementById("rf-autostop"),
+  battery: document.getElementById("rf-battery"),
 };
 
 let settings = null;
@@ -159,6 +165,7 @@ function paintDevices() {
 function pushAlert(row, hits) {
   const alertable = hits.filter((hit) => isAlertable(hit, settings.threshold));
   if (!alertable.length || !els.alerts) return;
+  if (quietHere) { quietMuted++; paintQuiet(); return; }
   const key = row.id + ":" + alertable[0].label;
   if (seenAlerts.has(key)) return;
   seenAlerts.add(key);
@@ -204,6 +211,129 @@ async function refreshRows() {
   paintDevices();
 }
 
+/* Safe places: alerts stay quiet inside one; detections are still logged. */
+let fix = null;
+let quietHere = null;
+let quietMuted = 0;
+let geoWatch = null;
+let geoDenied = false;
+let scanning = false;
+let stopTimer = 0;
+let battery = null;
+
+function placesNow() { return (settings && Array.isArray(settings.safePlaces)) ? settings.safePlaces : []; }
+
+function paintQuiet() {
+  const places = placesNow();
+  if (els.safeList) {
+    els.safeList.replaceChildren();
+    for (const p of places) {
+      const li = document.createElement("li");
+      li.dataset.here = quietHere && quietHere.id === p.id ? "true" : "false";
+      const span = document.createElement("span");
+      span.textContent = p.name + " · " + (p.radius || SAFE_RADIUS_M) + " m" + (li.dataset.here === "true" ? " · you are here" : "");
+      const rm = document.createElement("button");
+      rm.type = "button";
+      rm.className = "rf-ghost";
+      rm.textContent = "Remove";
+      rm.setAttribute("aria-label", "Remove " + p.name);
+      rm.addEventListener("click", async () => {
+        settings.safePlaces = placesNow().filter((x) => x.id !== p.id);
+        await saveSettings(settings);
+        quietHere = insideSafe(settings.safePlaces, fix);
+        paintQuiet();
+      });
+      li.append(span, rm);
+      els.safeList.append(li);
+    }
+  }
+  if (!els.quiet) return;
+  let text;
+  if (!places.length) {
+    text = "No safe places. At home or work, tap Mark this place safe: within " + SAFE_RADIUS_M + " m of it, alerts stay quiet (your own devices stop alarming), and detections are still logged.";
+  } else if (geoDenied) {
+    text = "Location is off for this page, so safe places cannot quiet alerts. Alerts stay on everywhere.";
+  } else if (quietHere) {
+    text = "Inside " + quietHere.name + ": alerts are quiet, detections are still logged" + (quietMuted ? " (" + quietMuted + " quieted so far)." : ".");
+  } else if (!scanning) {
+    text = places.length + (places.length === 1 ? " safe place" : " safe places") + ". Your location is checked only while a scan runs.";
+  } else if (!fix) {
+    text = "Checking your location against " + places.length + (places.length === 1 ? " safe place" : " safe places") + "…";
+  } else {
+    text = "Outside your safe places: alerts are on.";
+  }
+  els.quiet.textContent = text;
+}
+
+function onFix(pos) {
+  fix = { lat: pos.coords.latitude, lon: pos.coords.longitude, accuracy: pos.coords.accuracy };
+  geoDenied = false;
+  const was = quietHere;
+  quietHere = insideSafe(placesNow(), fix);
+  if (!was && quietHere) quietMuted = 0;
+  paintQuiet();
+}
+
+function watchPlaces(on) {
+  if (!navigator.geolocation) return;
+  if (on && placesNow().length && geoWatch == null) {
+    geoWatch = navigator.geolocation.watchPosition(onFix, (err) => {
+      if (err && err.code === 1) { geoDenied = true; quietHere = null; paintQuiet(); }
+    }, { enableHighAccuracy: false, maximumAge: 60000, timeout: 30000 });
+  } else if (!on && geoWatch != null) {
+    navigator.geolocation.clearWatch(geoWatch);
+    geoWatch = null;
+    quietHere = null;
+  }
+}
+
+function paintBattery() {
+  if (!els.battery) return;
+  const line = batteryLine(battery, scanning);
+  els.battery.hidden = !line;
+  els.battery.textContent = line;
+}
+
+function scanState(on) {
+  scanning = on;
+  clearTimeout(stopTimer);
+  const mins = Number(settings && settings.autoStopMin) || 0;
+  if (on && mins > 0) {
+    stopTimer = setTimeout(() => {
+      onStop().then(() => say("Scan stopped after " + mins + " min (auto-stop). Start it again when you need it."));
+    }, mins * 60000);
+  }
+  watchPlaces(on);
+  paintQuiet();
+  paintBattery();
+}
+
+async function markSafe() {
+  if (!navigator.geolocation) { say("This browser cannot share location, so a safe place cannot be marked."); return; }
+  say("Finding your location…");
+  navigator.geolocation.getCurrentPosition(async (pos) => {
+    const here = { lat: pos.coords.latitude, lon: pos.coords.longitude, accuracy: pos.coords.accuracy };
+    if (here.accuracy > SAFE_RADIUS_M) {
+      say("Location is only good to " + Math.round(here.accuracy) + " m here, wider than a safe place. Try again outdoors or with Wi-Fi on.");
+      return;
+    }
+    const places = placesNow().slice();
+    const place = { id: "safe" + Date.now(), name: nextName(places), lat: +here.lat.toFixed(5), lon: +here.lon.toFixed(5), radius: SAFE_RADIUS_M };
+    places.push(place);
+    settings.safePlaces = places;
+    await saveSettings(settings);
+    fix = here;
+    geoDenied = false;
+    quietHere = insideSafe(places, fix);
+    if (scanning) watchPlaces(true);
+    paintQuiet();
+    say("Marked " + place.name + ". Alerts stay quiet within " + SAFE_RADIUS_M + " m of here.");
+  }, (err) => {
+    if (err && err.code === 1) { geoDenied = true; paintQuiet(); say("Location permission denied, so no safe place was marked."); }
+    else say("Could not get a location. Try again.");
+  }, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+}
+
 const scanner = createScanner({
   advert: (advert) => { remember(advert).catch((err) => say(String(err.message || err))); },
   status: (info) => say(info.text),
@@ -231,6 +361,7 @@ async function onStart() {
     if (report.cap.requestLEScan) {
       setBusy(true);
       await scanner.startLEScan();
+      scanState(true);
     } else if (report.cap.requestDevice) {
       setBusy(true);
       await scanner.pickDevice();
@@ -262,6 +393,7 @@ async function onPick() {
 async function onStop() {
   await scanner.stopAll();
   setBusy(false);
+  scanState(false);
   say("Ready");
 }
 
@@ -320,5 +452,26 @@ try {
 } catch (err) {
   say("Signature list did not load. Refresh the page.");
 }
+if (!Array.isArray(settings.safePlaces)) settings.safePlaces = [];
+if (els.autoStop) {
+  els.autoStop.value = String(Number(settings.autoStopMin) || 0);
+  els.autoStop.addEventListener("change", async () => {
+    settings.autoStopMin = Number(els.autoStop.value) || 0;
+    await saveSettings(settings);
+    if (scanning) scanState(true);
+    say(settings.autoStopMin ? "A scan now stops itself after " + settings.autoStopMin + " min." : "Scans run until you tap Stop.");
+  });
+}
+if (els.safeAdd) els.safeAdd.addEventListener("click", () => { markSafe().catch((err) => say(String(err.message || err))); });
+if (navigator.getBattery) {
+  navigator.getBattery().then((b) => {
+    battery = b;
+    const up = () => paintBattery();
+    b.addEventListener("levelchange", up);
+    b.addEventListener("chargingchange", up);
+    paintBattery();
+  }).catch(() => {});
+}
+paintQuiet();
 await refreshRows();
 await saveSettings(settings);

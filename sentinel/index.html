@@ -14,7 +14,7 @@
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=optional" /></noscript>
   <link rel="stylesheet" href="/assets/exo-tokens.css" />
   <link rel="stylesheet" href="/assets/exo-modern.css?v=14" />
-  <link rel="stylesheet" href="rf/rf.css?v=2" />
+  <link rel="stylesheet" href="rf/rf.css?v=3" />
 <link rel="stylesheet" href="/assets/exo-layout.css?v=7" data-exo-layout="1">
 <script src="/assets/exo-layout.js?v=9" data-exo-layout="1"></script>
 <link rel="stylesheet" href="sentinel-deck.css?v=9" />
@@ -61,7 +61,24 @@
       <p class="exo-kicker">Live devices · <span id="rf-count">0</span></p>
     </div>
     <div class="rf-filters" id="rf-filters" role="toolbar" aria-label="Category filters"></div>
-    <div class="rf-devices" id="rf-devices"></div>
+    <div class="rf-devices" id="rf-devices"><p class="rf-empty">No detections yet. Nothing is invented: a live row appears only after this device hears a real advertisement or a labeled hardware report.</p></div>
+    <section class="rf-quiet" aria-labelledby="rf-quiet-h">
+      <p class="exo-kicker rf-section-kicker" id="rf-quiet-h">Safe places and battery</p>
+      <p class="rf-quiet-note" id="rf-quiet-status" role="status">No safe places. At home or work, tap Mark this place safe: within 150 m of it, alerts stay quiet (your own devices stop alarming), and detections are still logged.</p>
+      <ul class="rf-safe-list" id="rf-safe-list"></ul>
+      <div class="rf-quiet-row">
+        <button type="button" id="rf-safe-add" class="rf-ghost">Mark this place safe</button>
+        <label class="rf-autostop" for="rf-autostop">Auto-stop scan
+          <select id="rf-autostop">
+            <option value="0">Never</option>
+            <option value="15">After 15 min</option>
+            <option value="30">After 30 min</option>
+            <option value="60">After 60 min</option>
+          </select>
+        </label>
+      </div>
+      <p class="rf-quiet-note" id="rf-battery" hidden></p>
+    </section>
     <div class="rf-list-actions">
       <button type="button" id="rf-export-json" class="rf-ghost">Export JSON</button>
       <button type="button" id="rf-export-csv" class="rf-ghost">Export CSV</button>
@@ -181,7 +198,7 @@
   })();
 </script>
 <script src="sentinel-deck.js?v=4" defer></script>
-<script type="module" src="sentinel.js?v=7"></script>
+<script type="module" src="sentinel.js?v=8"></script>
 <script>
   document.querySelectorAll(".sn-fold").forEach((btn) => btn.addEventListener("click", () => {
     const body = document.getElementById(btn.getAttribute("aria-controls"));
@@ -190,18 +207,18 @@
     if (body) body.hidden = !open;
   }));
 </script>
-<script type="module" src="rf/ui.js?v=2"></script>
-<script src="/maps/mgrs.js"></script>
-<script src="/assets/exo-bus.js"></script>
-<script src="/assets/exo-state.js"></script>
-<script src="/assets/exo-playbook.js"></script>
-<script src="/assets/exo-aar.js"></script>
-<script src="/assets/exo-prop.js"></script>
-<script src="/assets/exo-sitrep.js"></script>
-<script src="/assets/exo-acoustic-intel.js"></script>
-<script src="/assets/exo-custody.js"></script>
-<script src="/assets/exo-brief-ai.js"></script>
-<script src="/assets/exo-replay-sandbox.js"></script>
-<script src="/assets/exo-cmd.js?v=3"></script>
+<script type="module" src="rf/ui.js?v=3"></script>
+<script src="/maps/mgrs.js" defer></script>
+<script src="/assets/exo-bus.js" defer></script>
+<script src="/assets/exo-state.js" defer></script>
+<script src="/assets/exo-playbook.js" defer></script>
+<script src="/assets/exo-aar.js" defer></script>
+<script src="/assets/exo-prop.js" defer></script>
+<script src="/assets/exo-sitrep.js" defer></script>
+<script src="/assets/exo-acoustic-intel.js" defer></script>
+<script src="/assets/exo-custody.js" defer></script>
+<script src="/assets/exo-brief-ai.js" defer></script>
+<script src="/assets/exo-replay-sandbox.js" defer></script>
+<script src="/assets/exo-cmd.js?v=3" defer></script>
 </body>
 </html>
