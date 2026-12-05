@@ -404,6 +404,23 @@
     return out;
   }
 
+  /* Absolute slope |de/dd| of a least-squares fit of elevation against distance, samples i..j inclusive. */
+  function lsSlope(pts, i, j) {
+    var n = j - i + 1;
+    if (n < 2) return 0;
+    var md = 0, me = 0, k;
+    for (k = i; k <= j; k++) { md += pts[k].d; me += pts[k].elev; }
+    md /= n;
+    me /= n;
+    var num = 0, den = 0;
+    for (k = i; k <= j; k++) {
+      var dd = pts[k].d - md;
+      num += dd * (pts[k].elev - me);
+      den += dd * dd;
+    }
+    return den ? Math.abs(num / den) : 0;
+  }
+
   /* Climb and descent count a change only once it passes `step` meters, so 10 m tile noise is not summed. */
   function profileStats(samples, step) {
     var th = step == null ? 3 : step;
@@ -421,17 +438,26 @@
       if (diff >= th) { gain += diff; ref = s.elev; }
       else if (diff <= -th) { loss -= diff; ref = s.elev; }
     });
-    /* Steepest grade over at least `window` meters (100 m, or a twentieth of a long line), not pixel to pixel. */
+    /* Steepest grade over a fixed 100 m horizontal window (or the whole line if it is shorter).
+       A least-squares fit over the samples in that window damps a single noisy DEM value.
+       The window does not grow with route length: a 5 km line and a 500 m line both use 100 m.
+       (The old "max(100, length/20)" window made a 5.5 km line report grade over 276 m.) */
     var total = samples[samples.length - 1].d;
-    var win = Math.max(100, total / 20);
+    var win = Math.min(100, total);
     var steepest = 0;
+    var steepRun = win;
     var j = 0;
     for (var i = 0; i < known.length; i++) {
       if (j < i) j = i;
       while (j < known.length && known[j].d - known[i].d < win) j++;
       if (j >= known.length) break;
       var run = known[j].d - known[i].d;
-      if (run > 0) steepest = Math.max(steepest, Math.abs(known[j].elev - known[i].elev) / run);
+      if (run <= 0) continue;
+      var grade = lsSlope(known, i, j);
+      if (grade > steepest) {
+        steepest = grade;
+        steepRun = run;
+      }
     }
     return {
       min: min, max: max, gain: gain, loss: loss,
@@ -439,7 +465,7 @@
       distanceM: samples[samples.length - 1].d,
       known: known.length, total: samples.length,
       steepestPct: steepest * 100,
-      steepWindowM: win,
+      steepWindowM: steepRun,
     };
   }
 

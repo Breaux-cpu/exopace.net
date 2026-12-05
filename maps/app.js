@@ -761,6 +761,7 @@
       + " · climb +" + elevUnit(st.gain) + " · descent −" + elevUnit(st.loss)
       + " · low " + elevUnit(st.min) + " · high " + elevUnit(st.max)
       + " · steepest " + Math.round(st.steepestPct) + "% over " + EXO.measure.formatDistance(st.steepWindowM, state.units)
+      + (st.steepestPct >= 100 ? " (as steep as a cliff on that stretch; a trail would switchback)" : "")
       + (missing ? " · heights missing at " + missing + " of " + st.total + " samples" : "")
       + ". Heights: USGS 3DEP 10 m (AWS Terrain Tiles).";
     fig.hidden = false;
@@ -1553,6 +1554,7 @@
       "ROUTE  ·  " + measurePoints.length + " POINTS  ·  " + (total == null ? "" : EXO.measure.formatDistance(total, state.units)) + "  ·  START " + mgrsText(measurePoints[0]) + "  ·  END " + mgrsText(measurePoints[measurePoints.length - 1]),
       st ? "CLIMB +" + elevUnit(st.gain) + "  ·  DESCENT −" + elevUnit(st.loss) + "  ·  LOW " + elevUnit(st.min) + "  ·  HIGH " + elevUnit(st.max) + "  ·  STEEPEST " + Math.round(st.steepestPct) + "% OVER " + EXO.measure.formatDistance(st.steepWindowM, state.units)
         + (st.total - st.known ? "  ·  HEIGHTS MISSING AT " + (st.total - st.known) + " OF " + st.total : "")
+        + (st.steepestPct >= 100 ? "  ·  THAT STRETCH IS AS STEEP AS A CLIFF; A TRAIL WOULD SWITCHBACK" : "")
         : "ELEVATION TILES DID NOT LOAD · CLIMB AND DESCENT UNKNOWN",
     ];
     await need("print");
