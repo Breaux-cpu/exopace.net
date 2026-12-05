@@ -1,4 +1,4 @@
-const CACHE = "exopace-maps-v51";
+const CACHE = "exopace-maps-v52";
 const SHARED = ["/assets/exo-modern.css", "/assets/exo-tokens.css", "/assets/exo-tabs.js", "/assets/exo-cmd.js", "/assets/exo-link.js", "/assets/exo-bus.js"];
 const SHELL = [
   "/maps/",
@@ -9,7 +9,7 @@ const SHELL = [
   "/maps/mgrs.js?v=1",
   "/maps/measure.js?v=5",
   "/maps/sheets.js?v=10",
-  "/maps/terrain.js?v=6",
+  "/maps/terrain.js?v=7",
   "/maps/style.js?v=13",
   "/maps/print.js?v=7",
   "/maps/atak.js?v=3",

@@ -126,7 +126,7 @@ assert(read("mission/index.html").includes("z-index: 200") && read("mission/inde
 assert(meshSw.includes("location.origin"), "Radio SW same-origin only");
 assert(meshSw.includes("exopace-mesh-v77"), "Radio SW cache bumped");
 const mapsSw = read("maps/sw.js");
-assert(mapsSw.includes("exopace-maps-v51"), "Maps SW cache bumped");
+assert(mapsSw.includes("exopace-maps-v52"), "Maps SW cache bumped");
 {
   const h = read("maps/index.html"), app = read("maps/app.js"), st = read("maps/style.js");
   assert(/data-key="layer-naip"[\s\S]{0,200}data-value="false" aria-pressed="true"/.test(h), "AERIAL PHOTO starts hidden");

@@ -77,4 +77,15 @@ console.log("terrain ok");
   }
   const flat = record(); terrain.drawContours(flat.ctx, new Float32Array(16).fill(100), 4, 4, 20);
   assert.strictEqual(lines(flat.calls).length, 0);
+
+  // The yielding version, which hands back the thread between slices, draws the same lines.
+  (async () => {
+    const w = 96, h = 96, g = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) g[y * w + x] = 1500 + 400 * Math.sin(x / 9) * Math.cos(y / 11);
+    const a = record(), b = record();
+    ref(a.ctx, g, w, h, 20);
+    await terrain.drawContoursYielding(b.ctx, g, w, h, 20);
+    assert.ok(lines(a.calls).length > 3);
+    assert.deepStrictEqual(lines(b.calls), lines(a.calls));
+  })().then(() => console.log("contours yielding ok"));
 }
