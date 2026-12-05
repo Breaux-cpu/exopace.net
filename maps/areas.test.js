@@ -24,3 +24,8 @@ test("limits follow the OpenFreeMap-style caps: 3,000 tiles and 50 MB", () => {
   assert.match(A.check(10, 51 * 1048576), /50 MB/);
   assert.equal(A.PARALLEL, 4);
 });
+
+test("small view nudges do not void the estimate", () => {
+  assert.equal(A.moved(box, [-105.351, 39.951, -105.201, 40.049]), false);
+  assert.equal(A.moved(box, [-105.25, 39.95, -105.1, 40.05]), true);
+});

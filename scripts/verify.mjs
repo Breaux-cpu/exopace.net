@@ -941,6 +941,7 @@ assert(read("sw.js").includes("/tle/"), "MOC SW skips /tle/ so the snapshot is n
   assert(ar.includes("MAX_TILES = 3000") && ar.includes("PARALLEL = 4") && ar.includes("navigator.storage.persist") && ar.includes("caches.delete(PREFIX + id)"), "OFFLINE AREAS caps size, asks for lasting storage and deletes");
   assert(sw.includes('url.pathname.startsWith("/api/terrain/")') && sw.includes("caches.match(url.pathname"), "Maps SW serves saved elevation tiles offline");
   assert(!ar.includes("tiles.openfreemap.org"), "OFFLINE AREAS does not bulk-download OpenFreeMap tiles");
+  assert(["exo-layout.css", "exo-layout.js", "exo-dem.js", "exo-state.js", "exo-decide.js"].every((f) => sw.includes('"/assets/' + f + '"')), "Maps SW keeps every start-up shared asset for offline reloads");
 }
 
 if (fail.length) {

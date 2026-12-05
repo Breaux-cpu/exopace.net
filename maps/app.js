@@ -2549,7 +2549,14 @@
     }
     EXO.offlineHost = state.offline;
     registerProtocols();
-    if (navigator.onLine === false && EXO.pmvault && !(await EXO.pmvault.hasArchive())) {
+    /* OFFLINE AREAS: saved elevation is enough to start the map with no signal. */
+    var savedAreas = [];
+    try {
+      var areaCaches = (await caches.keys()).filter(function (n) { return n.indexOf("exopace-area-") === 0; });
+      if (areaCaches.length) savedAreas = JSON.parse(localStorage.getItem("exo.maps.areas") || "[]");
+    } catch (err) { savedAreas = []; }
+    var noSignal = navigator.onLine === false;
+    if (noSignal && EXO.pmvault && !savedAreas.length && !(await EXO.pmvault.hasArchive())) {
       setStatus("Offline · no map files on this device");
       var stage = document.getElementById("fm-map");
       if (stage) stage.textContent = "OFFLINE · NO LOCAL PMTILES";
@@ -2558,7 +2565,8 @@
     }
     EXO.hill = state.hill;
     EXO.contours = state.contours;
-    startView = readHash() || { center: [-98.5, 39.5], zoom: 4 };
+    var lastArea = noSignal && savedAreas.length ? savedAreas[savedAreas.length - 1].box : null;
+    startView = readHash() || (lastArea ? { center: [(lastArea[0] + lastArea[2]) / 2, (lastArea[1] + lastArea[3]) / 2], zoom: 12 } : null) || { center: [-98.5, 39.5], zoom: 4 };
     try {
       map = new maplibregl.Map({
         container: "fm-map",
@@ -2589,7 +2597,7 @@
     if ("serviceWorker" in navigator && location.protocol !== "file:") {
       navigator.serviceWorker.register("sw.js").catch(function () {});
     }
-    setStatus(state.offline ? "Offline copy" : "Online");
+    setStatus(state.offline ? "Offline copy" : noSignal && savedAreas.length ? "Offline · relief and contours from saved areas; roads and names need signal" : "Online");
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

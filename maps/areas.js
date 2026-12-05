@@ -52,11 +52,16 @@
     return "";
   }
 
+  /* A panel resize nudges the view a little; only a real pan or zoom (over a tenth of the box) needs a new estimate. */
+  function moved(a, b) {
+    var w = Math.abs(a[2] - a[0]) || 1e-6, h = Math.abs(a[3] - a[1]) || 1e-6;
+    return Math.abs(a[0] - b[0]) > w * 0.1 || Math.abs(a[2] - b[2]) > w * 0.1 || Math.abs(a[1] - b[1]) > h * 0.1 || Math.abs(a[3] - b[3]) > h * 0.1;
+  }
   function list() { try { return JSON.parse(root.localStorage.getItem(KEY) || "[]"); } catch (e) { return []; } }
   function saveList(a) { try { root.localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) {} }
 
   var api = { LEVELS: LEVELS, MAX_TILES: MAX_TILES, MAX_BYTES: MAX_BYTES, PARALLEL: PARALLEL, PREFIX: PREFIX, NOTE_VECTOR: NOTE_VECTOR,
-    ranges: ranges, count: count, urls: urls, estimateFrom: estimateFrom, mb: mb, check: check, list: list };
+    ranges: ranges, count: count, moved: moved, urls: urls, estimateFrom: estimateFrom, mb: mb, check: check, list: list };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
 
   var $ = function (id) { return document.getElementById(id); };
@@ -194,7 +199,10 @@
       if (b.dataset.areaDel) remove(b.dataset.areaDel);
       else if (b.dataset.areaZoom) zoomTo(b.dataset.areaZoom);
     });
-    map.on("moveend", function () { if (last && !job) { last = null; $("fm-area-get").disabled = true; say("The map moved. Press ESTIMATE SIZE for the new view."); } });
+    map.on("moveend", function () {
+      if (!last || job || !moved(last.box, viewBox())) return;
+      last = null; $("fm-area-get").disabled = true; say("The map moved. Press ESTIMATE SIZE for the new view.");
+    });
     render();
   }
 
