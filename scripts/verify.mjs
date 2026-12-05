@@ -124,7 +124,14 @@ const meshSw = read("mesh/sw.js");
 assert(mocSw.includes('"/mesh"') && mocSw.includes('"/radio"'), "MOC SW skips /mesh/ and /radio/");
 assert(mocSw.includes("/cesium/"), "MOC SW skips /cesium/");
 assert(mocSw.includes('p === "/env.js"') && !/const ASSETS = \[[^\]]*"\/env\.js"/.test(mocSw), "MOC SW no-stores env.js and does not pin it");
-assert(mocSw.includes("exopace-moc-v118"), "MOC SW cache bumped");
+assert(mocSw.includes("exopace-moc-v119"), "MOC SW cache bumped");
+{
+  const tr = read("exo-traffic.js"), fn = read("functions/api/weather/metar.js"), wx = read("assets/exo-avwx.js");
+  assert(tr.includes('button("AIRPORT WX"') && tr.includes('"/assets/exo-avwx.js?v=1"') && !read("mission/index.html").includes("exo-avwx.js"), "AIRPORT WX is off by default and its code loads only when turned on");
+  assert(fn.includes("aviationweather.gov/api/data/metar") && fn.includes("caches.default") && fn.includes("> 25 || d - b > 35"), "METAR function: AWC upstream, edge cache, bounded box");
+  assert(wx.includes("Not for flight planning") && wx.includes("Zoom in to about a state"), "airport weather card says not for flight planning; wide views teach to zoom in");
+  assert(mocSw.includes('p.startsWith("/api/weather/metar")'), "MOC SW never caches airport weather");
+}
 assert(mocSw.includes('cache: "no-store"') && mocSw.includes("noStore"), "MOC SW fetches HUD overlay without HTTP cache");
 assert(!/const ASSETS = \[[^\]]*"\/moc-phone\.css"/.test(mocSw), "MOC SW does not precache moc-phone.css");
 assert(!/const ASSETS = \[[^\]]*["']\/index\.html["']/.test(mocSw) && !/const ASSETS = \[[^\]]*["']\/["']/.test(mocSw), "MOC SW does not precache index.html or /");

@@ -206,7 +206,7 @@ main#exo-main > #root { position: absolute !important; inset: 0; height: auto !i
 #exo-radar-time, #exo-radar-live { flex: none; font: 500 11px/1 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .06em; color: var(--mi-cyan); white-space: nowrap; }
 #exo-legend { white-space: normal !important; font-size: 11px !important; color: var(--mi-mut) !important; text-shadow: 0 1px 2px #000; }
 #exo-locate { position: absolute !important; left: auto !important; top: auto !important; z-index: 8 !important; color: var(--mi-ink); }
-#exo-craft, #exo-storm {
+#exo-craft, #exo-storm, #exo-avwx {
   left: var(--mi-g) !important; right: auto !important; z-index: 10 !important;
   border-radius: 16px !important; border-color: var(--mi-line-strong) !important;
   background: var(--mi-glass-solid) !important;
@@ -363,7 +363,7 @@ main#exo-main > #root { position: absolute !important; inset: 0; height: auto !i
 
   /* One surface at a time: an open sheet or STATION hides the cards it would cover. */
   body[data-mi-open] .hud .dossier, body[data-mi-open] .hud .zoom, body[data-mi-open] #globe .cesium-viewer-bottom,
-  body[data-mi-open] #exo-craft, body[data-mi-open] #exo-storm { display: none !important; }
+  body[data-mi-open] #exo-craft, body[data-mi-open] #exo-storm, body[data-mi-open] #exo-avwx { display: none !important; }
   .hud:has(.station) .dossier { display: none !important; }
 
   #globe .cesium-viewer-bottom {
@@ -373,7 +373,7 @@ main#exo-main > #root { position: absolute !important; inset: 0; height: auto !i
     max-width: calc(100% - (var(--mi-g) + var(--mi-sl)) - (var(--mi-g) + var(--mi-sr)) - 128px);
   }
   #exo-install { left: auto !important; right: calc(var(--mi-g) + var(--mi-sr)) !important; transform: none !important; bottom: calc(var(--mi-b2) + var(--exo-dock-real, calc(var(--exo-dock-h) + var(--exo-sab)))) !important; }
-  #exo-craft, #exo-storm { left: var(--mi-g) !important; right: var(--mi-g) !important; bottom: calc(var(--mi-b2) + var(--mi-t) + var(--mi-s)) !important; max-height: calc(100% - var(--mi-row2) - var(--mi-b2) - var(--mi-t) - var(--mi-s)) !important; max-width: none !important; }
+  #exo-craft, #exo-storm, #exo-avwx { left: var(--mi-g) !important; right: var(--mi-g) !important; bottom: calc(var(--mi-b2) + var(--mi-t) + var(--mi-s)) !important; max-height: calc(100% - var(--mi-row2) - var(--mi-b2) - var(--mi-t) - var(--mi-s)) !important; max-width: none !important; }
 }
 
 /* ---------- side panel: phone landscape, Fold inner, tablets ---------- */
@@ -407,7 +407,7 @@ main#exo-main > #root { position: absolute !important; inset: 0; height: auto !i
   }
   #globe .cesium-viewer-bottom { right: calc(var(--mi-g) + var(--mi-sr)) !important; bottom: var(--mi-b1) !important; width: 158px; }
   #exo-install { left: auto !important; right: calc(var(--mi-g) + var(--mi-sr) + 158px + var(--mi-s)) !important; transform: none !important; bottom: calc(var(--mi-b1) + var(--exo-dock-real, calc(var(--exo-dock-h) + var(--exo-sab)))) !important; }
-  #exo-craft, #exo-storm { left: auto !important; right: calc(var(--mi-g) + var(--mi-t) + 6px + var(--mi-g) + var(--mi-sr)) !important; top: auto !important; bottom: calc(var(--mi-b1) + var(--mi-t) + var(--mi-s)) !important; max-width: min(340px, calc(var(--mi-right) - var(--mi-t) - 6px - 2 * var(--mi-g))) !important; max-height: calc(100% - var(--mi-row2) - var(--mi-b1) - var(--mi-t) - var(--mi-s)) !important; }
+  #exo-craft, #exo-storm, #exo-avwx { left: auto !important; right: calc(var(--mi-g) + var(--mi-t) + 6px + var(--mi-g) + var(--mi-sr)) !important; top: auto !important; bottom: calc(var(--mi-b1) + var(--mi-t) + var(--mi-s)) !important; max-width: min(340px, calc(var(--mi-right) - var(--mi-t) - 6px - 2 * var(--mi-g))) !important; max-height: calc(100% - var(--mi-row2) - var(--mi-b1) - var(--mi-t) - var(--mi-s)) !important; }
 }
 /* Short landscape: tighter rows, a slimmer bar, and only home + north on the capsule. */
 @media (max-height: 500px) {
@@ -459,7 +459,7 @@ main#exo-main > #root { position: absolute !important; inset: 0; height: auto !i
   #globe .cesium-viewer-bottom { right: var(--mi-g) !important; bottom: calc(var(--mi-b1) + 3px) !important; width: 180px; }
   #exo-traffic { left: var(--mi-g) !important; right: calc(var(--mi-g) + var(--mi-t) + 6px + var(--mi-g)) !important; bottom: var(--mi-b2) !important; }
   #exo-legend { white-space: normal !important; max-width: 470px; }
-  #exo-craft, #exo-storm { left: auto !important; right: calc(var(--mi-g) + var(--mi-t) + 6px + var(--mi-g)) !important; bottom: var(--mi-top-of-stack) !important; max-height: calc(100% - var(--mi-row2) - var(--mi-top-of-stack)) !important; }
+  #exo-craft, #exo-storm, #exo-avwx { left: auto !important; right: calc(var(--mi-g) + var(--mi-t) + 6px + var(--mi-g)) !important; bottom: var(--mi-top-of-stack) !important; max-height: calc(100% - var(--mi-row2) - var(--mi-top-of-stack)) !important; }
 }
 /* Between 1100 and ~1360 the time capsule centred would meet the camera rail. */
 @media (min-width: 1100px) and (max-width: 1359px) and (min-height: 501px) {
@@ -511,3 +511,14 @@ main#exo-main > #root { position: absolute !important; inset: 0; height: auto !i
 .hud .station .mi-ics-label { display: block; font: 600 11px/1.2 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: 0.12em; color: #c9d6dc; margin: 4px 0 4px; }
 .hud .station #mi-ics-sat { width: 100%; min-height: 44px; border-radius: 10px; border: 1px solid rgba(126,224,255,0.35); background: rgba(6,14,20,0.9); color: #e8f0f4; font: 13px "IBM Plex Mono", ui-monospace, monospace; padding: 0 10px; }
 .hud .station .mi-ics .btn[disabled] { opacity: 0.6; }
+
+/* AIRPORT WX (exo-avwx.js): report card and the status line under the legend. */
+#exo-avwx { position: absolute; bottom: calc(210px + env(safe-area-inset-bottom)); max-width: min(340px, calc(100vw - 28px)); max-height: min(60vh, 520px); overflow: auto; padding: 10px 12px; border: 1px solid var(--mi-line-strong); color: var(--mi-ink, #e6f0ea); font: 12px/1.4 "IBM Plex Sans", system-ui, sans-serif; }
+#exo-avwx[hidden] { display: none !important; }
+#exo-avwx p { margin: 0 0 6px; }
+#exo-avwx .exo-avwx-h { font-size: 13px; }
+#exo-avwx .exo-avwx-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; outline: 1px solid #000; }
+#exo-avwx .exo-avwx-raw code { font: 11px/1.4 "IBM Plex Mono", ui-monospace, monospace; word-break: break-word; color: var(--mi-cyan, #7ee0ff); }
+#exo-avwx .exo-avwx-src { color: var(--mi-mut, #9fb0a8); font-size: 11px; }
+#exo-avwx-status { margin: 4px 0 0; font: 11px/1.35 "IBM Plex Sans", system-ui, sans-serif; color: var(--mi-cyan, #7ee0ff); text-shadow: 0 1px 2px #000; }
+#exo-avwx-status:empty { display: none; }
