@@ -9,13 +9,21 @@
 import { GROUPS, validateGroup, newestEpochMs } from "../../_lib/tle.js";
 
 export const UPSTREAM = "https://celestrak.org/NORAD/elements/gp.php";
-export const USER_AGENT = "exopace.net TLE edge proxy (https://exopace.net; github.com/Breaux-cpu/exopace.net; contact: GitHub issues)";
+export const USER_AGENT = "exopace.net-tle-edge-proxy/1.0 (+https://exopace.net; +https://github.com/Breaux-cpu/exopace.net/issues)";
+
+// Celestrak asks for a contact address in the User-Agent. It is a plain Pages variable (TLE_CONTACT), not a secret
+// and not a key; when the owner has not set one the UA still names the site and the repository's issue tracker.
+export function userAgent(env) {
+  const contact = env && typeof env.TLE_CONTACT === "string" ? env.TLE_CONTACT.trim() : "";
+  if (!contact || !/^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i.test(contact)) return USER_AGENT;
+  return USER_AGENT.replace(/\)$/, `; contact: ${contact})`);
+}
 export const FRESH_SECONDS = 3 * 3600;
 export const LASTGOOD_SECONDS = 7 * 86400;
-export const BACKOFF_SECONDS = 30 * 60; // network error or a 5xx
+export const BACKOFF_SECONDS = 2 * 3600; // any other non-200, a timeout or a network error: Celestrak asks clients to stop, not retry
 export const BACKOFF_BLOCKED_SECONDS = 6 * 3600; // 403 or 429: blocked or rate limited
 export const CLIENT_MAX_AGE = 900;
-const UPSTREAM_TIMEOUT_MS = 8000;
+const UPSTREAM_TIMEOUT_MS = 12000;
 
 const key = (origin, kind, group) => new Request(`${origin}/__tle-cache/${kind}/${group}`);
 
@@ -75,9 +83,9 @@ async function readStatic(env, origin, group, fetchImpl) {
   }
 }
 
-async function fromCelestrak(group, previousText, fetchImpl) {
+async function fromCelestrak(group, previousText, fetchImpl, ua) {
   const res = await fetchImpl(`${UPSTREAM}?GROUP=${group}&FORMAT=tle`, {
-    headers: { "user-agent": USER_AGENT, accept: "text/plain" },
+    headers: { "user-agent": ua, accept: "text/plain" },
     signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
   });
   if (!res.ok) {
@@ -119,7 +127,7 @@ export async function handle({ request, env, cache, fetchImpl, now }) {
       reason = "celestrak in back-off after an earlier failure";
     } else {
       try {
-        const text = await fromCelestrak(group, lastGood ? lastGood.text : snapshot, fetchImpl);
+        const text = await fromCelestrak(group, lastGood ? lastGood.text : snapshot, fetchImpl, userAgent(env));
         const meta = { source: "celestrak", fetchedAt: now };
         await Promise.all([
           store(cache, origin, "fresh", group, text, meta, FRESH_SECONDS),

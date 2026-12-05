@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { handle, FRESH_SECONDS, LASTGOOD_SECONDS, BACKOFF_SECONDS, BACKOFF_BLOCKED_SECONDS, USER_AGENT, CLIENT_MAX_AGE } from "../functions/api/tle/[group].js";
+import { handle, FRESH_SECONDS, LASTGOOD_SECONDS, BACKOFF_SECONDS, BACKOFF_BLOCKED_SECONDS, USER_AGENT, CLIENT_MAX_AGE, userAgent } from "../functions/api/tle/[group].js";
 import { checksumOk, newestEpochMs, validateGroup } from "../functions/_lib/tle.js";
 
 const snap = (g) => readFileSync(new URL(`../tle/${g}.txt`, import.meta.url), "utf8");
@@ -63,6 +63,9 @@ test("fetches the GP endpoint once with a descriptive User-Agent, and says sourc
   assert.equal(r.calls[0].url, "https://celestrak.org/NORAD/elements/gp.php?GROUP=stations&FORMAT=tle");
   assert.equal(r.calls[0].init.headers["user-agent"], USER_AGENT);
   assert.match(USER_AGENT, /exopace\.net/);
+  assert.equal(userAgent({}), USER_AGENT);
+  assert.match(userAgent({ TLE_CONTACT: "ops@example.org" }), /contact: ops@example\.org\)$/);
+  assert.equal(userAgent({ TLE_CONTACT: "not an email\r\nx-evil: 1" }), USER_AGENT, "a bad value never reaches the header");
   assert.equal(res.headers.get("x-tle-source"), "celestrak");
   assert.equal(res.headers.get("x-tle-cache"), "MISS");
   assert.equal(res.headers.get("x-tle-fetched-at"), new Date(r.clock.now).toISOString());
@@ -160,7 +163,8 @@ test("a failure backs off, so a blocked or down Celestrak is not asked again and
   assert.match(during.headers.get("x-tle-error"), /back-off/);
   r.clock.now += (BACKOFF_SECONDS + 5) * 1000;
   await r.get();
-  assert.equal(r.calls.length, 2, "tries again after the short back-off");
+  assert.equal(r.calls.length, 2, "tries again after the back-off");
+  assert.ok(BACKOFF_SECONDS >= 2 * 3600, "never asks again inside 2 hours after an error");
 
   status = 403;
   const b = rig(() => new Response("blocked", { status }));
