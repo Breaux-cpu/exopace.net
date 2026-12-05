@@ -124,7 +124,7 @@ assert(!/const ASSETS = \[[^\]]*["']\/index\.html["']/.test(mocSw) && !/const AS
 assert(mocSw.includes('p === "/index.html"') && mocSw.includes('p === "/"'), "MOC SW no-stores document so first paint is not a pinned ?v=");
 assert(read("mission/index.html").includes("z-index: 200") && read("mission/index.html").includes("transitionend"), "splash eats taps until fade hides it");
 assert(meshSw.includes("location.origin"), "Radio SW same-origin only");
-assert(meshSw.includes("exopace-mesh-v77"), "Radio SW cache bumped");
+assert(meshSw.includes("exopace-mesh-v78"), "Radio SW cache bumped");
 const mapsSw = read("maps/sw.js");
 assert(mapsSw.includes("exopace-maps-v55"), "Maps SW cache bumped");
 {
@@ -307,7 +307,7 @@ assert(meshHtml.includes("power up a second node — it announces itself") && me
 assert(meshApp.includes("renderNodes();") && meshApp.includes("NO WAYPOINTS. Drop one from MAP"), "NET empty-states stay after restore");
 assert(meshApp.includes("function shareWay(w)") && meshApp.includes("send(P.makeWay({ id: w.id, name: w.name, lat: w.lat, lon: w.lon, kind: w.kind }))"), "waypoint SHARE broadcasts to the mesh");
 assert(meshApp.includes('btn.dataset.act === "share"') && meshApp.includes("shareWay(w)") && !meshApp.includes("sharePoint(w)"), "waypoint SHARE button calls shareWay, not the OS sheet");
-assert(meshHtml.includes("app.js?v=66") && meshHtml.includes("env.js?v=61"), "Radio index cache-busts in-place JS");
+assert(meshHtml.includes("app.js?v=67") && meshHtml.includes("env.js?v=61"), "Radio index cache-busts in-place JS");
 assert(/#installHint\{[^}]*flex:0 0 auto/.test(meshHtml) && /#installHint\[hidden\]\{[^}]*display:none/.test(meshHtml), "Radio installHint does not flex-clip to a 30px sliver");
 assert(meshHtml.includes('id="btnInst2" hidden'), "Radio INSTALL APP in the phone-app card starts hidden");
 assert(meshApp.includes("exopace-radio-hide-install") && meshApp.includes("hideInstallHint"), "Radio HIDE persist stays");
@@ -921,6 +921,17 @@ assert(read("sw.js").includes("/tle/"), "MOC SW skips /tle/ so the snapshot is n
   assert(h.includes("<strong>Reference only.</strong> Not a legal boundary") && ap.includes("reference only, not a legal boundary") && ov.includes("reference only, not a legal boundary"), "PAD-US is marked reference only in the key, status and tap");
   assert(ov.includes("function ago(") && h.includes('id="fm-fire-age"') && ov.includes("perimeters, not closures"), "Fire data shows its age and says perimeters are not closures");
   assert(h.includes("<strong>Closures are not on this map.</strong>") && ap.includes("not a closure order"), "Closures kept visibly separate from fire perimeters");
+}
+
+{
+  const h = read("mesh/index.html"), a = read("mesh/app.js"), sw = read("mesh/sw.js");
+  const hctx = { window: {} }; vm.runInNewContext(read("mesh/heard.js"), hctx); const hd = hctx.window.ExoHeard || {};
+  const now = 2e9;
+  assert(hd.state && hd.state(now - 60, now) === "live" && hd.state(now - 600, now) === "stale" && hd.state(now - 7200, now) === "lost" && hd.state(now - 90000, now) === "gone", "Mesh heard tiers: live <5 min, stale <30 min, lost <24 h, gone after");
+  assert(hd.words && hd.words(now - 720, now) === "last heard 12 min ago", "Mesh says when each node was last heard");
+  assert(h.includes('<script src="heard.js?v=1"></script>') && h.includes("Why isn't my node on the map?") && h.includes('id="peerAge"'), "Mesh map has the stale summary and the why-not-on-map guide");
+  assert(a.includes("H.dim(st)") && a.includes("heard-' + hs") && !a.includes("if (n.quiet) return;"), "Mesh dims stale nodes instead of hiding them at 30 min");
+  assert(sw.includes("globe|heard)"), "Mesh SW fetches heard.js fresh");
 }
 
 if (fail.length) {

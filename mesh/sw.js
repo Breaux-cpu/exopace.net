@@ -1,4 +1,4 @@
-const CACHE = "exopace-mesh-v77";
+const CACHE = "exopace-mesh-v78";
 // Do not precache index.html — in-place CSS (composer / pathLbl) must not pin.
 const SHELL = ["/assets/exo-modern.css", "/assets/exo-tokens.css", "/assets/exo-tabs.js", "/assets/exo-cmd.js", "/assets/exo-link.js", "/assets/exo-sentinel.js", "/assets/exo-bus.js"];
 const ASSETS = [
@@ -31,7 +31,7 @@ function noStore(url) {
   const p = url.pathname;
   return (
     shellAsset(url) ||
-    /(?:^|\/)(app|env|protocol|store|globe)\.js$/.test(p) ||
+    /(?:^|\/)(app|env|protocol|store|globe|heard)\.js$/.test(p) ||
     p === "/mesh" ||
     p === "/mesh/" ||
     p === "/mesh/index.html"

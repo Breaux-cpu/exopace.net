@@ -35,6 +35,8 @@
   Cache-Control: no-cache
 /mesh/store.js
   Cache-Control: no-cache
+/mesh/heard.js
+  Cache-Control: no-cache
 /mesh/index.html
   Cache-Control: no-cache
 /mesh/protocol.js
@@ -101,6 +103,8 @@
 /mesh/globe.js
   Cache-Control: no-cache
 /mesh/store.js
+  Cache-Control: no-cache
+/mesh/heard.js
   Cache-Control: no-cache
 /mesh/index.html
   Cache-Control: no-cache
