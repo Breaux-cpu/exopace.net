@@ -839,9 +839,35 @@ $("btnTapDrop").onclick = () => {
   toast(S.tapDrop ? "TAP THE GLOBE TO DROP A WAYPOINT" : "TAP TO DROP IS OFF");
 };
 
-async function ensureGlobe() {
-  if (S.globe) { S.globe.setActive(true); syncGlobe(); return; }
-  if (!window.THREE || !window.ExoGlobe) { toast("GLOBE ENGINE MISSING"); return; }
+/* three.js (169 KB) and globe.js load the first time the MAP screen opens,
+   not on every visit: CHAT and SET paint without them. */
+let globeLibs = null;
+function loadScript(src) {
+  return new Promise((ok, bad) => {
+    const el = document.createElement("script");
+    el.src = src; el.onload = ok; el.onerror = () => bad(new Error(src));
+    document.head.appendChild(el);
+  });
+}
+function loadGlobeLibs() {
+  if (window.THREE && window.ExoGlobe) return Promise.resolve();
+  if (!globeLibs) {
+    globeLibs = (window.THREE ? Promise.resolve() : loadScript("three.min.js?v=2"))
+      .then(() => (window.ExoGlobe ? null : loadScript("globe.js?v=63")))
+      .catch((e) => { globeLibs = null; throw e; });
+  }
+  return globeLibs;
+}
+let globeMount = null;
+function ensureGlobe() {
+  if (S.globe) { S.globe.setActive($("scr-map").classList.contains("active")); syncGlobe(); return Promise.resolve(); }
+  if (!globeMount) globeMount = mountGlobe().finally(() => { globeMount = null; });
+  return globeMount;
+}
+async function mountGlobe() {
+  try { await loadGlobeLibs(); } catch (e) { toast("Map did not load. Check your connection, then open MAP again."); return; }
+  if (S.globe) { S.globe.setActive($("scr-map").classList.contains("active")); syncGlobe(); return; }
+  if (!window.THREE || !window.ExoGlobe) { toast("Map did not load. Reload the page."); return; }
   try {
     S.globe = new ExoGlobe();
     await S.globe.mount($("globeC"));
@@ -855,7 +881,7 @@ async function ensureGlobe() {
     };
     S.globe.setActive($("scr-map").classList.contains("active"));
     syncGlobe();
-  } catch (e) { toast("GLOBE FAIL"); }
+  } catch (e) { S.globe = null; toast("The 3D map could not start here (WebGL is off or not supported)."); }
 }
 function collectPts() {
   const pts = [];
