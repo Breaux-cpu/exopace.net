@@ -117,7 +117,7 @@ const meshSw = read("mesh/sw.js");
 assert(mocSw.includes('"/mesh"') && mocSw.includes('"/radio"'), "MOC SW skips /mesh/ and /radio/");
 assert(mocSw.includes("/cesium/"), "MOC SW skips /cesium/");
 assert(mocSw.includes('p === "/env.js"') && !/const ASSETS = \[[^\]]*"\/env\.js"/.test(mocSw), "MOC SW no-stores env.js and does not pin it");
-assert(mocSw.includes("exopace-moc-v114"), "MOC SW cache bumped");
+assert(mocSw.includes("exopace-moc-v115"), "MOC SW cache bumped");
 assert(mocSw.includes('cache: "no-store"') && mocSw.includes("noStore"), "MOC SW fetches HUD overlay without HTTP cache");
 assert(!/const ASSETS = \[[^\]]*"\/moc-phone\.css"/.test(mocSw), "MOC SW does not precache moc-phone.css");
 assert(!/const ASSETS = \[[^\]]*["']\/index\.html["']/.test(mocSw) && !/const ASSETS = \[[^\]]*["']\/["']/.test(mocSw), "MOC SW does not precache index.html or /");
@@ -848,7 +848,7 @@ for (const rel of ["tle/stations.txt", "tle/visual.txt", "tle/weather.txt"]) {
   assert(existsSync(join(root, rel)) && statSync(join(root, rel)).size > 200, `exists ${rel}`);
 }
 assert(read("tle/stations.txt").includes("ISS (ZARYA)") && read("tle/stations.txt").includes("1 25544U"), "stations snapshot has ISS");
-assert(read("tle/README.md").includes("2026-12-04") && read("tle/README.md").includes("FEED CACHED"), "TLE snapshot is dated and labeled CACHED");
+assert(/on 20\d\d-\d\d-\d\d/.test(read("tle/README.md")) && read("tle/README.md").includes("FEED CACHED"), "TLE snapshot is dated and labeled CACHED");
 assert(read("assets/index-B5yAHF7-.js").includes("celestrak\\.org") && read("assets/index-B5yAHF7-.js").includes('?"LIVE":"CACHED"'), "MOC labels same-origin TLE CACHED not LIVE");
 assert(read("_redirects").includes("/tle/*"), "_redirects keeps /tle/ as real files");
 assert(read("sw.js").includes("/tle/"), "MOC SW skips /tle/ so the snapshot is not pinned");
@@ -907,6 +907,13 @@ assert(read("sw.js").includes("/tle/"), "MOC SW skips /tle/ so the snapshot is n
   }
   assert(ap.includes("function need(name)") && ap.includes("function syncOverlays()"), "Speed split: lazy chunk loader and overlay sync");
   assert(h.includes("function loadLater()") && !first.includes("exo-mavlink"), "Speed split: idle libraries load after first paint");
+}
+
+{
+  const feed = read("assets/exo-feed.js"), moc = read("assets/index-B5yAHF7-.js"), wf = read(".github/workflows/tle-refresh.yml");
+  assert(feed.includes("ORBIT DATA OUT OF DATE") && feed.includes("good until") && moc.includes('"data-exo-orbit"'), "Orbit data age in plain words with an out-of-date warning, also in the selection card");
+  assert(/cron: "\d+ \d+ \* \* [\d,]+"/.test(wf) && wf.includes("scripts/tle-refresh.mjs") && wf.includes("contents: write"), "Scheduled orbit data refresh workflow");
+  assert(read("mission/index.html").includes("exo-feed.js?v=4"), "Mission loads the new orbit age code");
 }
 
 if (fail.length) {

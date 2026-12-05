@@ -1,4 +1,4 @@
-import { epochAgeDays, feedState } from "./exo-watch.js";
+import { epochAgeDays, feedState, LIVE_DAYS } from "./exo-watch.js";
 
 const MARK = " · NOT EXACT";
 
@@ -19,11 +19,42 @@ export function catalogFeed(text, now = Date.now()) {
   return { state: feedState(age), age };
 }
 
+// "under 1 hour old", "14 hours old", "3 days old": whole units, no decimals.
+export function ageWords(age) {
+  if (age == null || !Number.isFinite(age) || age < 0) return "of unknown age";
+  const hours = age * 24;
+  if (hours < 1) return "under 1 hour old";
+  if (hours < 36) { const h = Math.round(hours); return h === 1 ? "1 hour old" : `${h} hours old`; }
+  const d = Math.round(age);
+  return `${d} days old`;
+}
+
+// When the orbit data stops being good: LIVE_DAYS after the epoch it was computed from.
+export function staleAt(age, now = Date.now()) {
+  if (age == null || !Number.isFinite(age)) return null;
+  return new Date(now - age * 86400000 + LIVE_DAYS * 86400000);
+}
+
+function when(date) {
+  try {
+    return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }).format(date);
+  } catch {
+    return date.toISOString().slice(0, 16).replace("T", " ") + " UTC";
+  }
+}
+
 export function feedLabel(state, age) {
-  if (state === "ERROR" || age == null || !Number.isFinite(age)) return "FEED ERROR";
+  if (state === "ERROR" || age == null || !Number.isFinite(age)) return "ORBIT DATA DID NOT LOAD";
   // Say how old the orbit elements are instead of calling cached data LIVE.
-  const old = age < 1 ? `${Math.max(1, Math.round(age * 24))} H OLD` : `${age.toFixed(1)} DAYS OLD`;
-  return state === "STALE" ? `ORBIT DATA STALE · ${old}` : `ORBIT DATA ${old}`;
+  const old = ageWords(age).toUpperCase();
+  return state === "STALE" ? `ORBIT DATA OUT OF DATE · ${old}` : `ORBIT DATA ${old}`;
+}
+
+// The longer line in the selection card, shown on every screen size (the chip is hidden on phones).
+export function orbitNote(state, age, now = Date.now()) {
+  if (state === "ERROR" || age == null || !Number.isFinite(age)) return "did not load · reload the page; pass times need it";
+  if (state === "STALE") return `out of date: ${ageWords(age)} · pass times and positions may be off by minutes`;
+  return `${ageWords(age)} · good until ${when(staleAt(age, now))}`;
 }
 
 function bare(text) {
@@ -41,8 +72,19 @@ export function paintFeed(root, result) {
     if (!isFeedChip(node.textContent)) continue;
     if (node.textContent !== label) node.textContent = label;
     if (node.classList) {
-      if (result.state === "ERROR") node.classList.add("err");
+      if (result.state === "ERROR" || result.state === "STALE") node.classList.add("err");
       else node.classList.remove("err");
+    }
+    if (node.setAttribute) node.setAttribute("title", "Orbit data (Celestrak) " + orbitNote(result.state, result.age));
+  }
+  const notes = root.querySelectorAll("[data-exo-orbit]");
+  for (const node of notes || []) {
+    const text = orbitNote(result.state, result.age);
+    if (node.textContent !== text) node.textContent = text;
+    const bad = result.state === "STALE" || result.state === "ERROR";
+    if (node.classList) {
+      if (bad) node.classList.add("orbit-bad");
+      else node.classList.remove("orbit-bad");
     }
   }
   for (const node of root.querySelectorAll(".passlist .pt, span")) {
@@ -79,10 +121,14 @@ export function startFeed(doc) {
   };
   const observer = new MutationObserver(schedule);
   observer.observe(doc.documentElement, { childList: true, subtree: true, characterData: true });
-  readCatalog().then((next) => {
+  const refresh = () => readCatalog().then((next) => {
     result = next;
     schedule();
   });
+  refresh();
+  // A page left open keeps an honest age: re-read the catalog every hour.
+  const view = doc.defaultView;
+  if (view && view.setInterval) view.setInterval(refresh, 3600000);
   return observer;
 }
 

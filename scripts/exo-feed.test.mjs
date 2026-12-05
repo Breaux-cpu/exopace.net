@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { catalogFeed, feedLabel, paintFeed } from "../assets/exo-feed.js";
+import { catalogFeed, feedLabel, paintFeed, ageWords, orbitNote, staleAt } from "../assets/exo-feed.js";
 
-const now = Date.parse("2026-12-05T00:00:00Z");
 const stations = readFileSync(new URL("../tle/stations.txt", import.meta.url), "utf8");
+// One day after the committed ISS epoch, so the test does not depend on when it runs or when tle/ was refreshed.
+const issLine = stations.split("\n").find((l) => l.startsWith("1 25544"));
+const issEpoch = Date.UTC(2000 + Number(issLine.slice(18, 20)), 0, 1) + (Number(issLine.slice(20, 32)) - 1) * 86400000;
+const now = issEpoch + 86400000;
 
 function node(text, className) {
   const classes = new Set(String(className || "").split(/\s+/).filter(Boolean));
@@ -23,6 +26,7 @@ function root(chips, passes) {
   return {
     querySelectorAll(selector) {
       if (selector === "span.chip") return chips;
+      if (selector === "[data-exo-orbit]") return [];
       return passes;
     },
   };
@@ -32,7 +36,9 @@ test("the current ISS catalog is LIVE and shows its age", () => {
   const feed = catalogFeed(stations, now);
   assert.equal(feed.state, "LIVE");
   assert.ok(feed.age > 0 && feed.age <= 7);
-  assert.equal(feedLabel(feed.state, feed.age), feed.age < 1 ? `ORBIT DATA ${Math.max(1, Math.round(feed.age * 24))} H OLD` : `ORBIT DATA ${feed.age.toFixed(1)} DAYS OLD`);
+  assert.equal(feedLabel(feed.state, feed.age), "ORBIT DATA 24 HOURS OLD");
+  assert.match(orbitNote(feed.state, feed.age, now), /^24 hours old · good until /);
+  assert.equal(staleAt(feed.age, now).getTime(), Math.round(issEpoch + 7 * 86400000));
 });
 
 test("an aged catalog is STALE and the pass is not exact", () => {
@@ -45,14 +51,36 @@ test("an aged catalog is STALE and the pass is not exact", () => {
   paintFeed(root([node("FEED CELESTRAK CACHED", "chip")], [pass, next]), feed);
   assert.equal(pass.textContent, "AOS T-02:10 · NOT EXACT");
   assert.match(next.textContent, / · NOT EXACT$/);
-  assert.match(feedLabel(feed.state, feed.age), /^ORBIT DATA STALE · \d+\.\d DAYS OLD$/);
+  assert.match(feedLabel(feed.state, feed.age), /^ORBIT DATA OUT OF DATE · \d+ DAYS OLD$/);
+  assert.match(orbitNote(feed.state, feed.age, now), /^out of date: \d+ days old · pass times and positions may be off by minutes$/);
 });
 
 test("a missing or invalid catalog is ERROR", () => {
   assert.equal(catalogFeed("", now).state, "ERROR");
   assert.equal(catalogFeed("1 25544U 98067A   not-epoch\n", now).state, "ERROR");
-  assert.equal(feedLabel("ERROR", null), "FEED ERROR");
+  assert.equal(feedLabel("ERROR", null), "ORBIT DATA DID NOT LOAD");
+  assert.match(orbitNote("ERROR", null), /^did not load/);
   const pass = node("LOS T-00:40", "pt");
   paintFeed(root([node("FEED CELESTRAK CACHED", "chip")], [pass]), { state: "ERROR", age: null });
   assert.equal(pass.textContent, "LOS T-00:40 · NOT EXACT");
+});
+
+test("ages read in whole plain units", () => {
+  assert.equal(ageWords(0.01), "under 1 hour old");
+  assert.equal(ageWords(1 / 24), "1 hour old");
+  assert.equal(ageWords(14 / 24), "14 hours old");
+  assert.equal(ageWords(1.1), "26 hours old");
+  assert.equal(ageWords(3.4), "3 days old");
+  assert.equal(ageWords(null), "of unknown age");
+});
+
+test("the selection card note is painted and flagged when out of date", () => {
+  const note = node("checking…");
+  const r = { querySelectorAll(sel) { return sel === "[data-exo-orbit]" ? [note] : []; } };
+  paintFeed(r, { state: "STALE", age: 8.2 });
+  assert.match(note.textContent, /^out of date: 8 days old/);
+  assert.ok(note.classList.has("orbit-bad"));
+  paintFeed(r, { state: "LIVE", age: 2 });
+  assert.match(note.textContent, /^2 days old · good until /);
+  assert.ok(!note.classList.has("orbit-bad"));
 });
