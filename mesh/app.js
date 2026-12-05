@@ -1,6 +1,7 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const P = window.ExoProto;
+const H = window.ExoHeard;
 const BLE_SVC = P.BLE.service;
 const BLE_RX = P.BLE.rx;
 const BLE_TX = P.BLE.tx;
@@ -16,7 +17,7 @@ const S = {
   nodeSel: null, nodeTime: null, nodeWatch: {},
   sort: "rssi", savedChatTo: null,
   events: [], rssiWarned: false,
-  tz: "utc", seenMsg: {}, prevRssi: null, rssiTrend: "", stars: {}, tripArmed: false, navTarget: null, night: false, lastTx: 0, waySort: "newest", hdg: null, arriveR: 100, rssiHist: {}, evFilter: "ALL",
+  tz: "utc", heardState: {}, seenMsg: {}, prevRssi: null, rssiTrend: "", stars: {}, tripArmed: false, navTarget: null, night: false, lastTx: 0, waySort: "newest", hdg: null, arriveR: 100, rssiHist: {}, evFilter: "ALL",
 };
 
 function fitKb() {
@@ -861,8 +862,9 @@ function collectPts() {
   if (S.gps && S.gps.fix) pts.push({ kind: "me", lat: S.gps.lat, lon: S.gps.lon, name: S.myName || "ME", id: S.myId || "", alt: S.gps.alt, conf: 1 });
   Object.keys(S.nodes).forEach((i) => {
     const n = P.applyPresence(S.nodes[i]);
-    if (n.quiet) return;
-    if (n.lat != null && n.lon != null) pts.push({ kind: "peer", id: i, lat: +n.lat, lon: +n.lon, name: n.name || i, last: n.last, rssi: n.rssi, snr: n.snr, bat: n.batt, ago: n.ago, conf: n.conf });
+    const st = H.state(n.last);
+    if (st === "gone") return;
+    if (n.lat != null && n.lon != null) pts.push({ kind: "peer", id: i, lat: +n.lat, lon: +n.lon, name: n.name || i, last: n.last, rssi: n.rssi, snr: n.snr, bat: n.batt, ago: n.ago, conf: H.dim(st), heard: st });
   });
   Object.keys(S.ways).forEach((i) => {
     const w = S.ways[i];
@@ -895,6 +897,25 @@ function syncGlobe() {
     noMe ? (radioUp() ? "WAITING FOR FIX — walk outside" : "NO NODE CONNECTED — your node's GPS puts you on the globe") : "",
     noPeer ? (radioUp() ? "MESH QUIET — peer dots appear when nodes report position." : "Peers appear when their nodes report position.") : "",
   ].filter(Boolean).join("\n");
+  paintPeerAge();
+}
+/* Map summary under the globe plus the live part of "why isn't my node on the map". */
+function paintPeerAge() {
+  const el = $("peerAge"), why = $("whyLive");
+  if (!el) return;
+  const c = H.census(S.nodes);
+  const on = c.live + c.stale + c.lost;
+  el.textContent = on
+    ? "ON MAP " + on + " · " + c.live + " live" + (c.stale ? " · " + c.stale + " stale, dimmed" : "") + (c.lost ? " · " + c.lost + " not heard 30+ min, faint" : "")
+    : "No peers on the map yet.";
+  if (!why) return;
+  const lines = [];
+  if (!radioUp()) lines.push("Your phone is not connected to a node, so nothing new can arrive. Connect yours first.");
+  else if (!(S.gps && S.gps.fix)) lines.push("Your own node has no GPS fix yet, so you are not on the globe. Take it outside with a clear sky.");
+  if (c.noPos.length) lines.push("Heard but no position yet: " + c.noPos.slice(0, 6).join(", ") + (c.noPos.length > 6 ? " +" + (c.noPos.length - 6) : "") + ". They are in PEERS; they appear here once their GPS gets a fix.");
+  if (c.gone.length) lines.push("Not heard for over 24 hours, so left off the map: " + c.gone.slice(0, 6).join(", ") + (c.gone.length > 6 ? " +" + (c.gone.length - 6) : "") + ".");
+  why.textContent = lines.join(" ");
+  why.hidden = !lines.length;
 }
 function bearingDist(lat1, lon1, lat2, lon2) {
   const R = 6371e3, toR = Math.PI / 180;
@@ -922,8 +943,8 @@ function showDossier(m) {
     m.rssi != null ? ("RSSI " + m.rssi + " dBm") : "",
     m.snr != null ? ("SNR " + m.snr + " dB") : "",
     m.bat != null ? ("BAT " + m.bat + "%") : "",
-    m.conf != null ? ("PRESENCE " + Math.round(m.conf * 100) + "%") : "",
-    m.last != null ? (ago(m.last) + " ago") : "",
+    m.kind === "peer" ? (H.LABEL[m.heard] + " · " + H.words(m.last)) : m.last != null ? (ago(m.last) + " ago") : "",
+    m.kind === "peer" && m.heard !== "live" ? "position is where it was last heard" : "",
     m.kind === "me" ? "you" : "",
     m.kind === "st" ? "fixed pin" : "",
     m.kind === "sos" ? "SOS" : "",
@@ -1287,7 +1308,8 @@ function renderNodes() {
   if ($("btnSort")) $("btnSort").textContent = "SORT · " + (labels[S.sort] || "SIGNAL");
   $("nodeList").innerHTML = ids.length ? ids.map((i) => {
     const n = P.applyPresence(S.nodes[i]);
-    const fade = Math.round(n.conf * 100);
+    const hs = H.state(n.last);
+    S.heardState[i] = hs;
     warnBatt(n.name || i, n.batt);
     const acts = S.nodeSel === i
       ? '<div class="row" style="flex:1 0 100%;gap:6px;margin-top:8px">'
@@ -1298,9 +1320,9 @@ function renderNodes() {
         + '<button class="btn" data-nact="star" data-nid="' + i + '" style="width:auto;min-width:52px">' + (S.stars[i] ? "★" : "☆") + "</button>"
         + "</div>"
       : "";
-    return '<div class="card node" data-nid="' + i + '" style="opacity:' + (0.35 + 0.65 * n.conf) + ';flex-wrap:wrap">'
-      + '<div><div class="nm">' + esc(n.name || "?") + (S.stars[i] ? " ★" : "") + '</div><div class="id">' + i + " · " + fade + "%</div></div>"
-      + '<div class="st">' + ago(n.last) + " ago<br>" + (n.batt != null ? n.batt + "%" : "") + "</div>" + bars(n.rssi ?? -140)
+    return '<div class="card node heard-' + hs + '" data-nid="' + i + '" style="flex-wrap:wrap">'
+      + '<div><div class="nm">' + esc(n.name || "?") + (S.stars[i] ? " ★" : "") + '</div><div class="id">' + i + " · " + (n.lat != null && n.lon != null ? "on map" : "no position yet") + "</div></div>"
+      + '<div class="st"><span class="hs">' + H.LABEL[hs] + '</span><br><span data-heard="' + i + '">' + H.words(n.last) + "</span><br>" + (n.batt != null ? n.batt + "%" : "") + "</div>" + bars(n.rssi ?? -140)
       + acts + "</div>";
   }).join("") : '<div class="card sub">' + (radioUp() ? "MESH QUIET. Power up a second node — it announces itself." : "NO NODE CONNECTED. Connect yours, then power up a second node — it announces itself.") + "</div>";
   renderWays();
@@ -1885,6 +1907,17 @@ setInterval(renderStats, 1000);
 setInterval(renderNavHud, 1000);
 setInterval(tickClock, 1000);
 setInterval(watchNodes, 5000);
+/* Keep "last heard" words current without rebuilding the list; rebuild only when a node changes state. */
+setInterval(() => {
+  let changed = false;
+  Object.keys(S.nodes).forEach((i) => {
+    const n = S.nodes[i];
+    if (H.state(n.last) !== S.heardState[i]) changed = true;
+    const el = document.querySelector('[data-heard="' + i + '"]');
+    if (el) el.textContent = H.words(n.last);
+  });
+  if (changed) renderNodes(); else paintPeerAge();
+}, 10000);
 document.addEventListener("keydown", (e) => {
   const tag = (e.target.tagName || "").toLowerCase();
   if (tag === "input" || tag === "select" || tag === "textarea") return;
