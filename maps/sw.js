@@ -1,9 +1,9 @@
-const CACHE = "exopace-maps-v55";
+const CACHE = "exopace-maps-v56";
 const SHARED = ["/assets/exo-modern.css", "/assets/exo-tokens.css", "/assets/exo-tabs.js", "/assets/exo-cmd.js", "/assets/exo-link.js", "/assets/exo-bus.js"];
 const SHELL = [
   "/maps/",
   "/maps/index.html",
-  "/maps/maps.css?v=25",
+  "/maps/maps.css?v=26",
   "/maps/layout.js?v=1",
   "/maps/host.json",
   "/maps/mgrs.js?v=1",
@@ -16,12 +16,13 @@ const SHELL = [
   "/maps/search.js?v=1",
   "/maps/garmin.js?v=2",
   "/maps/overlays.js?v=6",
+  "/maps/areas.js?v=1",
   "/maps/mbtiles.js?v=1",
   "/maps/topo.js?v=5",
-  "/maps/field.js?v=3",
+  "/maps/field.js?v=4",
   "/maps/tracks.js?v=1",
   "/maps/marks.js?v=1",
-  "/maps/app.js?v=37",
+  "/maps/app.js?v=38",
   "/maps/vendor/maplibre-gl.js?v=1",
   "/maps/vendor/maplibre-gl.css?v=1",
   "/maps/manifest.webmanifest",
@@ -58,6 +59,11 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // OFFLINE AREAS: elevation tiles saved in an exopace-area-* cache win, so relief draws with no signal.
+  if (url.pathname.startsWith("/api/terrain/")) {
+    event.respondWith(caches.match(url.pathname, { ignoreVary: true, ignoreSearch: true }).then((hit) => hit || fetch(req)));
+    return;
+  }
   if (!url.pathname.startsWith("/maps/") && url.pathname !== "/icon.svg" && !shared(url)) return;
   event.respondWith(
     fetch(shared(url) ? new Request(req, { cache: "reload" }) : req).then((res) => {

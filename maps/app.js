@@ -494,6 +494,7 @@
     atak: { file: "atak.js?v=3", deps: [] },
     garmin: { file: "garmin.js?v=2", deps: ["atak"] },
     mbtiles: { file: "mbtiles.js?v=1", deps: ["print"] },
+    areas: { file: "areas.js?v=1", deps: [] },
   };
   var chunkLoads = {};
 
@@ -2197,6 +2198,18 @@
     $("fm-route-clear").onclick = clearRoute;
     $("fm-gpx").onclick = downloadGpx;
     $("fm-kml").onclick = downloadKml;
+    /* OFFLINE AREAS loads the first time EXPORT opens. */
+    var areasTab = $("fm-tab-export");
+    var areasOn = function () {
+      need("areas").then(function (a) { a.bind(map); }).catch(function () {
+        var s = $("fm-area-status");
+        if (s) s.textContent = "Offline-area code did not load. Check the connection and try again.";
+      });
+    };
+    if (areasTab) {
+      areasTab.addEventListener("click", areasOn);
+      if (areasTab.getAttribute("aria-selected") === "true") areasOn();
+    }
     $("fm-mark-point").onclick = function () { setMarkPick(!markPick); };
     $("fm-mark-line").onclick = function () { saveRouteAs("line"); };
     $("fm-mark-area").onclick = function () { saveRouteAs("area"); };

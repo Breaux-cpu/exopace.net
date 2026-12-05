@@ -199,7 +199,9 @@
     var keys = (root.caches && root.caches.keys) ? root.caches.keys() : Promise.resolve([]);
     keys.then(function (names) {
       var hit = (names || []).some(function (name) { return String(name).indexOf("exopace-maps") === 0; });
-      if (hit && controlled) el.textContent = "App saved for offline use · map tiles load live";
+      var areas = (names || []).filter(function (name) { return String(name).indexOf("exopace-area-") === 0; }).length;
+      if (hit && controlled && areas) el.textContent = "App saved for offline use · relief saved for " + areas + " area" + (areas > 1 ? "s" : "") + " (EXPORT) · roads and names load live";
+      else if (hit && controlled) el.textContent = "App saved for offline use · map tiles load live";
       else if (hit) el.textContent = "App saved offline · offline helper not running yet";
       else el.textContent = "Map tiles load live · nothing saved offline yet";
     }).catch(function () {
