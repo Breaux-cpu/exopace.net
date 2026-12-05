@@ -76,6 +76,19 @@
       /* Eat taps through the fade. .out used to set pointer-events:none and
          LAYERS-region hits landed on <a href="/radio/">. Hide after transition. */
       #boot-void.out { opacity: 0; }
+      /* Once the HUD has painted, the full splash fades (opacity only, so no
+         layout shift) and a small status card over the globe says what is
+         still loading. Taps stay blocked until the globe is ready. */
+      #boot-void.exo-hud-up { opacity: 0; transition-duration: 0.2s; }
+      #boot-card {
+        position: fixed; z-index: 201; left: 12px; right: 12px;
+        bottom: calc(150px + env(safe-area-inset-bottom));
+        margin: 0 auto; max-width: 420px; padding: 12px 16px; box-sizing: border-box;
+        border: 1px solid rgba(126, 224, 255, 0.35); border-radius: 10px;
+        background: rgba(3, 6, 11, 0.9); color: #e6f0ea;
+        font: 13px/1.5 "IBM Plex Sans", system-ui, sans-serif; text-align: center;
+      }
+      #boot-card[hidden] { display: none; }
       @media (prefers-reduced-motion: reduce) {
         #boot-void { transition-duration: 0.01ms; }
       }
@@ -122,7 +135,7 @@
         .tl { flex-wrap: nowrap; min-height: 44px; }
       }
     </style>
-    <link rel="modulepreload" crossorigin href="/assets/index-B5yAHF7-.js?v=98">
+    <link rel="modulepreload" crossorigin href="/assets/index-B5yAHF7-.js?v=99">
     <link rel="modulepreload" crossorigin href="/assets/sat-CIpmmEb5.js">
     <link rel="stylesheet" crossorigin href="/assets/index-Cvdw9vO_.css?v=2">
     <style>
@@ -178,6 +191,7 @@
       </svg>
       <b>EXOpace</b>CHECKING PIPELINE…
     </div>
+    <div id="boot-card" role="status" aria-live="polite" hidden>Loading the 3D globe. Controls unlock when it appears.</div>
     <button id="exo-install" type="button" hidden>INSTALL APP</button>
     <div id="exo-toast" class="toast" role="status" aria-live="assertive" hidden></div>
     <header class="exo-bar">
@@ -238,7 +252,17 @@
     <script src="/env.js"></script>
     <script>
       (function () {
-        function boot() {
+        /* The HUD module (65 KB) runs first so the page paints its controls and
+           status in about a second. Cesium.js (6 MB) starts after that paint; the
+           globe effect waits for the "exo-cesium" event. Controls stay inert
+           until the globe is ready, and the splash says so in plain words. */
+        var v = document.getElementById("boot-void");
+        var card = document.getElementById("boot-card");
+        function say(t) {
+          if (card && !card.hidden) card.textContent = t;
+          else if (v && v.lastChild) v.lastChild.textContent = t;
+        }
+        function cesium() {
           var s = document.createElement("script");
           s.src = "/cesium/Cesium.js?v=145";
           s.onload = function () {
@@ -250,13 +274,27 @@
               if (C && C.SkyBox && C.SkyBox.prototype) C.SkyBox.prototype.update = function () { return undefined; };
               if (C && C.Moon && C.Moon.prototype) C.Moon.prototype.update = function () { return undefined; };
             } catch (err) { /* keep the stock globe */ }
-            var m = document.createElement("script");
-            m.type = "module";
-            m.crossOrigin = "anonymous";
-            m.src = "/assets/index-B5yAHF7-.js?v=98";
-            document.body.appendChild(m);
+            window.dispatchEvent(new Event("exo-cesium"));
+          };
+          s.onerror = function () {
+            say("The 3D globe did not download. Check your connection, then reload this page.");
           };
           document.body.appendChild(s);
+        }
+        function boot() {
+          var m = document.createElement("script");
+          m.type = "module";
+          m.crossOrigin = "anonymous";
+          m.src = "/assets/index-B5yAHF7-.js?v=99";
+          m.onload = function () {
+            if (v && !v.classList.contains("out")) {
+              v.classList.add("exo-hud-up");
+              if (card) card.hidden = false;
+            }
+            requestAnimationFrame(function () { setTimeout(cesium, 0); });
+          };
+          m.onerror = cesium;
+          document.body.appendChild(m);
         }
         requestAnimationFrame(function () { requestAnimationFrame(boot); });
       })();
@@ -324,6 +362,8 @@
           if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") eat(e);
         }, true);
         function hide() {
+          var card = document.getElementById("boot-card");
+          if (card) card.hidden = true;
           v.style.display = "none";
           v.style.pointerEvents = "none";
           document.documentElement.classList.remove("exo-booting");
