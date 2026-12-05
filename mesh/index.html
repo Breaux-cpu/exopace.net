@@ -420,7 +420,13 @@ Peers appear when their nodes report position.</div>
       <label class="btn" style="display:flex;align-items:center;justify-content:center">IMPORT GPX<input type="file" id="wptImportFile" accept=".gpx,application/gpx+xml,application/xml" hidden></label>
       <button class="btn" id="btnSendTrack">SEND TRACK</button>
       <button class="btn" id="btnTripReset">RESET TRIP</button>
+      <button class="btn" id="btnPeerTracksClear">CLEAR PEER TRACKS</button>
     </div>
+    <p class="sub" id="peerTrackNote" role="status">No peer positions heard yet. When peers report positions, EXPORT GPX adds a track for each one (kept on this phone only).</p>
+    <details class="card sub" id="posPrivacy">
+      <summary>Who can see my position?</summary>
+      <p>Your node sends its position to every node on the same frequency and channel key. With no channel key (open mesh), anyone in range on that frequency can read it. To keep your position inside one group, give that group its own channel key in SETUP and share it only with them. Peer tracks in EXPORT GPX stay on this phone until you export or clear them.</p>
+    </details>
     <h2>Event log</h2>
     <div class="card">
       <select id="evFilter" aria-label="Event filter" class="wayName" style="margin-bottom:8px">
@@ -572,6 +578,7 @@ Peers appear when their nodes report position.</div>
 <script src="protocol.js?v=61"></script>
 <script src="store.js?v=61"></script>
 <script src="heard.js?v=1"></script>
+<script src="peertracks.js?v=1"></script>
 <script>
 (function () {
   var hud = document.getElementById("navHud");
@@ -602,7 +609,7 @@ Peers appear when their nodes report position.</div>
   });
 })();
 </script>
-<script src="app.js?v=68"></script>
+<script src="app.js?v=69"></script>
 <script src="/assets/exo-webserial.js"></script>
 <script>
 (function () {

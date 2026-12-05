@@ -10,7 +10,7 @@ const S = {
   ws: null, bleRx: null, bleDev: null, serialWriter: null, demo: false, demoTimers: [], mode: "off",
   myId: "", myName: "NODE", gps: null, nodes: {}, batt: [], tries: 0,
   keyDirty: false, keyClear: false, keySet: false, lastCfg: null, bleBuf: "",
-  globe: null, ways: {}, rf: [], trail: [], rangeOn: false, rssiSpark: [], lastRssi: null, lastSnr: null,
+  globe: null, ways: {}, rf: [], trail: [], peerTracks: {}, rangeOn: false, rssiSpark: [], lastRssi: null, lastSnr: null,
   stats: { packets: 0, byType: {}, linkUpAt: 0, lastPktAt: 0 },
   renaming: null, tapDrop: false, sos: null, sosTimer: null, sel: null,
   telemHist: [], unread: 0, lowBattWarned: {},
@@ -340,6 +340,7 @@ function handle(m) {
     case "nodes":
       (m.list || []).forEach((n) => {
         S.nodes[n.id] = n; ExoStore.put("nodes", { ...n, id: n.id });
+        notePeerPos(n);
         if (n.rssi != null) {
           const h = S.rssiHist[n.id] || (S.rssiHist[n.id] = []);
           h.push(n.rssi);
@@ -375,6 +376,7 @@ function handle(m) {
     case "presence":
       if (S.nodes[m.id]) Object.assign(S.nodes[m.id], m);
       else S.nodes[m.id] = m;
+      notePeerPos(S.nodes[m.id]);
       renderNodes(); break;
     case "time":
       S.nodeTime = { epoch: m.epoch, mode: m.mode || "live", rate: m.rate != null ? m.rate : 1, at: Date.now() / 1000 };
@@ -774,9 +776,12 @@ $("btnGpx").onclick = () => {
         '    <trkpt lat="' + p[0] + '" lon="' + p[1] + '"><time>' + new Date(p[2] * 1000).toISOString() + "</time></trkpt>"
       ).join("\n") + "\n  </trkseg></trk>"
     : "";
-  if (!wpts && !trk) return toast("NO WAYPOINTS OR TRAIL TO EXPORT");
+  const names = {};
+  Object.keys(S.nodes).forEach((i) => { names[i] = S.nodes[i].name || i; });
+  const peers = window.ExoPeerTracks ? ExoPeerTracks.gpx(S.peerTracks, names) : "";
+  if (!wpts && !trk && !peers) return toast("Nothing to export yet: no waypoints, no trail of yours, and no peer positions heard.");
   const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="EXOpace Mesh" xmlns="http://www.topografix.com/GPX/1/1">\n'
-    + wpts + (wpts && trk ? "\n" : "") + trk + "\n</gpx>\n";
+    + [wpts, trk, peers].filter(Boolean).join("\n") + "\n</gpx>\n";
   download("exopace.gpx", xml);
   toast("GPX EXPORTED");
 };
@@ -801,6 +806,22 @@ $("btnTripReset").onclick = () => {
   syncGlobe(); renderStats();
   toast("TRIP RESET");
   logEvent("NAV", "trip reset");
+};
+$("btnPeerTracksClear").onclick = () => {
+  if (!ExoPeerTracks.count(S.peerTracks).points) return toast("No peer tracks to clear.");
+  if (!S.peerClearArmed) {
+    S.peerClearArmed = true;
+    $("btnPeerTracksClear").classList.add("primary");
+    toast("Tap again to delete every peer track on this phone");
+    setTimeout(() => { S.peerClearArmed = false; $("btnPeerTracksClear").classList.remove("primary"); }, 4000);
+    return;
+  }
+  S.peerClearArmed = false;
+  $("btnPeerTracksClear").classList.remove("primary");
+  Object.keys(S.peerTracks).forEach((id) => ExoStore.put("tracks", { id: "peer:" + id, pts: [] }));
+  S.peerTracks = {};
+  syncPeerTrackNote();
+  toast("Peer tracks cleared");
 };
 $("btnTelemCsv").onclick = () => {
   if (!S.telemHist.length) return toast("NO TELEMETRY YET · connect a node first");
@@ -898,6 +919,30 @@ function collectPts() {
   });
   if ($("stPin").checked) pts.push({ kind: "st", lat: P.STATION.lat, lon: P.STATION.lon, name: "STATION", id: "STATION", conf: 1 });
   return pts;
+}
+/* Remember where each peer was heard (this phone only), for the GPX export. */
+let peerSaveTimer = 0;
+const peerDirty = new Set();
+function notePeerPos(n) {
+  if (!n || !window.ExoPeerTracks || n.lat == null || n.lon == null) return;
+  if (n.id === S.myId || n.id === "me") return;
+  const ts = n.last > 1e9 ? n.last : Date.now() / 1000;
+  if (!ExoPeerTracks.add(S.peerTracks, n.id, n.lat, n.lon, ts)) return;
+  peerDirty.add(n.id);
+  clearTimeout(peerSaveTimer);
+  peerSaveTimer = setTimeout(() => {
+    peerDirty.forEach((id) => ExoStore.put("tracks", { id: "peer:" + id, pts: S.peerTracks[id] || [] }));
+    peerDirty.clear();
+    syncPeerTrackNote();
+  }, 2000);
+}
+function syncPeerTrackNote() {
+  const el = $("peerTrackNote");
+  if (!el || !window.ExoPeerTracks) return;
+  const c = ExoPeerTracks.count(S.peerTracks);
+  el.textContent = c.peers
+    ? "EXPORT GPX also saves where each peer was heard: " + c.peers + (c.peers === 1 ? " peer, " : " peers, ") + c.points + " points (up to " + ExoPeerTracks.MAX + " per peer, kept on this phone only)."
+    : "No peer positions heard yet. When peers report positions, EXPORT GPX adds a track for each one (kept on this phone only).";
 }
 function syncGlobe() {
   const pts = collectPts();
@@ -1856,6 +1901,10 @@ renderNodes();
     const tracks = await ExoStore.all("tracks");
     const trail = tracks.find((t) => t.id === "trail");
     if (trail && Array.isArray(trail.pts)) S.trail = trail.pts.slice(-200);
+    tracks.forEach((t) => {
+      if (t && typeof t.id === "string" && t.id.indexOf("peer:") === 0 && Array.isArray(t.pts) && t.pts.length) S.peerTracks[t.id.slice(5)] = t.pts.slice(-500);
+    });
+    syncPeerTrackNote();
     const telem = await ExoStore.all("telem");
     const hist = telem.find((t) => t.id === "hist");
     if (hist && Array.isArray(hist.samples)) {
