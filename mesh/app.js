@@ -1321,7 +1321,7 @@ function renderNodes() {
         + "</div>"
       : "";
     return '<div class="card node heard-' + hs + '" data-nid="' + i + '" style="flex-wrap:wrap">'
-      + '<div><div class="nm">' + esc(n.name || "?") + (S.stars[i] ? " ★" : "") + '</div><div class="id">' + i + " · " + (n.lat != null && n.lon != null ? "on map" : "no position yet") + "</div></div>"
+      + '<div><div class="nm">' + esc(n.name || "?") + (S.stars[i] ? " ★" : "") + '</div><div class="id">' + i + " · " + (hs === "gone" ? "off map" : n.lat != null && n.lon != null ? "on map" : "no position yet") + "</div></div>"
       + '<div class="st"><span class="hs">' + H.LABEL[hs] + '</span><br><span data-heard="' + i + '">' + H.words(n.last) + "</span><br>" + (n.batt != null ? n.batt + "%" : "") + "</div>" + bars(n.rssi ?? -140)
       + acts + "</div>";
   }).join("") : '<div class="card sub">' + (radioUp() ? "MESH QUIET. Power up a second node — it announces itself." : "NO NODE CONNECTED. Connect yours, then power up a second node — it announces itself.") + "</div>";
