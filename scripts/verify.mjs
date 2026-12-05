@@ -126,7 +126,7 @@ assert(read("mission/index.html").includes("z-index: 200") && read("mission/inde
 assert(meshSw.includes("location.origin"), "Radio SW same-origin only");
 assert(meshSw.includes("exopace-mesh-v77"), "Radio SW cache bumped");
 const mapsSw = read("maps/sw.js");
-assert(mapsSw.includes("exopace-maps-v50"), "Maps SW cache bumped");
+assert(mapsSw.includes("exopace-maps-v51"), "Maps SW cache bumped");
 {
   const h = read("maps/index.html"), app = read("maps/app.js"), st = read("maps/style.js");
   assert(/data-key="layer-naip"[\s\S]{0,200}data-value="false" aria-pressed="true"/.test(h), "AERIAL PHOTO starts hidden");
@@ -896,6 +896,17 @@ assert(read("sw.js").includes("/tle/"), "MOC SW skips /tle/ so the snapshot is n
   const four = read("404.html");
   assert(four.includes('href="/"') && four.includes('href="/signin/"'), "404 deck offers Home and Sign in");
   assert(read("sw.js").includes('p === "/signin/"'), "MOC SW no-stores /signin/");
+}
+
+{
+  const h = read("maps/index.html"), ap = read("maps/app.js");
+  const first = (h.match(/var list = \[([\s\S]*?)\];/) || [])[1] || "";
+  for (const f of ["print.js", "atak.js", "garmin.js", "mbtiles.js", "topo.js", "overlays.js"]) {
+    assert(!first.includes('"' + f) && ap.includes('"' + f), `Speed split: ${f} loads on first use, not at startup`);
+    assert(mapsSw.includes('"/maps/' + f), `Speed split: Maps SW still caches ${f} for offline`);
+  }
+  assert(ap.includes("function need(name)") && ap.includes("function syncOverlays()"), "Speed split: lazy chunk loader and overlay sync");
+  assert(h.includes("function loadLater()") && !first.includes("exo-mavlink"), "Speed split: idle libraries load after first paint");
 }
 
 if (fail.length) {

@@ -219,6 +219,12 @@
     return pngFromRgba(rec.w, rec.h, slopeRgba(slopeGrid(rec.elev, rec.w, rec.h, tileCell(z, y, rec.w)), rec.w, rec.h));
   }
 
+  /* Heavy tile work runs in its own short tasks so the page can paint and respond between tiles. */
+  function yieldMain() {
+    if (root.scheduler && root.scheduler.yield) return root.scheduler.yield();
+    return new Promise(function (resolve) { setTimeout(resolve, 0); });
+  }
+
   function intervalFor(z) {
     var mode = (root.EXO && root.EXO.contours) || "full";
     if (mode === "off") return 0;
@@ -227,6 +233,9 @@
     return base;
   }
 
+  /* Marching squares, one pass over the cells. A cell has a contour line at level L exactly when its lowest
+     corner is below L and its highest is at or above L, so each cell is visited once and only the levels
+     that cross it do any work. The lines drawn are the same as testing every level against every cell. */
   function drawContours(ctx, elev, w, h, interval) {
     var min = Infinity;
     var max = -Infinity;
@@ -238,49 +247,62 @@
     }
     if (!isFinite(min)) return;
     var level0 = Math.ceil(min / interval) * interval;
+    var count = Math.floor((max - level0) / interval) + 1;
+    if (count < 1) return;
+    var paths = new Array(count);
+    for (var k = 0; k < count; k++) paths[k] = [];
+    for (var y = 0; y < h - 1; y++) {
+      for (var x = 0; x < w - 1; x++) {
+        var i00 = y * w + x;
+        var v00 = elev[i00];
+        var v10 = elev[i00 + 1];
+        var v11 = elev[i00 + w + 1];
+        var v01 = elev[i00 + w];
+        if (v00 < -500 || v10 < -500 || v11 < -500 || v01 < -500) continue;
+        var lo = v00 < v10 ? v00 : v10;
+        var hi = v00 < v10 ? v10 : v00;
+        if (v11 < lo) lo = v11; else if (v11 > hi) hi = v11;
+        if (v01 < lo) lo = v01; else if (v01 > hi) hi = v01;
+        if (lo === hi) continue;
+        var first = Math.floor((lo - level0) / interval) + 1;
+        if (first < 0) first = 0;
+        var last = Math.floor((hi - level0) / interval);
+        if (last >= count) last = count - 1;
+        for (var n = first; n <= last; n++) {
+          var level = level0 + n * interval;
+          var idx = (v00 >= level ? 1 : 0) | (v10 >= level ? 2 : 0) | (v11 >= level ? 4 : 0) | (v01 >= level ? 8 : 0);
+          if (idx === 0 || idx === 15) continue;
+          var ex = x + (level - v00) / (v10 - v00 || 1), ey = y;
+          var rx = x + 1, ry = y + (level - v10) / (v11 - v10 || 1);
+          var bx = x + (level - v01) / (v11 - v01 || 1), by = y + 1;
+          var lx = x, ly = y + (level - v00) / (v01 - v00 || 1);
+          var out = paths[n];
+          switch (idx) {
+            case 1: case 14: out.push(lx, ly, ex, ey); break;
+            case 2: case 13: out.push(ex, ey, rx, ry); break;
+            case 3: case 12: out.push(lx, ly, rx, ry); break;
+            case 4: case 11: out.push(rx, ry, bx, by); break;
+            case 5: case 10: out.push(lx, ly, ex, ey, rx, ry, bx, by); break;
+            case 6: case 9: out.push(ex, ey, bx, by); break;
+            case 7: case 8: out.push(lx, ly, bx, by); break;
+          }
+        }
+      }
+    }
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
-    for (var level = level0; level <= max; level += interval) {
-      var major = Math.round(level / interval) % 5 === 0;
+    for (var m = 0; m < count; m++) {
+      var pts = paths[m];
+      if (!pts.length) continue;
+      var lv = level0 + m * interval;
+      var major = Math.round(lv / interval) % 5 === 0;
       ctx.beginPath();
       ctx.strokeStyle = major ? "#5c3418" : "#8a5a32";
       ctx.lineWidth = major ? 1.6 : 0.8;
       ctx.globalAlpha = 0.9;
-      for (var y = 0; y < h - 1; y++) {
-        for (var x = 0; x < w - 1; x++) {
-          var i00 = y * w + x;
-          var v00 = elev[i00];
-          var v10 = elev[i00 + 1];
-          var v11 = elev[i00 + w + 1];
-          var v01 = elev[i00 + w];
-          if (v00 < -500 || v10 < -500 || v11 < -500 || v01 < -500) continue;
-          var c0 = v00 >= level ? 1 : 0;
-          var c1 = v10 >= level ? 1 : 0;
-          var c2 = v11 >= level ? 1 : 0;
-          var c3 = v01 >= level ? 1 : 0;
-          var idx = c0 | (c1 << 1) | (c2 << 2) | (c3 << 3);
-          if (idx === 0 || idx === 15) continue;
-          function pt(ax, ay, av, bx, by, bv) {
-            var t = (level - av) / (bv - av || 1);
-            return [ax + (bx - ax) * t, ay + (by - ay) * t];
-          }
-          var e = pt(x, y, v00, x + 1, y, v10);
-          var r = pt(x + 1, y, v10, x + 1, y + 1, v11);
-          var b = pt(x, y + 1, v01, x + 1, y + 1, v11);
-          var l = pt(x, y, v00, x, y + 1, v01);
-          var segs = {
-            1: [l, e], 2: [e, r], 3: [l, r], 4: [r, b], 5: [l, e, r, b],
-            6: [e, b], 7: [l, b], 8: [l, b], 9: [e, b], 10: [l, e, r, b],
-            11: [r, b], 12: [l, r], 13: [e, r], 14: [l, e],
-          }[idx];
-          if (!segs) continue;
-          ctx.moveTo(segs[0][0], segs[0][1]);
-          ctx.lineTo(segs[1][0], segs[1][1]);
-          if (segs.length === 4) {
-            ctx.moveTo(segs[2][0], segs[2][1]);
-            ctx.lineTo(segs[3][0], segs[3][1]);
-          }
-        }
+      for (var q = 0; q < pts.length; q += 4) {
+        ctx.moveTo(pts[q], pts[q + 1]);
+        ctx.lineTo(pts[q + 2], pts[q + 3]);
       }
       ctx.stroke();
     }
@@ -291,6 +313,7 @@
     if (!interval) return null;
     var rec = await load(z, x, y, signal);
     if (!rec) return null;
+    await yieldMain();
     var c = document.createElement("canvas");
     c.width = rec.w;
     c.height = rec.h;

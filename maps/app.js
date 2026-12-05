@@ -53,15 +53,18 @@
     return Math.round((mpp * 1000) / 0.264583);
   }
 
+  var nf = typeof Intl !== "undefined" ? new Intl.NumberFormat("en-US") : null;
+  function num(n) { return nf ? nf.format(n) : Number(n).toLocaleString("en-US"); }
+
   function readout() {
     var c = map.getCenter();
     var mgrs = "—";
     try { mgrs = EXO.mgrs.format(c.lng, c.lat); } catch (err) { mgrs = "POLAR"; }
     $("fm-mgrs").textContent = mgrs;
     var sheetText = state.series === "letter"
-      ? "SHEET 1:" + Number(state.scale).toLocaleString("en-US")
+      ? "SHEET 1:" + num(state.scale)
       : EXO.sheets.seriesTitle(state.series);
-    $("fm-scale").textContent = "SCREEN 1:" + screenScale().toLocaleString("en-US") + "  ·  " + sheetText;
+    $("fm-scale").textContent = "SCREEN 1:" + num(screenScale()) + "  ·  " + sheetText;
     var quads = state.sheets.filter(function (s) { return s.kind === "quad"; }).length;
     var countText = quads && quads === state.sheets.length
       ? quads + " QUAD" + (quads === 1 ? "" : "S")
@@ -101,7 +104,7 @@
     if (!map) return;
     var c = map.getCenter();
     var key = c.lat.toFixed(1) + "," + c.lng.toFixed(1);
-    if (magCache[key] === undefined) magCache[key] = await EXO.print.magDecl(c.lat, c.lng);
+    if (magCache[key] === undefined) magCache[key] = await (await need("print")).magDecl(c.lat, c.lng);
     var north = $("fm-north");
     if (north) north.textContent = northText(map.getCenter());
   }
@@ -407,7 +410,7 @@
         }));
       }
       if (index < measurePoints.length - 1 && !point.declKnown) {
-        jobs.push(EXO.print.magDecl(point.lat, point.lon).then(function (decl) {
+        jobs.push(need("print").then(function () { return EXO.print.magDecl(point.lat, point.lon); }).then(function (decl) {
           return { index: index, decl: decl };
         }, function () {
           return { index: index, decl: null };
@@ -482,6 +485,50 @@
 
   var trackLoad = null;
   var imported = null;
+
+  /* Code that is not needed for the first paint loads on first use. Order matters where one chunk calls another. */
+  var CHUNKS = {
+    overlays: { file: "overlays.js?v=5", deps: [] },
+    topo: { file: "topo.js?v=5", deps: [] },
+    print: { file: "print.js?v=7", deps: ["topo"] },
+    atak: { file: "atak.js?v=3", deps: [] },
+    garmin: { file: "garmin.js?v=2", deps: ["atak"] },
+    mbtiles: { file: "mbtiles.js?v=1", deps: ["print"] },
+  };
+  var chunkLoads = {};
+
+  function need(name) {
+    var chunk = CHUNKS[name];
+    if (!chunk || EXO[name]) return Promise.resolve(EXO[name]);
+    if (chunkLoads[name]) return chunkLoads[name];
+    chunkLoads[name] = Promise.all(chunk.deps.map(need)).then(function () {
+      return new Promise(function (resolve, reject) {
+        var s = document.createElement("script");
+        s.src = chunk.file;
+        s.onload = function () { if (EXO[name]) resolve(EXO[name]); else { delete chunkLoads[name]; reject(new Error("load " + name)); } };
+        s.onerror = function () { delete chunkLoads[name]; reject(new Error("load " + name)); };
+        document.head.appendChild(s);
+      });
+    });
+    return chunkLoads[name];
+  }
+
+  var OVERLAY_KEYS = ["flood", "pad", "fire", "firehist", "mvum", "ham", "leaf"];
+
+  /* Overlays are fetched only while one of their layers is on. */
+  function syncOverlays() {
+    if (EXO.overlays) { EXO.overlays.sync(map, state, setStatus); return; }
+    if (!OVERLAY_KEYS.some(function (k) { return state.layers[k]; })) return;
+    need("overlays").then(function () { EXO.overlays.sync(map, state, setStatus); }).catch(function () {
+      setStatus("Layer code did not load. Check the connection and try again.");
+    });
+  }
+
+  function scanYearOf(text) {
+    if (!/^\d{4}$/.test(String(text == null ? "" : text))) return 0;
+    var year = Number(text);
+    return year < 1800 || year > 2099 ? 0 : year;
+  }
 
   function needTracks() {
     if (EXO.tracks) return Promise.resolve(EXO.tracks);
@@ -1167,7 +1214,8 @@
     }
     var route = EXO.measure.encodeRoute(measurePoints);
     if (route) q.set("route", route);
-    var scan = EXO.topo.scanText(scanFrame && scanFrame.year ? scanFrame.year : scanYear);
+    var scan = scanYearOf(scanFrame && scanFrame.year ? scanFrame.year : scanYear);
+    scan = scan ? String(scan) : "";
     if (scan) q.set("scan", scan);
     history.replaceState(null, "", "#" + q.toString());
   }
@@ -1188,7 +1236,7 @@
       }).filter(Boolean);
       if (state.sheets.length) state.active = state.sheets[state.sheets.length - 1].id;
     }
-    scanYear = EXO.topo.scanYearOf(q.get("scan"));
+    scanYear = scanYearOf(q.get("scan"));
     var decoded = EXO.measure.decodeRoute(q.get("route"));
     if (decoded.length) {
       measurePoints = decoded.map(function (point) {
@@ -1422,6 +1470,7 @@
   async function renderSheets(withStyle) {
     var sheets = pagesForExport();
     if (!sheets) return null;
+    await need("print");
     var canvases = [];
     for (var i = 0; i < sheets.length; i++) {
       setStatus("SHEET " + (i + 1) + " / " + sheets.length);
@@ -1479,6 +1528,7 @@
       var route = measurePoints.length >= 2 ? measurePoints.map(function (point) {
         return { lat: point.lat, lon: point.lon };
       }) : null;
+      await need("atak");
       var bytes = await EXO.atak.kmz(pack.sheets, jpegs, route);
       var how = await shareOrSave(bytes, "exopace-field-map.kmz", "application/vnd.google-earth.kmz");
       var note = route ? " — ROUTE LINE IN THE FILE" : "";
@@ -1511,6 +1561,7 @@
       }
       var jpegs = [];
       for (var i = 0; i < pack.canvases.length; i++) jpegs.push(await fitJpeg(pack.canvases[i]));
+      await need("garmin");
       var bytes = EXO.garmin.kmz(pack.sheets, jpegs);
       saveBytes(bytes, "exopace-garmin.kmz", "application/vnd.google-earth.kmz");
       var skipped = pack.sheets.filter(EXO.garmin.spansDateLine).length;
@@ -1529,6 +1580,7 @@
       return;
     }
     try {
+      await need("mbtiles");
       var pack = await EXO.mbtiles.build(sheets, setStatus);
       var how = await shareOrSave(pack.bytes, "exopace-atak.mbtiles", "application/octet-stream");
       var note = "MBTILES z" + pack.zoom + " — " + pack.count + " TILES";
@@ -1629,6 +1681,7 @@
     }
     var tiles = [];
     var seen = {};
+    await need("print");
     sheets.forEach(function (sheet) {
       var box = EXO.sheets.bbox(sheet);
       var z = EXO.print.zoomFor(sheet.scale);
@@ -1854,6 +1907,7 @@
   }
 
   async function findTopo(preferYear) {
+    try { await need("topo"); } catch (err) { resetTopo("The scan finder did not load. Check the connection and try again."); setStatus("Scan finder did not load"); return; }
     var wantYear = EXO.topo.scanYearOf(preferYear);
     var sheet = activeSheet();
     if (!sheet || sheet.kind !== "quad" || !EXO.topo) {
@@ -1934,6 +1988,7 @@
   }
 
   async function showScan(row) {
+    try { await need("topo"); } catch (err) { setStatus("Scan code did not load"); return; }
     var sheet = activeSheet();
     if (!sheet || sheet.kind !== "quad" || !row || !map || !EXO.topo) {
       setStatus("Not a USGS quadrangle");
@@ -2096,7 +2151,7 @@
           syncGrid();
           syncGraticule();
         }
-        if (EXO.overlays && (key.indexOf("layer-") === 0)) EXO.overlays.sync(map, state, setStatus);
+        if (key.indexOf("layer-") === 0) syncOverlays();
       });
     });
     if ($("fm-naip-a")) {
@@ -2223,7 +2278,7 @@
       readout();
       if (map.getCanvas()) map.getCanvas().style.cursor = state.measure === "on" ? "crosshair" : "";
       syncMeasure();
-      if (EXO.overlays) EXO.overlays.sync(map, state, setStatus);
+      syncOverlays();
       if (scanYear) findTopo(scanYear);
       loadMarks();
     });
@@ -2234,7 +2289,7 @@
       syncGrid();
       syncGraticule();
       if (hashReady) writeHash();
-      if (hashReady && EXO.overlays) EXO.overlays.sync(map, state, setStatus);
+      if (hashReady) syncOverlays();
     });
     map.on("click", function (ev) {
       if (globalThis.EXO && EXO.link && EXO.link.armed && EXO.link.armed()) {
@@ -2306,9 +2361,9 @@
         else if (id) { state.active = id; syncSheets(); }
         else addSheet(tapAt.lat, tapAt.lng);
       }
-      if (state.layers.mvum && map.getZoom() >= 10 && EXO.overlays && EXO.overlays.mvumAt) {
+      if (state.layers.mvum && map.getZoom() >= 10) {
         setStatus("MVUM · checking this route…");
-        EXO.overlays.mvumAt(map, tapAt).then(function (text) {
+        need("overlays").then(function () { return EXO.overlays.mvumAt(map, tapAt); }).then(function (text) {
           if (text) setStatus(text);
           else { setStatus("MVUM · no designated route here"); sheetTap(); }
         }).catch(function () { setStatus("MVUM UNAVAILABLE · the Forest Service service did not answer"); sheetTap(); });
