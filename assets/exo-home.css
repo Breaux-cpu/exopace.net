@@ -119,6 +119,10 @@ body.exo-home > main {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 40px 90px rgba(0, 0, 0, 0.5);
 }
 .hm-stage canvas, .hm-scene-fallback { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* Still poster of the same planet (captured from this scene) so the stage is never empty while the live scene loads. */
+.hm-stage::before { content: ""; position: absolute; inset: 0; background: url("/assets/home-planet.webp") center / contain no-repeat; transition: opacity 600ms ease; pointer-events: none; }
+.hm-stage:has(canvas.is-live)::before { opacity: 0; }
+.hm-stage:has(.hm-scene-fallback)::before { display: none; }
 .hm-stage canvas { opacity: 0; transition: opacity 600ms ease; }
 .hm-stage canvas.is-live { opacity: 1; }
 .hm-hud {
