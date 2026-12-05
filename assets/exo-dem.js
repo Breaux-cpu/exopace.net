@@ -82,6 +82,8 @@
     }
     if (!res) return null;
     var bmp = await createImageBitmap(await res.blob());
+    /* Decoding 65k pixels is its own task, so several tiles arriving together do not block the page. */
+    await new Promise(function (resolve) { setTimeout(resolve, 0); });
     var rec = decodeBitmap(bmp);
     if (bmp.close) bmp.close();
     mem.set(key, rec);

@@ -124,7 +124,18 @@
     return "night";
   }
 
+  var lightMemo = { key: "", text: "" };
+
+  /* The sky line is repainted on every map move; the answer only changes with place and minute. */
   function nextLight(lat, lon, when) {
+    var memoKey = Math.round(lat * 20) + "," + Math.round(lon * 20) + "," + Math.floor(when.getTime() / 60000);
+    if (lightMemo.key === memoKey) return lightMemo.text;
+    var text = nextLightUncached(lat, lon, when);
+    lightMemo = { key: memoKey, text: text };
+    return text;
+  }
+
+  function nextLightUncached(lat, lon, when) {
     var nowName = lightName(sunElevation(lat, lon, when));
     for (var step = 1; step <= 18 * 12; step++) {
       var at = new Date(when.getTime() + step * 5 * 60000);

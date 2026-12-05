@@ -440,41 +440,21 @@
     var list = [["vendor/maplibre-gl.js?v=1"],
       ["vendor/pmtiles.js?v=1"],
       ["pmvault.js?v=1"],
-      ["/assets/exo-dem.js?v=1"],
+      ["/assets/exo-dem.js?v=2"],
       ["mgrs.js?v=1"],
       ["measure.js?v=5"],
       ["sheets.js?v=10"],
-      ["terrain.js?v=5"],
+      ["terrain.js?v=6"],
       ["style.js?v=13"],
-      ["print.js?v=7"],
-      ["atak.js?v=3"],
       ["search.js?v=1"],
-      ["garmin.js?v=2"],
-      ["overlays.js?v=5"],
-      ["mbtiles.js?v=1"],
-      ["topo.js?v=5"],
       ["field.js?v=3"],
       ["/maps/mgrs.js"],
       ["/assets/exo-bus.js"],
       ["/assets/exo-state.js"],
       ["/assets/exo-link.js?v=2"],
-      ["/assets/exo-webserial.js"],
-      ["/assets/exo-df.js"],
-      ["/assets/exo-rf-db.js"],
-      ["/assets/exo-playbook.js"],
-      ["/assets/exo-room.js"],
-      ["/assets/exo-aar.js"],
       ["/assets/exo-decide.js",1],
-      ["app.js?v=35"],
+      ["app.js?v=36"],
       ["layout.js?v=1"],
-      ["/assets/exo-adsb-ais.js"],
-      ["/assets/exo-mavlink.js"],
-      ["/assets/exo-sitrep.js"],
-      ["/assets/exo-qr-beam.js"],
-      ["/assets/exo-mission-planner.js"],
-      ["/assets/exo-swarm.js"],
-      ["/assets/exo-viewshed.js"],
-      ["/assets/exo-plume.js"],
       ["/assets/exo-layout.js?v=9",2],
       ["/assets/exo-cmd.js?v=3"]];
     var cdn = "https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js";
@@ -491,6 +471,19 @@
         return s;
       });
       pending.forEach(function (s) { document.body.appendChild(s); });
+    }
+
+    /* Libraries nothing on this page calls at startup. They load when the browser is idle or on the first touch. */
+    var later = ["/assets/exo-webserial.js", "/assets/exo-df.js", "/assets/exo-rf-db.js", "/assets/exo-playbook.js", "/assets/exo-room.js", "/assets/exo-aar.js", "/assets/exo-adsb-ais.js", "/assets/exo-mavlink.js", "/assets/exo-sitrep.js", "/assets/exo-qr-beam.js", "/assets/exo-mission-planner.js", "/assets/exo-swarm.js", "/assets/exo-viewshed.js", "/assets/exo-plume.js"];
+    function loadLater() {
+      if (loadLater.done) return;
+      loadLater.done = true;
+      later.forEach(function (src) { var s = document.createElement("script"); s.async = true; s.src = src; document.body.appendChild(s); });
+    }
+    function scheduleLater() {
+      ["pointerdown", "keydown"].forEach(function (t) { window.addEventListener(t, loadLater, { once: true, passive: true }); });
+      var idle = window.requestIdleCallback || function (f) { return setTimeout(f, 3000); };
+      setTimeout(function () { idle(loadLater, { timeout: 4000 }); }, 5000);
     }
     function afterPaint(fn) {
       var done = false;
@@ -509,7 +502,7 @@
       // Do not key off window "load": with no parser-blocking scripts it fires before the first paint.
       setTimeout(go, 4000);
     }
-    afterPaint(load);
+    afterPaint(function () { load(); scheduleLater(); });
   })();
   </script>
 
