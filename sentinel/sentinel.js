@@ -1,4 +1,5 @@
 import { observe, parseTle } from "../assets/exo-orbit.js";
+import "../assets/exo-tle.js";
 import { twoline2satrec } from "../assets/satellite/io.js";
 import { BLE, FEEDS } from "../assets/exo-config.js";
 import { pull } from "../assets/exo-feeds.js";
@@ -94,6 +95,9 @@ async function loadTle() {
   const notes = [];
   for (const path of FEEDS.tle) {
     try {
+      // /api/tle first, the committed snapshot if that fails (assets/exo-tle.js). Ages come from the epochs in the text.
+      const group = globalThis.EXO_TLE && globalThis.EXO_TLE.groupOf(path);
+      if (group) { birds.push(...parseTle((await globalThis.EXO_TLE.fetchGroup(group)).text)); continue; }
       const res = await fetch(path, { cache: "no-store" });
       if (!res.ok) { notes.push("Unavailable"); continue; }
       birds.push(...parseTle(await res.text()));

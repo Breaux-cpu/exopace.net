@@ -1,4 +1,5 @@
 import { epochAgeDays, feedState, LIVE_DAYS } from "./exo-watch.js";
+import "./exo-tle.js";
 
 const MARK = " · NOT EXACT";
 
@@ -97,6 +98,9 @@ export function paintFeed(root, result) {
 
 async function readCatalog() {
   try {
+    // /api/tle first, the committed snapshot if that fails. The age comes from the epochs in the text, so it is the true age of the copy used.
+    const loader = globalThis.EXO_TLE;
+    if (loader) return catalogFeed((await loader.fetchGroup("stations")).text);
     const response = await fetch("/tle/stations.txt", { cache: "no-store" });
     if (!response.ok) return { state: "ERROR", age: null };
     return catalogFeed(await response.text());

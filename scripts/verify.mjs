@@ -117,7 +117,7 @@ const meshSw = read("mesh/sw.js");
 assert(mocSw.includes('"/mesh"') && mocSw.includes('"/radio"'), "MOC SW skips /mesh/ and /radio/");
 assert(mocSw.includes("/cesium/"), "MOC SW skips /cesium/");
 assert(mocSw.includes('p === "/env.js"') && !/const ASSETS = \[[^\]]*"\/env\.js"/.test(mocSw), "MOC SW no-stores env.js and does not pin it");
-assert(mocSw.includes("exopace-moc-v116"), "MOC SW cache bumped");
+assert(mocSw.includes("exopace-moc-v117"), "MOC SW cache bumped");
 assert(mocSw.includes('cache: "no-store"') && mocSw.includes("noStore"), "MOC SW fetches HUD overlay without HTTP cache");
 assert(!/const ASSETS = \[[^\]]*"\/moc-phone\.css"/.test(mocSw), "MOC SW does not precache moc-phone.css");
 assert(!/const ASSETS = \[[^\]]*["']\/index\.html["']/.test(mocSw) && !/const ASSETS = \[[^\]]*["']\/["']/.test(mocSw), "MOC SW does not precache index.html or /");
@@ -844,7 +844,7 @@ assert(read("SDR_AGENT.md").includes("jessy") && read("SDR_AGENT.md").includes("
 assert(read("README.md").includes("never pushed here") || read("README.md").includes("never committed"), "README says moc source never landed in git");
 
 // --- same-origin TLE snapshot (guest Celestrak 403) ---
-assert(read("env.js").includes("/tle/stations.txt") && read("env.js").includes("/tle/visual.txt") && read("env.js").includes("/tle/weather.txt"), "env TLE URLs are same-origin snapshots");
+assert(["stations", "visual", "weather"].every((g) => read("env.js").includes("/tle/" + g + ".txt") && read("env.js").includes("/api/tle/" + g)), "env TLE: /api/tle/<group> first, same-origin /tle/ snapshots as the fallback list");
 assert(!/EXOPACE_TLE_URLS\s*=\s*\[[^\]]*celestrak\.org/.test(read("env.js")), "env TLE list does not send guests to celestrak.org");
 for (const rel of ["tle/stations.txt", "tle/visual.txt", "tle/weather.txt"]) {
   assert(existsSync(join(root, rel)) && statSync(join(root, rel)).size > 200, `exists ${rel}`);
@@ -854,6 +854,15 @@ assert(/on 20\d\d-\d\d-\d\d/.test(read("tle/README.md")) && read("tle/README.md"
 assert(read("assets/index-B5yAHF7-.js").includes("celestrak\\.org") && read("assets/index-B5yAHF7-.js").includes('?"LIVE":"CACHED"'), "MOC labels same-origin TLE CACHED not LIVE");
 assert(read("_redirects").includes("/tle/*"), "_redirects keeps /tle/ as real files");
 assert(read("sw.js").includes("/tle/"), "MOC SW skips /tle/ so the snapshot is not pinned");
+{
+  const fn = read("functions/api/tle/[group].js"), lib = read("functions/_lib/tle.js"), refresh = read("scripts/tle-refresh.mjs"), loader = read("assets/exo-tle.js");
+  assert(fn.includes("celestrak.org/NORAD/elements/gp.php") && fn.includes("USER_AGENT") && fn.includes("caches.default") && fn.includes("x-tle-source") && fn.includes("x-tle-fetched-at"), "/api/tle fetches Celestrak GP with a User-Agent, caches at the edge and says source + fetch time");
+  assert(/FRESH_SECONDS = 3 \* 3600/.test(fn) && /CLIENT_MAX_AGE = 900/.test(fn), "/api/tle caches 3 h at the edge (Celestrak asks for no re-download inside 2 h)");
+  assert(fn.includes("validateGroup") && refresh.includes('from "../functions/_lib/tle.js"') && lib.includes("ISS missing"), "/api/tle and the refresh script share one set of validation rules");
+  assert(read("sw.js").includes('p.startsWith("/api/tle/")'), "MOC SW never caches /api/tle (the function owns its cache)");
+  assert(loader.includes('"/api/tle/"') && loader.includes('"/tle/"') && read("sentinel/sentinel.js").includes("EXO_TLE") && read("assets/exo-feed.js").includes("EXO_TLE") && read("mission/mission.js").includes("EXO_TLE") && read("assets/index-B5yAHF7-.js").includes("window.EXO_TLE?window.EXO_TLE.fetchUrl:fetch"), "Mission and Sentinel load orbit data through /api/tle with the static snapshot as fallback");
+  assert(read("mission/index.html").indexOf("/assets/exo-tle.js") !== -1 && read("mission/index.html").indexOf("/assets/exo-tle.js") < read("mission/index.html").indexOf('<script src="/env.js">'), "Mission loads exo-tle.js before env.js and the app");
+}
 
 
 // --- home (/) and sign-in (/signin/) ---
@@ -915,7 +924,7 @@ assert(read("sw.js").includes("/tle/"), "MOC SW skips /tle/ so the snapshot is n
   const feed = read("assets/exo-feed.js"), moc = read("assets/index-B5yAHF7-.js"), wf = read(".github/workflows/tle-refresh.yml");
   assert(feed.includes("ORBIT DATA OUT OF DATE") && feed.includes("good until") && moc.includes('"data-exo-orbit"'), "Orbit data age in plain words with an out-of-date warning, also in the selection card");
   assert(/cron: "\d+ \d+ \* \* [\d,]+"/.test(wf) && wf.includes("scripts/tle-refresh.mjs") && wf.includes("contents: write"), "Scheduled orbit data refresh workflow");
-  assert(read("mission/index.html").includes("exo-feed.js?v=4"), "Mission loads the new orbit age code");
+  assert(read("mission/index.html").includes("exo-feed.js?v=5"), "Mission loads the new orbit age code");
 }
 
 {
@@ -948,7 +957,7 @@ assert(read("sw.js").includes("/tle/"), "MOC SW skips /tle/ so the snapshot is n
 
 {
   const mj = read("mission/mission.js"), mh = read("mission/index.html"), vis = read("assets/exo-visible.js"), pr = read("maps/print.js"), ap = read("maps/app.js"), msw = read("maps/sw.js");
-  assert(mj.includes("VISIBLE PASS REMINDERS") && mj.includes('import("/assets/exo-visible.js?v=1")') && mh.includes("mission.js?v=9"), "Mission STATION offers visible-pass .ics, math loaded on demand");
+  assert(mj.includes("VISIBLE PASS REMINDERS") && mj.includes('import("/assets/exo-visible.js?v=1")') && mh.includes("mission.js?v=10"), "Mission STATION offers visible-pass .ics, math loaded on demand");
   assert(vis.includes("BEGIN:VCALENDAR") && vis.includes("TRIGGER:-PT10M") && vis.includes("SUN_MAX = -6") && vis.includes("function sunlit("), "Visible passes need sunlight, a dark sky, and carry a reminder");
   assert(pr.includes("function routePage(") && pr.includes("ROUTE PROFILE") && ap.includes("routeProfileCanvas()") && ap.includes('print: { file: "print.js?v=8"') && msw.includes('"/maps/print.js?v=8"'), "Field Maps PDF adds the route elevation profile page");
 }
