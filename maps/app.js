@@ -2554,7 +2554,6 @@
         zoom: startView.zoom,
         hash: false,
         attributionControl: true,
-        fadeDuration: 0,
         maxPitch: 70,
       });
     } catch (err) {
