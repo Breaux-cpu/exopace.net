@@ -33,7 +33,9 @@
     }
     .sys-checked { position: relative; z-index: 1; }
     .sys-acts { display: flex; flex-wrap: wrap; gap: 4px 14px; font-family: var(--exo-sans, system-ui, sans-serif); font-size: 13px; }
-    .sys-acts a { display: inline-flex; align-items: center; min-height: 32px; }
+    .sys-acts a, .sys-link { display: inline-flex; align-items: center; min-height: 32px; }
+    .sys-copyline { margin: 12px 0 0; color: #8fa3ad; font-family: var(--exo-sans, system-ui, sans-serif); font-size: 13px; }
+    .sys-link[hidden] { display: none; }
     .sys-checked { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 12px; color: #8fa3ad; font-size: 13px; }
     .sys-checked .exo-btn { min-height: 40px; }
     /* Room for "Last checked 11:32:16 AM CST" from first paint, so Check again does not move. */
@@ -41,13 +43,13 @@
     @media (max-width: 719px) {
       body:has(#sys-ble) .exo-slab.sys-row { flex-wrap: wrap; row-gap: 2px; }
       body:has(#sys-ble) .sys-acts { flex-basis: 100%; font-size: 12px; }
-      body:has(#sys-ble) .sys-acts a { min-height: 28px; }
+      body:has(#sys-ble) .sys-acts a, body:has(#sys-ble) .sys-link { min-height: 28px; }
       .sys-checked { margin: 0 0 8px; font-size: 12px; }
     }
     /* Narrow phones (folded 344 px): drop the decorative logo so all five rows fit the first screen. */
     @media (max-width: 380px) {
       body:has(#sys-ble) .exo-plinth { display: none; }
-      body:has(#sys-ble) .sys-acts a { min-height: 24px; }
+      body:has(#sys-ble) .sys-acts a, body:has(#sys-ble) .sys-link { min-height: 24px; }
     }
   </style>
 </head>
@@ -80,11 +82,12 @@
   <p class="sys-checked" aria-live="polite"><span id="sys-checked">Checking…</span> <button type="button" class="exo-btn" id="sys-recheck">Check again</button></p>
   <div class="exo-slab-list">
     <p class="sys-row exo-slab"><span class="sys-k">EXOpace hardware (Bluetooth)</span><span class="sys-v" id="sys-ble">CHECKING…</span><span class="sys-acts"><a href="/mesh/">Pair a node on Mesh</a><a href="/sentinel/">Scan on Sentinel</a></span></p>
-    <p class="sys-row exo-slab"><span class="sys-k">Offline storage</span><span class="sys-v" id="sys-cache">CHECKING…</span><span class="sys-acts"><a href="/maps/">Import offline maps in Field Maps</a></span></p>
+    <p class="sys-row exo-slab"><span class="sys-k">Offline storage</span><span class="sys-v" id="sys-cache">CHECKING · looking for what this browser saved offline</span><span class="sys-acts"><a href="/maps/">Import offline maps in Field Maps</a><button type="button" class="sys-link" id="sys-keep" hidden>Keep offline data</button></span></p>
     <p class="sys-row exo-slab"><span class="sys-k">Cameras server</span><span class="sys-v" id="sys-health">CHECKING · asking the cameras server, one moment…</span><span class="sys-acts"><a href="/cameras/">Open Cameras</a></span></p>
     <p class="sys-row exo-slab"><span class="sys-k">Tracked target</span><span class="sys-v" id="sys-target">Nothing locked</span><span class="sys-acts"><a href="/mission/">Pick one on Mission</a></span></p>
     <p class="sys-row exo-slab"><span class="sys-k" id="sys-account-k">Account</span><span class="sys-v" id="sys-account-v">CHECKING · asking the sign-in server</span><a class="exo-btn" id="sys-account" href="/signin/">Sign in</a></p>
   </div>
+  <p class="sys-copyline"><button type="button" class="sys-link" id="sys-copy">Copy this status as text</button> <span class="sys-copy-note">for a support message or a field log</span></p>
 </main>
 <footer class="exo-foot">
   <nav aria-label="All EXOpace surfaces">
@@ -103,7 +106,7 @@
 <script src="/assets/exo-bus.js"></script>
 <script src="/assets/exo-state.js"></script>
 <script src="/assets/exo-layout.js?v=9"></script>
-<script src="/assets/exo-scene.js?v=4"></script>
+<script src="/assets/exo-scene.js?v=4" defer></script>
 <script>
 (function () {
   var ble = document.getElementById("sys-ble");
@@ -112,6 +115,20 @@
   var target = document.getElementById("sys-target");
   var checked = document.getElementById("sys-checked");
   var recheck = document.getElementById("sys-recheck");
+  var keep = document.getElementById("sys-keep");
+  var copyBtn = document.getElementById("sys-copy");
+  function mb(bytes) {
+    if (!(bytes >= 0)) return "";
+    return bytes >= 1e9 ? (bytes / 1e9).toFixed(1) + " GB" : bytes >= 1e6 ? Math.round(bytes / 1e6) + " MB" : bytes >= 1e3 ? Math.round(bytes / 1e3) + " KB" : bytes + " B";
+  }
+  /* How much this browser holds for EXOpace, and whether it may clear it when space runs low. */
+  function storageInfo() {
+    var st = navigator.storage;
+    if (!st || !st.estimate) return Promise.resolve(null);
+    return Promise.all([st.estimate(), st.persisted ? st.persisted() : Promise.resolve(null)]).then(function (got) {
+      return { used: got[0] && got[0].usage, kept: got[1] };
+    }).catch(function () { return null; });
+  }
   /* Which parts of EXOpace this browser has saved for offline use, by the service worker cache names. */
   var PARTS = [["exopace-moc", "pages you visited"], ["exopace-maps", "Field Maps"], ["exopace-mesh", "Mesh"], ["exopace-dem", "elevation tiles"]];
   function archives() {
@@ -147,13 +164,15 @@
       ? "READY · this browser can pair; nothing paired yet"
       : "NOT AVAILABLE · Bluetooth needs Chrome or Edge";
     if (!("caches" in window)) cache.textContent = "NOT AVAILABLE in this browser";
-    else pending.push(Promise.all([caches.keys(), archives()]).then(function (got) {
-      var names = got[0] || [], maps = got[1];
+    else pending.push(Promise.all([caches.keys(), archives(), storageInfo()]).then(function (got) {
+      var names = got[0] || [], maps = got[1], info = got[2];
       var saved = PARTS.filter(function (p) { return names.some(function (n) { return String(n).indexOf(p[0]) === 0; }); }).map(function (p) { return p[1]; });
       var mapText = maps ? " · " + maps + (maps === 1 ? " offline map" : " offline maps") : "";
+      var sizeText = info && info.used > 0 ? " · " + mb(info.used) + " used" + (info.kept === true ? ", kept" : info.kept === false ? ", may be cleared if space runs low" : "") : "";
       cache.textContent = saved.length
-        ? "SAVED FOR OFFLINE · " + saved.join(", ") + mapText
+        ? "SAVED FOR OFFLINE · " + saved.join(", ") + mapText + sizeText
         : "NOTHING SAVED YET · Field Maps and Mesh save when opened" + mapText;
+      if (keep) keep.hidden = !(saved.length && info && info.kept === false && navigator.storage.persist);
     }).catch(function () { cache.textContent = "NOT AVAILABLE in this browser"; }));
     health.textContent = "CHECKING · asking the cameras server, one moment…";
     var t0 = Date.now();
@@ -173,6 +192,30 @@
   }
   check();
   recheck.addEventListener("click", function () { check(true); });
+  if (keep) keep.addEventListener("click", function () {
+    navigator.storage.persist().then(function (ok) {
+      if (ok) { check(); return; } /* the row then reads "kept" */
+      checked.textContent = "This browser did not agree to keep offline data. It may allow it after you use EXOpace more, or after you install it.";
+    }).catch(function () { checked.textContent = "This browser cannot keep offline data on request."; });
+  });
+  /* A plain-text copy of every row, for a support message or a field log. */
+  function statusText() {
+    var lines = ["EXOpace status · " + new Date().toLocaleString([], { dateStyle: "medium", timeStyle: "short" })];
+    document.querySelectorAll(".sys-row").forEach(function (row) {
+      var k = row.querySelector(".sys-k"), v = row.querySelector(".sys-v");
+      if (k && v) lines.push(k.textContent.trim() + ": " + v.textContent.trim());
+    });
+    lines.push("Page: " + location.href);
+    lines.push("Browser: " + navigator.userAgent);
+    return lines.join("\n");
+  }
+  if (copyBtn) copyBtn.addEventListener("click", function () {
+    var text = statusText();
+    var done = function () { checked.textContent = "Status copied. Paste it into a message or note."; };
+    var fail = function () { checked.textContent = "Could not copy here. Select the rows and copy them by hand."; };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fail);
+    else fail();
+  });
   /* Account state comes from the shared shell probe (cams /api/me, cached per session). */
   var account = document.getElementById("sys-account");
   var accountV = document.getElementById("sys-account-v");

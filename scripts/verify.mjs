@@ -124,7 +124,11 @@ const meshSw = read("mesh/sw.js");
 assert(mocSw.includes('"/mesh"') && mocSw.includes('"/radio"'), "MOC SW skips /mesh/ and /radio/");
 assert(mocSw.includes("/cesium/"), "MOC SW skips /cesium/");
 assert(mocSw.includes('p === "/env.js"') && !/const ASSETS = \[[^\]]*"\/env\.js"/.test(mocSw), "MOC SW no-stores env.js and does not pin it");
-assert(mocSw.includes("exopace-moc-v120"), "MOC SW cache bumped");
+assert(mocSw.includes("exopace-moc-v121"), "MOC SW cache bumped");
+{
+  const sy = read("system/index.html");
+  assert(sy.includes('id="sys-copy"') && sy.includes("navigator.clipboard") && sy.includes('id="sys-keep"') && sy.includes("navigator.storage.persist()") && sy.includes("may be cleared if space runs low"), "System shows offline storage size, offers Keep offline data, and copies a plain status");
+}
 {
   const sh = read("sentinel/index.html"), su = read("sentinel/rf/ui.js");
   assert(sh.includes('id="rf-safe-add"') && sh.includes('id="rf-autostop"') && sh.includes("rf/ui.js?v=3") && su.includes('from "./quiet.js"') && su.includes("if (quietHere) { quietMuted++"), "Sentinel safe places quiet alerts (still logged) and auto-stop is offered");
