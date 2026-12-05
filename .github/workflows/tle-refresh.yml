@@ -1,0 +1,37 @@
+name: Orbit data refresh
+
+# Twice a week, so the 7-day "out of date" line is never crossed even when Celestrak's newest
+# epoch is a day older than the fetch. Refuses (and changes nothing) if any record fails its checks.
+on:
+  schedule:
+    - cron: "23 11 * * 1,4"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tle-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Pull Celestrak stations, visual, weather
+        run: node scripts/tle-refresh.mjs
+      - name: Check the snapshot
+        run: node --test scripts/tle-refresh.test.mjs scripts/exo-feed.test.mjs
+      - name: Commit if anything changed
+        run: |
+          if git diff --quiet -- tle/; then echo "orbit data unchanged"; exit 0; fi
+          git config user.name "exopace-tle-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          sed -i "s/^Pulled from Celestrak.*/Pulled from Celestrak \`gp.php\` GROUP=stations|visual|weather FORMAT=tle on $(date -u +%Y-%m-%d) by .github\/workflows\/tle-refresh.yml./" tle/README.md
+          git add tle/
+          git commit -m "Orbit data: weekly Celestrak refresh $(date -u +%Y-%m-%d)"
+          git push

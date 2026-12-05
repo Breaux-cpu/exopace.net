@@ -20,7 +20,7 @@ function say(text) { if (statusEl) statusEl.textContent = text; }
 
 function agePlain(days) {
   if (days == null || !Number.isFinite(days) || days < 0) return "orbit data age unknown";
-  const stale = days > 7 ? " · stale" : "";
+  const stale = days > 7 ? " · out of date, pass times may be off by minutes" : "";
   if (days < 1) {
     const hours = Math.max(1, Math.round(days * 24));
     return "orbit data " + hours + " h old" + stale;
