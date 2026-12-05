@@ -1,6 +1,3 @@
-import { observe, parseTle } from "../assets/exo-orbit.js";
-import "../assets/exo-tle.js";
-import { twoline2satrec } from "../assets/satellite/io.js";
 import { BLE, FEEDS } from "../assets/exo-config.js";
 import { pull } from "../assets/exo-feeds.js";
 import { decide } from "../assets/exo-decide.js";
@@ -90,9 +87,23 @@ function remember(row) {
   return putRow("queue", row);
 }
 
+// The orbit math (about 20 small modules) loads on the first check, after the page has painted.
+let orbitLib = null;
+function loadOrbit() {
+  if (!orbitLib) {
+    orbitLib = Promise.all([import("../assets/exo-orbit.js"), import("../assets/satellite/io.js"), import("../assets/exo-tle.js")])
+      .then(([orbit, io]) => ({ observe: orbit.observe, parseTle: orbit.parseTle, twoline2satrec: io.twoline2satrec }))
+      .catch((err) => { orbitLib = null; throw err; });
+  }
+  return orbitLib;
+}
+
 async function loadTle() {
   const birds = [];
   const notes = [];
+  let orbit;
+  try { orbit = await loadOrbit(); } catch (err) { return { birds, notes: ["Unavailable"], orbit: null }; }
+  const { parseTle } = orbit;
   for (const path of FEEDS.tle) {
     try {
       // /api/tle first, the committed snapshot if that fails (assets/exo-tle.js). Ages come from the epochs in the text.
@@ -113,7 +124,7 @@ async function loadTle() {
     seen.add(norad);
     return true;
   });
-  return { birds: unique, notes };
+  return { birds: unique, notes, orbit };
 }
 
 function card(title, body, extra) {
@@ -224,8 +235,8 @@ async function evaluate() {
         return;
       }
       try {
-        const satrec = twoline2satrec(bird.l1, bird.l2);
-        const now = observe(satrec, new Date(), fix);
+        const satrec = tle.orbit.twoline2satrec(bird.l1, bird.l2);
+        const now = tle.orbit.observe(satrec, new Date(), fix);
         if (!now) notes.push({ lane: "orbital", title: bird.name, body: "Could not compute this pass" });
         else if (now.el > 0) hits.push({ lane: "orbital", title: bird.name, body: now.el.toFixed(1) + "° above the horizon · " + ageText });
         else notes.push({ lane: "orbital", title: bird.name, body: "Below the horizon · " + ageText });
@@ -348,4 +359,11 @@ document.getElementById("sn-ble").addEventListener("click", async () => {
 });
 
 say("Checking feeds…");
-evaluate();
+// First check waits until the page has painted, so feeds and orbit math do not delay the first view.
+function firstCheck() {
+  const go = () => evaluate();
+  if ("requestIdleCallback" in window) requestIdleCallback(go, { timeout: 1500 });
+  else setTimeout(go, 200);
+}
+if (document.readyState === "complete") firstCheck();
+else addEventListener("load", firstCheck, { once: true });

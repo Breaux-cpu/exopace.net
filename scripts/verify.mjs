@@ -124,7 +124,15 @@ const meshSw = read("mesh/sw.js");
 assert(mocSw.includes('"/mesh"') && mocSw.includes('"/radio"'), "MOC SW skips /mesh/ and /radio/");
 assert(mocSw.includes("/cesium/"), "MOC SW skips /cesium/");
 assert(mocSw.includes('p === "/env.js"') && !/const ASSETS = \[[^\]]*"\/env\.js"/.test(mocSw), "MOC SW no-stores env.js and does not pin it");
-assert(mocSw.includes("exopace-moc-v119"), "MOC SW cache bumped");
+assert(mocSw.includes("exopace-moc-v120"), "MOC SW cache bumped");
+{
+  const sh = read("sentinel/index.html"), su = read("sentinel/rf/ui.js");
+  assert(sh.includes('id="rf-safe-add"') && sh.includes('id="rf-autostop"') && sh.includes("rf/ui.js?v=3") && su.includes('from "./quiet.js"') && su.includes("if (quietHere) { quietMuted++"), "Sentinel safe places quiet alerts (still logged) and auto-stop is offered");
+  assert(!/<script src="\/(maps|assets)\/[^"]+"><\/script>/.test(sh.split("</header>")[1] || ""), "Sentinel end-of-body helper scripts are deferred (not render-blocking)");
+  const sj = read("sentinel/sentinel.js");
+  assert(!/^import .*exo-orbit/m.test(sj) && sj.includes('import("../assets/exo-orbit.js")') && sj.includes('addEventListener("load", firstCheck'), "Sentinel loads orbit math on the first check, after paint");
+  assert(mocSw.includes('"/sentinel/rf/quiet.js"'), "MOC SW precaches the safe-places module");
+}
 {
   const tr = read("exo-traffic.js"), fn = read("functions/api/weather/metar.js"), wx = read("assets/exo-avwx.js");
   assert(tr.includes('button("AIRPORT WX"') && tr.includes('"/assets/exo-avwx.js?v=1"') && !read("mission/index.html").includes("exo-avwx.js"), "AIRPORT WX is off by default and its code loads only when turned on");
