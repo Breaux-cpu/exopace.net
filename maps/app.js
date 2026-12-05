@@ -490,7 +490,7 @@
   var CHUNKS = {
     overlays: { file: "overlays.js?v=6", deps: [] },
     topo: { file: "topo.js?v=5", deps: [] },
-    print: { file: "print.js?v=7", deps: ["topo"] },
+    print: { file: "print.js?v=8", deps: ["topo"] },
     atak: { file: "atak.js?v=3", deps: [] },
     garmin: { file: "garmin.js?v=2", deps: ["atak"] },
     mbtiles: { file: "mbtiles.js?v=1", deps: ["print"] },
@@ -695,22 +695,30 @@
     return Math.max(8, Math.min(14, z));
   }
 
-  async function drawProfile(line, label) {
+  /* 120 USGS 3DEP heights along a line; stats is null when the elevation tiles did not load. */
+  async function readProfile(line) {
     var samples = EXO.measure.profileSamples(line, 120);
-    if (samples.length < 2) {
+    if (samples.length < 2) return { samples: samples, stats: null };
+    var z = sampleZoom(samples);
+    var heights = await Promise.all(samples.map(function (p) {
+      return EXO.terrain.sample(p.lat, p.lon, z).catch(function () { return null; });
+    }));
+    samples.forEach(function (p, i) { p.elev = heights[i]; });
+    return { samples: samples, stats: EXO.measure.profileStats(samples, 3) };
+  }
+
+  async function drawProfile(line, label) {
+    if (EXO.measure.profileSamples(line, 2).length < 2) {
       hideProfile("That line has no length to profile.");
       return;
     }
     var token = ++profileToken;
     profileNote("Reading 120 heights along " + label + "…");
     setStatus("Profile · reading USGS 3DEP 10 m heights…");
-    var z = sampleZoom(samples);
-    var heights = await Promise.all(samples.map(function (p) {
-      return EXO.terrain.sample(p.lat, p.lon, z).catch(function () { return null; });
-    }));
+    var read = await readProfile(line);
     if (token !== profileToken) return;
-    samples.forEach(function (p, i) { p.elev = heights[i]; });
-    var stats = EXO.measure.profileStats(samples, 3);
+    var samples = read.samples;
+    var stats = read.stats;
     if (!stats) {
       hideProfile("Elevation tiles did not load, so there is no profile. Check the connection and try again.");
       setStatus("Profile unavailable · elevation tiles did not load");
@@ -1513,11 +1521,45 @@
           landscape: pack.sheets[i].orient === "landscape",
         });
       }
+      var withProfile = false;
+      if (measurePoints.length >= 2) {
+        setStatus("PDF · adding the route profile page…");
+        pages.push({ jpeg: await jpegOf(await routeProfileCanvas()), landscape: true });
+        withProfile = true;
+      }
       saveBytes(EXO.print.pdf(pages), "exopace-field-map.pdf", "application/pdf");
-      setStatus(routeNote(pack, "PDF READY — PRINT AT ACTUAL SIZE"));
+      setStatus(routeNote(pack, "PDF READY — PRINT AT ACTUAL SIZE") + (withProfile ? " — ROUTE PROFILE ON THE LAST PAGE" : ""));
     } catch (err) {
       setStatus("PDF FAILED · try again");
     }
+  }
+
+  /* The measured route's elevation profile, legs and totals as a landscape PDF page. Reuses the chart on screen when it is this route. */
+  async function routeProfileCanvas() {
+    var sig = EXO.measure.encodeRoute(measurePoints);
+    var read = profile && profile.sig === sig ? { samples: profile.samples, stats: profile.stats } : await readProfile(EXO.measure.routeLine(measurePoints));
+    var legs = [];
+    try { legs = measureLegs(); } catch (err) { legs = []; }
+    var rows = legs.map(function (leg, i) {
+      var a = measurePoints[i], b = measurePoints[i + 1];
+      if (!leg) return [String(i + 1), "—", mgrsText(a), mgrsText(b), "no solution", ""];
+      return [String(i + 1), EXO.measure.formatDistance(leg.distanceM, state.units), mgrsText(a), mgrsText(b),
+        leg.trueAz == null ? "—" : EXO.measure.azText(leg.trueAz) + " / " + EXO.measure.azText(leg.gridAz),
+        leg.magAz == null ? "use a current chart" : EXO.measure.azText(leg.magAz)];
+    });
+    var st = read.stats;
+    var total = EXO.measure.totalDistance(legs);
+    var summary = [
+      "ROUTE  ·  " + measurePoints.length + " POINTS  ·  " + (total == null ? "" : EXO.measure.formatDistance(total, state.units)) + "  ·  START " + mgrsText(measurePoints[0]) + "  ·  END " + mgrsText(measurePoints[measurePoints.length - 1]),
+      st ? "CLIMB +" + elevUnit(st.gain) + "  ·  DESCENT −" + elevUnit(st.loss) + "  ·  LOW " + elevUnit(st.min) + "  ·  HIGH " + elevUnit(st.max) + "  ·  STEEPEST " + Math.round(st.steepestPct) + "% OVER " + EXO.measure.formatDistance(st.steepWindowM, state.units)
+        + (st.total - st.known ? "  ·  HEIGHTS MISSING AT " + (st.total - st.known) + " OF " + st.total : "")
+        : "ELEVATION TILES DID NOT LOAD · CLIMB AND DESCENT UNKNOWN",
+    ];
+    await need("print");
+    return EXO.print.routePage({
+      summary: summary, samples: read.samples, stats: st, units: state.units, legs: rows,
+      source: "HEIGHTS: USGS 3DEP 10 M (AWS TERRAIN TILES), 120 SAMPLES · CLIMB AND DESCENT IGNORE CHANGES UNDER 3 M · MAGNETIC FROM WMM WHERE KNOWN",
+    });
   }
 
   async function sendAtak() {

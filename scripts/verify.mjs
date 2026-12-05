@@ -117,7 +117,7 @@ const meshSw = read("mesh/sw.js");
 assert(mocSw.includes('"/mesh"') && mocSw.includes('"/radio"'), "MOC SW skips /mesh/ and /radio/");
 assert(mocSw.includes("/cesium/"), "MOC SW skips /cesium/");
 assert(mocSw.includes('p === "/env.js"') && !/const ASSETS = \[[^\]]*"\/env\.js"/.test(mocSw), "MOC SW no-stores env.js and does not pin it");
-assert(mocSw.includes("exopace-moc-v115"), "MOC SW cache bumped");
+assert(mocSw.includes("exopace-moc-v116"), "MOC SW cache bumped");
 assert(mocSw.includes('cache: "no-store"') && mocSw.includes("noStore"), "MOC SW fetches HUD overlay without HTTP cache");
 assert(!/const ASSETS = \[[^\]]*"\/moc-phone\.css"/.test(mocSw), "MOC SW does not precache moc-phone.css");
 assert(!/const ASSETS = \[[^\]]*["']\/index\.html["']/.test(mocSw) && !/const ASSETS = \[[^\]]*["']\/["']/.test(mocSw), "MOC SW does not precache index.html or /");
@@ -942,6 +942,13 @@ assert(read("sw.js").includes("/tle/"), "MOC SW skips /tle/ so the snapshot is n
   assert(sw.includes('url.pathname.startsWith("/api/terrain/")') && sw.includes("caches.match(url.pathname"), "Maps SW serves saved elevation tiles offline");
   assert(!ar.includes("tiles.openfreemap.org"), "OFFLINE AREAS does not bulk-download OpenFreeMap tiles");
   assert(["exo-layout.css", "exo-layout.js", "exo-dem.js", "exo-state.js", "exo-decide.js"].every((f) => sw.includes('"/assets/' + f + '"')), "Maps SW keeps every start-up shared asset for offline reloads");
+}
+
+{
+  const mj = read("mission/mission.js"), mh = read("mission/index.html"), vis = read("assets/exo-visible.js"), pr = read("maps/print.js"), ap = read("maps/app.js"), msw = read("maps/sw.js");
+  assert(mj.includes("VISIBLE PASS REMINDERS") && mj.includes('import("/assets/exo-visible.js?v=1")') && mh.includes("mission.js?v=9"), "Mission STATION offers visible-pass .ics, math loaded on demand");
+  assert(vis.includes("BEGIN:VCALENDAR") && vis.includes("TRIGGER:-PT10M") && vis.includes("SUN_MAX = -6") && vis.includes("function sunlit("), "Visible passes need sunlight, a dark sky, and carry a reminder");
+  assert(pr.includes("function routePage(") && pr.includes("ROUTE PROFILE") && ap.includes("routeProfileCanvas()") && ap.includes('print: { file: "print.js?v=8"') && msw.includes('"/maps/print.js?v=8"'), "Field Maps PDF adds the route elevation profile page");
 }
 
 if (fail.length) {

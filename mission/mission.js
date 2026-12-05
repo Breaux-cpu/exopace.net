@@ -196,6 +196,83 @@
     } else if (!off && note) note.remove();
   }
 
+  /* VISIBLE PASS REMINDERS in the STATION panel: a calendar file of passes you can see by eye.
+     The math (exo-visible.js) loads only when someone presses DOWNLOAD .ICS. */
+  var icsObs = { lat: 35.3418, lon: -89.897, heightKm: 0.09, place: "EXOpace GS, Millington, TN" };
+  var GS_PLACE = icsObs.place;
+  function icsBlock() {
+    var station = hud && hud.querySelector(".station");
+    if (!station || station.querySelector(".mi-ics")) return;
+    var box = el("div", { "class": "mi-ics" });
+    box.innerHTML =
+      "<h3>VISIBLE PASS REMINDERS</h3>" +
+      '<p class="mi-ics-note">Passes you can see by eye in the next 7 days: the satellite is in sunlight, your sky is dark, and it climbs above 10°. The calendar file has a 10-minute reminder for each.</p>' +
+      '<label class="mi-ics-label" for="mi-ics-sat">Satellite</label>' +
+      '<select id="mi-ics-sat"><option value="25544">ISS</option><option value="48274">CSS Tiangong (Tianhe)</option></select>' +
+      '<button type="button" class="btn" id="mi-ics-here">USE MY LOCATION</button>' +
+      '<button type="button" class="btn" id="mi-ics-get">DOWNLOAD .ICS</button>' +
+      '<p class="mi-ics-note" id="mi-ics-status" role="status" aria-live="polite"></p>';
+    station.appendChild(box);
+    box.querySelector("#mi-ics-status").textContent = "For " + icsObs.place + ".";
+    box.querySelector("#mi-ics-here").addEventListener("click", icsLocate);
+    box.querySelector("#mi-ics-get").addEventListener("click", icsDownload);
+  }
+  function icsSay(t) { var s = document.getElementById("mi-ics-status"); if (s) s.textContent = t; }
+  function icsLocate() {
+    if (!navigator.geolocation) { icsSay("This browser can't share a location. Passes stay for " + GS_PLACE + "."); return; }
+    icsSay("Finding your location…");
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      icsObs = { lat: pos.coords.latitude, lon: pos.coords.longitude, heightKm: (pos.coords.altitude || 0) / 1000, place: "your location (" + pos.coords.latitude.toFixed(2) + ", " + pos.coords.longitude.toFixed(2) + ")" };
+      icsSay("For " + icsObs.place + ".");
+    }, function (err) {
+      icsSay((err && err.code === 1 ? "Location is blocked for this site" : "No location fix") + ". Passes stay for " + icsObs.place + ".");
+    }, { timeout: 10000 });
+  }
+  function tleRow(text, norad) {
+    var lines = String(text).split(/\r?\n/);
+    for (var i = 1; i < lines.length - 1; i++) {
+      var l1 = lines[i].trim();
+      if (l1.indexOf("1 ") === 0 && String(parseInt(l1.slice(2, 7), 10)) === norad) return { name: lines[i - 1].trim(), norad: norad, l1: l1, l2: lines[i + 1].trim() };
+    }
+    return null;
+  }
+  function tleEpochMs(l1) {
+    var yy = parseInt(l1.slice(18, 20), 10), day = parseFloat(l1.slice(20, 32));
+    return Date.UTC(yy < 57 ? 2000 + yy : 1900 + yy, 0, 1) + (day - 1) * 86400000;
+  }
+  function when(ms) {
+    return new Date(ms).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+  }
+  async function icsDownload() {
+    var btn = document.getElementById("mi-ics-get"), sel = document.getElementById("mi-ics-sat");
+    if (btn) btn.disabled = true;
+    try {
+      icsSay("Working out visible passes…");
+      var V = await import("/assets/exo-visible.js?v=1");
+      var res = await fetch("/tle/stations.txt", { cache: "no-store" });
+      if (!res.ok) throw new Error("tle " + res.status);
+      var row = tleRow(await res.text(), sel ? sel.value : "25544");
+      if (!row) { icsSay("That satellite is not in the orbit data right now."); return; }
+      var now = Date.now(), ageDays = (now - tleEpochMs(row.l1)) / 86400000;
+      var list = V.visiblePasses(row, icsObs, now, 7);
+      var stale = ageDays > 7;
+      var source = "Computed by EXOpace from Celestrak orbit data dated " + new Date(tleEpochMs(row.l1)).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) + (stale ? " (OUT OF DATE: times may be off by minutes)" : "") + ". Times can shift a little as the orbit changes; check again the day before.";
+      if (!list.length) { icsSay("No visible " + row.name + " passes in the next 7 days for " + icsObs.place + ". Nothing to download."); return; }
+      var ics = V.buildIcs(list, { name: row.name, norad: row.norad, place: icsObs.place, lat: icsObs.lat, lon: icsObs.lon, source: source, now: now });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
+      a.download = "exopace-" + row.name.split(" ")[0].toLowerCase() + "-visible-passes.ics";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      var first = list[0];
+      icsSay(list.length + " visible " + row.name + " pass" + (list.length === 1 ? "" : "es") + " in the next 7 days for " + icsObs.place + ". First: " + when(first.start) + ", up to " + Math.round(first.maxEl) + "°, " + V.compass(first.startAz) + " to " + V.compass(first.endAz) + ". Calendar file downloaded." + (stale ? " Orbit data is out of date, so times may be off by minutes." : ""));
+    } catch (err) {
+      icsSay("Could not work out passes. Check the connection and try again.");
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
   /* Plain-language hover help for the short HUD labels (desktop pointer users). */
   var HELP = {
     "⌂ MOC": "Home view over the EXOpace ground station",
@@ -234,7 +311,7 @@
       sync();
       scheduleCesiumInsets();
     }).observe(hud, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
-    setInterval(function () { noHardwareNote(); labelHelp(); }, 2000);
+    setInterval(function () { noHardwareNote(); labelHelp(); icsBlock(); }, 2000);
     /* Phones: tapping a pass locks that satellite, but the STATION sheet stayed
        over the globe, so nothing seemed to happen. Close it to show the lock. */
     document.addEventListener("click", function (ev) {
