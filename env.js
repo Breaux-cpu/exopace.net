@@ -2,9 +2,15 @@
    Deploy writes EXOPACE_ENV=prod. Dev copies must set EXOPACE_ENV=dev. */
 window.EXOPACE_ENV = "prod";
 window.EXOPACE_ALLOW_DEMO = false;
-/* Guest browsers 403 celestrak.org. Same-origin snapshot in /tle/ (pulled 2026-09-03).
+/* Guest browsers 403 celestrak.org. Orbit data comes from our own edge function /api/tle/<group> (checked,
+   cached 3 h), and assets/exo-tle.js falls back to the committed same-origin snapshot in /tle/ if it fails.
    Bundle labels that CACHED, not LIVE. SYNTHETIC stays DEV-only. */
 window.EXOPACE_TLE_URLS = [
+  "/api/tle/stations",
+  "/api/tle/visual",
+  "/api/tle/weather",
+];
+window.EXOPACE_TLE_STATIC = [
   "/tle/stations.txt",
   "/tle/visual.txt",
   "/tle/weather.txt",

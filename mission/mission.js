@@ -249,9 +249,14 @@
     try {
       icsSay("Working out visible passes…");
       var V = await import("/assets/exo-visible.js?v=1");
-      var res = await fetch("/tle/stations.txt", { cache: "no-store" });
-      if (!res.ok) throw new Error("tle " + res.status);
-      var row = tleRow(await res.text(), sel ? sel.value : "25544");
+      var tleText;
+      if (window.EXO_TLE) tleText = (await window.EXO_TLE.fetchGroup("stations")).text;
+      else {
+        var res = await fetch("/tle/stations.txt", { cache: "no-store" });
+        if (!res.ok) throw new Error("tle " + res.status);
+        tleText = await res.text();
+      }
+      var row = tleRow(tleText, sel ? sel.value : "25544");
       if (!row) { icsSay("That satellite is not in the orbit data right now."); return; }
       var now = Date.now(), ageDays = (now - tleEpochMs(row.l1)) / 86400000;
       var list = V.visiblePasses(row, icsObs, now, 7);
