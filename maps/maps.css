@@ -507,6 +507,9 @@ body:has(.fm-body) > main.fm-body {
 .fm-slope-key li { display: inline-flex; align-items: center; gap: 6px; }
 .fm-slope-key i { width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(255,255,255,0.25); display: inline-block; }
 .fm-slope-key[hidden] { display: none; }
+.fm-caution { margin: 6px 0 8px; padding: 8px 10px; border-left: 3px solid #ffb84d; background: rgba(255,184,77,0.08); color: var(--fm-ink); font-size: 12px; line-height: 1.45; border-radius: 0 4px 4px 0; }
+.fm-caution strong { color: #ffd38a; font-weight: 600; }
+#fm-fire-age[hidden] { display: none; }
 .fm-scan-op { margin: 8px 0 12px; }
 .fm-scan-op[hidden] { display: none; }
 .fm-naip > label { display: block; margin: 8px 0 2px; font: 600 12px/1.4 var(--fm-mono); letter-spacing: 0.08em; color: var(--fm-ink); }

@@ -127,6 +127,30 @@
     return d.toLocaleString("en-US", o);
   }
 
+  /* How long ago, in whole plain units: "40 min ago", "3 h ago", "12 days ago", "5 months ago". */
+  function ago(d, now) {
+    if (!d || !isFinite(d.getTime())) return "";
+    var mins = Math.max(0, Math.round(((now || Date.now()) - d.getTime()) / 60000));
+    if (mins < 60) return mins <= 1 ? "just now" : mins + " min ago";
+    var h = Math.round(mins / 60);
+    if (h < 48) return h + " h ago";
+    var days = Math.round(h / 24);
+    if (days < 60) return days + " days ago";
+    return Math.round(days / 30.4) + " months ago";
+  }
+
+  /* The fire key keeps the data age on screen after the status line moves on. */
+  var fireAge = { ytd: "", hist: "" };
+  function paintFireAge() {
+    var el = typeof document !== "undefined" && document.getElementById("fm-fire-age");
+    if (!el) return;
+    var parts = [];
+    if (fireAge.ytd) parts.push("This year's perimeters: NIFC last updated " + fireAge.ytd + ".");
+    if (fireAge.hist) parts.push("Fire history: last updated " + fireAge.hist + ".");
+    el.textContent = parts.join(" ");
+    el.hidden = !parts.length;
+  }
+
   function envelope(bounds) {
     return "&geometry=" + encodeURIComponent([bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()].join(","))
       + "&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&returnGeometry=true&outSR=4326&f=geojson&geometryPrecision=5"
@@ -156,11 +180,12 @@
           out: p.attr_FireOutDateTime ? 1 : 0,
           active: !p.attr_FireOutDateTime && !(Number(p.attr_PercentContained) >= 100) ? 1 : 0,
           contained: p.attr_PercentContained == null ? -1 : Number(p.attr_PercentContained),
-          mapped: p.poly_DateCurrent ? shortDate(new Date(p.poly_DateCurrent)) : "",
+          mapped: p.poly_DateCurrent ? shortDate(new Date(p.poly_DateCurrent)) + " (" + ago(new Date(p.poly_DateCurrent)) + ")" : "",
         } };
       });
       var at = await editedAt(FIRE_YTD);
-      return { ok: true, data: { features: features, truncated: got.truncated, source: "NIFC WFIGS" + (at ? ", updated " + shortDate(at, true) : "") } };
+      if (at) { fireAge.ytd = shortDate(at, true) + " (" + ago(at) + ")"; paintFireAge(); }
+      return { ok: true, data: { features: features, truncated: got.truncated, source: "NIFC WFIGS" + (at ? ", updated " + shortDate(at, true) + " (" + ago(at) + ")" : ", update time unknown") + " · perimeters, not closures" } };
     } catch (err) {
       return { ok: false, data: { error: "unavailable" } };
     }
@@ -186,7 +211,8 @@
       });
       features.forEach(function (f) { f.properties.age = f.properties.year ? thisYear - f.properties.year : 99; });
       var at = await editedAt(FIRE_HIST);
-      return { ok: true, data: { features: features, truncated: both[0].truncated || both[1].truncated, source: "NIFC fire history" + (at ? " " + shortDate(at) : "") + " + WFIGS 2020–" + (thisYear - 1) } };
+      if (at) { fireAge.hist = shortDate(at) + " (" + ago(at) + "), plus WFIGS 2020–" + (thisYear - 1); paintFireAge(); }
+      return { ok: true, data: { features: features, truncated: both[0].truncated || both[1].truncated, source: "NIFC fire history" + (at ? " " + shortDate(at) + " (" + ago(at) + ")" : "") + " + WFIGS 2020–" + (thisYear - 1) + " · perimeters, not closures" } };
     } catch (err) {
       return { ok: false, data: { error: "unavailable" } };
     }
@@ -290,7 +316,7 @@
           else if (!(data.features || []).length) notes.push(task[2] + " — NONE IN VIEW");
           else notes.push(task[2] + " " + data.features.length);
           if (data.source) notes.push(data.source);
-          if (task[0] === "pad" && data.meta) notes.push("USGS PAD-US " + data.meta.version + (data.meta.date ? ", updated " + data.meta.date : ""));
+          if (task[0] === "pad") notes.push((data.meta ? "USGS PAD-US " + data.meta.version + (data.meta.date ? ", updated " + data.meta.date : "") : "USGS PAD-US") + " · reference only, not a legal boundary");
         }
       } catch (err) {
         if (token !== job) return;
@@ -314,5 +340,5 @@
   }
 
   root.EXO = root.EXO || {};
-  root.EXO.overlays = { sync: sync, padInfo: padInfo, mvumAt: mvumAt };
+  root.EXO.overlays = { sync: sync, padInfo: padInfo, mvumAt: mvumAt, ago: ago };
 })(typeof globalThis !== "undefined" ? globalThis : this);
