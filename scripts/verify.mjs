@@ -126,7 +126,7 @@ assert(read("mission/index.html").includes("z-index: 200") && read("mission/inde
 assert(meshSw.includes("location.origin"), "Radio SW same-origin only");
 assert(meshSw.includes("exopace-mesh-v78"), "Radio SW cache bumped");
 const mapsSw = read("maps/sw.js");
-assert(mapsSw.includes("exopace-maps-v57"), "Maps SW cache bumped");
+assert(mapsSw.includes("exopace-maps-v58"), "Maps SW cache bumped");
 {
   const h = read("maps/index.html"), app = read("maps/app.js"), st = read("maps/style.js");
   assert(/data-key="layer-naip"[\s\S]{0,200}data-value="false" aria-pressed="true"/.test(h), "AERIAL PHOTO starts hidden");
@@ -174,6 +174,8 @@ assert(mapsSw.includes("exopace-maps-v57"), "Maps SW cache bumped");
   assert(h.includes('id="fm-profile-route"') && h.includes('id="fm-profile-svg"') && h.includes('role="img" aria-labelledby="fm-profile-sum"'), "ELEVATION PROFILE has a labelled chart");
   assert(h.includes('id="fm-profile-file" hidden'), "PROFILE FILE LINE starts hidden until a file has a line");
   assert(me.includes("function profileSamples") && me.includes("function profileStats"), "profile sampling and climb/descent live in measure.js");
+  assert(me.includes("function lsSlope") && me.includes("Math.min(100, total)") && !me.includes("total / 20"), "Steepest grade is a 100 m least-squares window, not length/20");
+  assert(read("maps/index.html").includes("measure.js?v=6") && read("maps/sw.js").includes("/maps/measure.js?v=6"), "measure.js cache-bust and Maps SW list the new file");
   assert(ap.includes("Heights: USGS 3DEP 10 m (AWS Terrain Tiles).") && ap.includes("Elevation tiles did not load, so there is no profile."), "profile names its source and says when heights fail");
 }
 {
