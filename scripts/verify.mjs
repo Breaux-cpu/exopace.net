@@ -66,6 +66,13 @@ assert(index.includes('class="exo-booting"') && index.includes("inert"), "html.e
 assert(index.includes("stopImmediatePropagation") && index.includes('["click", "auxclick"'), "splash capture-phase eats pointer events");
 assert(/<div id="root"[^>]*inert/.test(index), "#root is inert in markup before React mounts");
 assert(index.includes("/env.js") && index.includes("/cesium/Cesium.js"), "env + Cesium load before app");
+{
+  const bootAt = index.indexOf("function boot()"), cesAt = index.indexOf("function cesium()");
+  assert(bootAt > 0 && cesAt > 0 && /m\.onload = function \(\) \{[\s\S]{0,400}setTimeout\(cesium, 0\)/.test(index), "Mission HUD module boots first, Cesium starts after it paints");
+  assert(index.includes('dispatchEvent(new Event("exo-cesium"))') && read("assets/index-B5yAHF7-.js").includes('addEventListener("exo-cesium"'), "globe effect waits for the exo-cesium event");
+  assert(/#boot-void\.exo-hud-up \{ opacity: 0;/.test(index) && index.includes('id="boot-card" role="status"'), "splash fades (no layout shift) and a status card says the globe is loading");
+  assert(!index.includes(`classList.add("hud")`), "splash never takes the .hud class mission.js looks up");
+}
 assert(
   index.indexOf('<script src="/env.js">') < index.indexOf('<script type="module"'),
   "env.js script runs before MOC module",
@@ -117,7 +124,7 @@ const meshSw = read("mesh/sw.js");
 assert(mocSw.includes('"/mesh"') && mocSw.includes('"/radio"'), "MOC SW skips /mesh/ and /radio/");
 assert(mocSw.includes("/cesium/"), "MOC SW skips /cesium/");
 assert(mocSw.includes('p === "/env.js"') && !/const ASSETS = \[[^\]]*"\/env\.js"/.test(mocSw), "MOC SW no-stores env.js and does not pin it");
-assert(mocSw.includes("exopace-moc-v117"), "MOC SW cache bumped");
+assert(mocSw.includes("exopace-moc-v118"), "MOC SW cache bumped");
 assert(mocSw.includes('cache: "no-store"') && mocSw.includes("noStore"), "MOC SW fetches HUD overlay without HTTP cache");
 assert(!/const ASSETS = \[[^\]]*"\/moc-phone\.css"/.test(mocSw), "MOC SW does not precache moc-phone.css");
 assert(!/const ASSETS = \[[^\]]*["']\/index\.html["']/.test(mocSw) && !/const ASSETS = \[[^\]]*["']\/["']/.test(mocSw), "MOC SW does not precache index.html or /");
