@@ -403,6 +403,76 @@
     return out;
   }
 
+  /* ROUTE PROFILE page for the PDF: elevation chart, totals and one row per leg, on landscape letter.
+     spec: { title, summary: [lines], samples: [{d, elev}], stats, units, legs: [[cells]], source } */
+  function routePage(spec) {
+    var frame = pagePx("landscape");
+    var canvas = document.createElement("canvas");
+    canvas.width = frame.w;
+    canvas.height = frame.h;
+    var ctx = canvas.getContext("2d");
+    var imperial = spec.units === "imperial";
+    function ev(m) { return Math.round(imperial ? m * 3.280839895 : m).toLocaleString("en-US") + (imperial ? " FT" : " M"); }
+    function dist(m) { return root.EXO.measure.formatDistance(m, spec.units); }
+    ctx.fillStyle = "#f4efe4";
+    ctx.fillRect(0, 0, frame.w, frame.h);
+    var x0 = mm(14), y = mm(16);
+    ctx.fillStyle = "#14202a";
+    ctx.font = "bold 18px ui-monospace, monospace";
+    ctx.fillText("EXOPACE FIELD MAP  ·  ROUTE PROFILE", x0, y);
+    ctx.font = "13px ui-monospace, monospace";
+    (spec.summary || []).forEach(function (line, i) { ctx.fillText(line, x0, y + mm(6) + i * 17); });
+    var cx = x0 + mm(18), cy = y + mm(8) + (spec.summary || []).length * 17, cw = frame.w - cx - mm(14), ch = mm(80);
+    var st = spec.stats;
+    var known = (spec.samples || []).filter(function (p) { return Number.isFinite(p.elev); });
+    ctx.strokeStyle = "#14202a";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(cx + 0.5, cy + 0.5, cw, ch);
+    if (st && known.length > 1) {
+      var span = Math.max(10, st.max - st.min), lo = st.min - span * 0.08, hi = st.max + span * 0.08, total = st.distanceM;
+      var px = function (d) { return cx + cw * d / total; };
+      var py = function (e) { return cy + ch * (1 - (e - lo) / (hi - lo)); };
+      ctx.font = "11px ui-monospace, monospace";
+      ctx.textAlign = "right";
+      [st.max, (st.max + st.min) / 2, st.min].forEach(function (e) {
+        ctx.strokeStyle = "rgba(20,32,42,0.25)";
+        ctx.beginPath(); ctx.moveTo(cx, py(e)); ctx.lineTo(cx + cw, py(e)); ctx.stroke();
+        ctx.fillText(ev(e), cx - 6, py(e) + 4);
+      });
+      ctx.textAlign = "center";
+      for (var k = 0; k <= 4; k++) ctx.fillText(dist(total * k / 4), cx + cw * k / 4, cy + ch + 15);
+      ctx.textAlign = "left";
+      ctx.beginPath();
+      known.forEach(function (p, i) { if (i) ctx.lineTo(px(p.d), py(p.elev)); else ctx.moveTo(px(p.d), py(p.elev)); });
+      ctx.lineTo(px(known[known.length - 1].d), cy + ch);
+      ctx.lineTo(px(known[0].d), cy + ch);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(139,94,60,0.28)";
+      ctx.fill();
+      ctx.beginPath();
+      known.forEach(function (p, i) { if (i) ctx.lineTo(px(p.d), py(p.elev)); else ctx.moveTo(px(p.d), py(p.elev)); });
+      ctx.strokeStyle = "#6b3f1f";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = "#6b5344";
+      ctx.font = "14px ui-monospace, monospace";
+      ctx.fillText("ELEVATION DID NOT LOAD · NO PROFILE ON THIS PAGE", cx + 14, cy + ch / 2);
+    }
+    var ty = cy + ch + mm(12);
+    ctx.fillStyle = "#14202a";
+    ctx.font = "bold 12px ui-monospace, monospace";
+    var cols = [0, mm(16), mm(50), mm(110), mm(170), mm(204)];
+    ["LEG", "DISTANCE", "FROM (MGRS)", "TO (MGRS)", "TRUE / GRID", "MAGNETIC"].forEach(function (h, i) { ctx.fillText(h, x0 + cols[i], ty); });
+    ctx.font = "12px ui-monospace, monospace";
+    var rows = spec.legs || [], max = Math.floor((frame.h - ty - mm(16)) / 16);
+    rows.slice(0, max).forEach(function (r, j) { r.forEach(function (c, i) { ctx.fillText(String(c), x0 + cols[i], ty + 16 * (j + 1)); }); });
+    if (rows.length > max) ctx.fillText("+ " + (rows.length - max) + " more legs: see the route GPX or KML.", x0, ty + 16 * (max + 1));
+    ctx.font = "11px ui-monospace, monospace";
+    ctx.fillText(spec.source || "", x0, frame.h - mm(8));
+    return canvas;
+  }
+
   root.EXO = root.EXO || {};
-  root.EXO.print = { page: page, pdf: pdf, zoomFor: zoomFor, routePixels: routePixels, magDecl: magDecl };
+  root.EXO.print = { page: page, pdf: pdf, zoomFor: zoomFor, routePixels: routePixels, magDecl: magDecl, routePage: routePage };
 })(typeof globalThis !== "undefined" ? globalThis : this);
