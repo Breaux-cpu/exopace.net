@@ -236,7 +236,7 @@
   /* Marching squares, one pass over the cells. A cell has a contour line at level L exactly when its lowest
      corner is below L and its highest is at or above L, so each cell is visited once and only the levels
      that cross it do any work. The lines drawn are the same as testing every level against every cell. */
-  function drawContours(ctx, elev, w, h, interval) {
+  function* contourSteps(ctx, elev, w, h, interval) {
     var min = Infinity;
     var max = -Infinity;
     for (var i = 0; i < elev.length; i++) {
@@ -252,6 +252,7 @@
     var paths = new Array(count);
     for (var k = 0; k < count; k++) paths[k] = [];
     for (var y = 0; y < h - 1; y++) {
+      if ((y & 15) === 15) yield;
       for (var x = 0; x < w - 1; x++) {
         var i00 = y * w + x;
         var v00 = elev[i00];
@@ -305,6 +306,22 @@
         ctx.lineTo(pts[q + 2], pts[q + 3]);
       }
       ctx.stroke();
+      yield;
+    }
+  }
+
+  /* Same drawing, run to the end in one go. */
+  function drawContours(ctx, elev, w, h, interval) {
+    var steps = contourSteps(ctx, elev, w, h, interval);
+    while (!steps.next().done);
+  }
+
+  /* Same drawing, handing the thread back every few milliseconds so a tile never holds it for long. */
+  async function drawContoursYielding(ctx, elev, w, h, interval) {
+    var steps = contourSteps(ctx, elev, w, h, interval);
+    var t0 = performance.now();
+    while (!steps.next().done) {
+      if (performance.now() - t0 > 6) { await yieldMain(); t0 = performance.now(); }
     }
   }
 
@@ -317,7 +334,7 @@
     var c = document.createElement("canvas");
     c.width = rec.w;
     c.height = rec.h;
-    drawContours(c.getContext("2d", { willReadFrequently: true }), rec.elev, rec.w, rec.h, interval);
+    await drawContoursYielding(c.getContext("2d", { willReadFrequently: true }), rec.elev, rec.w, rec.h, interval);
     return new Promise(function (resolve) {
       c.toBlob(async function (blob) {
         resolve(new Uint8Array(await blob.arrayBuffer()));
@@ -367,6 +384,7 @@
     contourPng: contourPng,
     shadeGrid: shadeGrid,
     drawContours: drawContours,
+    drawContoursYielding: drawContoursYielding,
     sample: sample,
     tilesForBbox: tilesForBbox,
     cellSize: cellSize,
