@@ -221,7 +221,7 @@ export const flows = {
         if (!(await hud(page))) return noGl;
         const out = [];
         const ph = await pane(page, "layers");
-        for (const l of ["AIRCRAFT", "SHIPS", "RADAR", "STORMS", "CAMERAS"]) {
+        for (const l of ["AIRCRAFT", "SHIPS", "RADAR", "STORMS", "AIRPORT WX", "CAMERAS"]) {
           const a = await isOn(page, "#exo-traffic .btn", l);
           await tap(page, "#exo-traffic .btn", l);
           const b = await isOn(page, "#exo-traffic .btn", l);

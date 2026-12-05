@@ -12,6 +12,8 @@
   let radarOn = true;
   let stormOn = true;
   let camsOn = false;
+  let avwxOn = false;
+  let avwxLoad = null;
   let airPlanes = null;
   let seaPoints = null;
   let stormPoints = null;
@@ -1316,6 +1318,29 @@
     );
   }
 
+  /* AIRPORT WX: NOAA METAR flight categories. Its code (assets/exo-avwx.js) is
+     fetched only the first time someone turns it on. */
+  function avwx(next) {
+    if (!avwxLoad) {
+      const status = document.getElementById("exo-avwx-status");
+      if (status) status.textContent = "Loading airport weather…";
+      avwxLoad = new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = "/assets/exo-avwx.js?v=1";
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
+    avwxLoad.then(() => {
+      if (window.EXO_AVWX) window.EXO_AVWX.set(avwxOn);
+    }, () => {
+      avwxLoad = null;
+      const status = document.getElementById("exo-avwx-status");
+      if (status) status.textContent = "Airport weather did not load (no connection). Turn it off and on to retry.";
+    });
+  }
+
   function button(label, onClick, on) {
     const node = document.createElement("button");
     node.type = "button";
@@ -1341,7 +1366,8 @@
   function paintLegend() {
     const node = document.getElementById("exo-legend");
     if (!node) return;
-    node.textContent = camsOn ? LEGEND + " Cyan dots are cameras." : LEGEND;
+    node.textContent = (camsOn ? LEGEND + " Cyan dots are cameras." : LEGEND) +
+      (avwxOn ? " Airport dots show flying weather: green good, blue marginal, red poor, magenta very poor, grey no category; tap one for the report." : "");
   }
 
   function mount() {
@@ -1425,6 +1451,12 @@
         void load();
         return stormOn;
       }),
+      button("AIRPORT WX", () => {
+        avwxOn = !avwxOn;
+        paintLegend();
+        avwx(avwxOn);
+        return avwxOn;
+      }, false),
       button("CAMERAS", () => {
         camsOn = !camsOn;
         paintLegend();
@@ -1440,7 +1472,11 @@
     legend.style.font = "11px IBM Plex Sans, system-ui, sans-serif";
     legend.style.letterSpacing = "0";
     legend.style.whiteSpace = "nowrap";
-    bar.append(row, legend);
+    const avwxStatus = document.createElement("p");
+    avwxStatus.id = "exo-avwx-status";
+    avwxStatus.setAttribute("role", "status");
+    avwxStatus.setAttribute("aria-live", "polite");
+    bar.append(row, legend, avwxStatus);
     const card = document.createElement("div");
     card.id = "exo-craft";
     card.hidden = true;
