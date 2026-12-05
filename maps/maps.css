@@ -510,6 +510,17 @@ body:has(.fm-body) > main.fm-body {
 .fm-caution { margin: 6px 0 8px; padding: 8px 10px; border-left: 3px solid #ffb84d; background: rgba(255,184,77,0.08); color: var(--fm-ink); font-size: 12px; line-height: 1.45; border-radius: 0 4px 4px 0; }
 .fm-caution strong { color: #ffd38a; font-weight: 600; }
 #fm-fire-age[hidden] { display: none; }
+.fm-area-level { border: 1px solid var(--fm-line-2, rgba(255,255,255,0.14)); border-radius: 8px; margin: 6px 0 8px; padding: 6px 10px 8px; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.fm-area-level legend { font: 11px/1 var(--fm-mono); letter-spacing: 0.08em; padding: 0 4px; color: var(--fm-ink); }
+.fm-area-level label { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font: 12px/1.2 var(--fm-mono); color: var(--fm-ink); cursor: pointer; }
+.fm-area-level input { width: 18px; height: 18px; accent-color: #7ee0ff; margin: 0; }
+.fm-area-name { display: block; font: 11px/1 var(--fm-mono); letter-spacing: 0.08em; margin: 4px 0; color: var(--fm-ink); }
+#fm-area-name { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--fm-line-2, rgba(255,255,255,0.14)); background: rgba(255,255,255,0.03); color: var(--fm-ink); font: 13px/1 var(--fm-mono); margin-bottom: 8px; }
+.fm-area-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.fm-area-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,0.08); font-size: 12px; line-height: 1.4; color: var(--fm-ink); }
+.fm-area-list li b { color: #ffd38a; font-weight: 600; }
+.fm-dock .fm-btn.fm-danger { border-color: #ff8a80 !important; color: #ffb3ab !important; }
+.fm-dock .fm-btn[disabled] { opacity: 0.55; cursor: not-allowed !important; }
 .fm-scan-op { margin: 8px 0 12px; }
 .fm-scan-op[hidden] { display: none; }
 .fm-naip > label { display: block; margin: 8px 0 2px; font: 600 12px/1.4 var(--fm-mono); letter-spacing: 0.08em; color: var(--fm-ink); }

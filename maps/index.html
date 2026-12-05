@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="/assets/exo-modern.css?v=14" />
 <link rel="stylesheet" href="/assets/exo-tokens.css" />
 <link rel="stylesheet" href="/assets/exo-layout.css?v=7" data-exo-layout="1" />
-<link rel="stylesheet" href="maps.css?v=25" />
+<link rel="stylesheet" href="maps.css?v=26" />
 </head>
 <body>
 <header class="exo-bar">
@@ -376,6 +376,26 @@
           <a class="fm-btn" href="atak/world-imagery.xml" download>IMAGERY XML</a>
           <a class="fm-btn" href="atak/world-hillshade.xml" download>HILL XML</a>
         </div>
+        <h2>OFFLINE AREAS</h2>
+        <div id="fm-areas">
+          <details class="fm-help"><summary>How this works</summary><p>Move the map to the area you need, pick a detail level, and press ESTIMATE SIZE. SAVE AREA stores the elevation for that view on this device, so hillshade, contours and slope still draw with no signal. Each download is at most 3,000 tiles and 50 MB. Roads and names are not saved: OpenFreeMap allows offline downloads only from apps that send their own User-Agent, which a browser cannot set. Saved areas stay until you delete them; if the browser does not grant lasting storage, it may clear them when the phone runs low on space.</p></details>
+          <fieldset class="fm-area-level" id="fm-area-level">
+            <legend>Detail</legend>
+            <label><input type="radio" name="fm-area-level" value="overview"> OVERVIEW · zoom 12</label>
+            <label><input type="radio" name="fm-area-level" value="trail" checked> TRAIL · zoom 14</label>
+            <label><input type="radio" name="fm-area-level" value="full"> FULL · zoom 15</label>
+          </fieldset>
+          <label class="fm-area-name" for="fm-area-name">Name</label>
+          <input id="fm-area-name" class="fm-input" maxlength="40" placeholder="for example Bear Lake trailhead" autocomplete="off">
+          <div class="fm-row">
+            <button type="button" class="fm-btn" id="fm-area-est">ESTIMATE SIZE</button>
+            <button type="button" class="fm-btn" id="fm-area-get" disabled>SAVE AREA</button>
+            <button type="button" class="fm-btn" id="fm-area-cancel" hidden>CANCEL</button>
+          </div>
+          <p class="fm-note" id="fm-area-status" role="status" aria-live="polite">Uses the area the map shows now.</p>
+          <ul class="fm-area-list" id="fm-area-list" aria-label="Saved areas"></ul>
+          <p class="fm-note" id="fm-area-quota"></p>
+        </div>
         <h2>OFFLINE TILES &amp; DEM</h2>
         <p id="exo-vault-status">No offline map files on this device. Elevation cache is separate.</p>
         <div class="fm-row">
@@ -450,13 +470,13 @@
       ["terrain.js?v=7"],
       ["style.js?v=13"],
       ["search.js?v=1"],
-      ["field.js?v=3"],
+      ["field.js?v=4"],
       ["/maps/mgrs.js"],
       ["/assets/exo-bus.js"],
       ["/assets/exo-state.js"],
       ["/assets/exo-link.js?v=2"],
       ["/assets/exo-decide.js",1],
-      ["app.js?v=37"],
+      ["app.js?v=39"],
       ["layout.js?v=1"],
       ["/assets/exo-layout.js?v=9",2],
       ["/assets/exo-cmd.js?v=3"]];

@@ -126,7 +126,7 @@ assert(read("mission/index.html").includes("z-index: 200") && read("mission/inde
 assert(meshSw.includes("location.origin"), "Radio SW same-origin only");
 assert(meshSw.includes("exopace-mesh-v78"), "Radio SW cache bumped");
 const mapsSw = read("maps/sw.js");
-assert(mapsSw.includes("exopace-maps-v55"), "Maps SW cache bumped");
+assert(mapsSw.includes("exopace-maps-v56"), "Maps SW cache bumped");
 {
   const h = read("maps/index.html"), app = read("maps/app.js"), st = read("maps/style.js");
   assert(/data-key="layer-naip"[\s\S]{0,200}data-value="false" aria-pressed="true"/.test(h), "AERIAL PHOTO starts hidden");
@@ -932,6 +932,16 @@ assert(read("sw.js").includes("/tle/"), "MOC SW skips /tle/ so the snapshot is n
   assert(h.includes('<script src="heard.js?v=1"></script>') && h.includes("Why isn't my node on the map?") && h.includes('id="peerAge"'), "Mesh map has the stale summary and the why-not-on-map guide");
   assert(a.includes("H.dim(st)") && a.includes("heard-' + hs") && !a.includes("if (n.quiet) return;"), "Mesh dims stale nodes instead of hiding them at 30 min");
   assert(sw.includes("globe|heard)"), "Mesh SW fetches heard.js fresh");
+}
+
+{
+  const h = read("maps/index.html"), ar = read("maps/areas.js"), ap = read("maps/app.js"), sw = read("maps/sw.js");
+  assert(h.includes('id="fm-areas"') && h.includes('id="fm-area-est"') && h.includes('id="fm-area-get" disabled') && h.includes('id="fm-area-list"'), "OFFLINE AREAS: pick detail, estimate before saving, list");
+  assert(ap.includes('areas: { file: "areas.js?v=1"') && !h.includes('src="areas.js'), "OFFLINE AREAS code is lazy (loads when EXPORT opens)");
+  assert(ar.includes("MAX_TILES = 3000") && ar.includes("PARALLEL = 4") && ar.includes("navigator.storage.persist") && ar.includes("caches.delete(PREFIX + id)"), "OFFLINE AREAS caps size, asks for lasting storage and deletes");
+  assert(sw.includes('url.pathname.startsWith("/api/terrain/")') && sw.includes("caches.match(url.pathname"), "Maps SW serves saved elevation tiles offline");
+  assert(!ar.includes("tiles.openfreemap.org"), "OFFLINE AREAS does not bulk-download OpenFreeMap tiles");
+  assert(["exo-layout.css", "exo-layout.js", "exo-dem.js", "exo-state.js", "exo-decide.js"].every((f) => sw.includes('"/assets/' + f + '"')), "Maps SW keeps every start-up shared asset for offline reloads");
 }
 
 if (fail.length) {
