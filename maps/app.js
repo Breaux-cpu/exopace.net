@@ -460,6 +460,7 @@
   }
 
   function clearRoute() {
+    wxClear("Draw a route or open a file with a line, then get the NWS forecast along it. United States only.");
     measurePoints = [];
     measureToken += 1;
     syncMeasure();
@@ -810,6 +811,96 @@
       return;
     }
     drawProfile(EXO.measure.routeLine(measurePoints), "Route");
+  }
+
+  /* WEATHER ALONG ROUTE: NWS hourly forecast at the start, middle and end (maps/routewx.js, loaded on first use). */
+  var wxLoad = null;
+  var wxToken = 0;
+  function needWx() {
+    if (EXO.routewx) return Promise.resolve(EXO.routewx);
+    if (wxLoad) return wxLoad;
+    wxLoad = new Promise(function (resolve, reject) {
+      var s = document.createElement("script");
+      s.src = "routewx.js?v=2";
+      s.onload = function () { if (EXO.routewx) resolve(EXO.routewx); else reject(new Error("load")); };
+      s.onerror = function () { wxLoad = null; reject(new Error("load")); };
+      document.head.appendChild(s);
+    });
+    return wxLoad;
+  }
+  function wxNote(text) {
+    var el = $("fm-wx-note");
+    if (el) el.textContent = text;
+  }
+  function wxClear(text) {
+    wxToken += 1;
+    var list = $("fm-wx-list");
+    if (list) { list.hidden = true; list.textContent = ""; }
+    if (text) wxNote(text);
+  }
+  function wxTime(iso) {
+    var t = Date.parse(iso);
+    if (!Number.isFinite(t)) return "";
+    return new Date(t).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+  }
+  async function routeForecast() {
+    var line = null, label = "route";
+    if (measurePoints.length >= 2) line = EXO.measure.routeLine(measurePoints);
+    else {
+      var best = typeof longestFileLine === "function" ? longestFileLine() : null;
+      if (best) { line = best.coords || best; label = "file line"; }
+    }
+    var spots = line ? EXO.measure.profileSamples(line, 3) : [];
+    if (spots.length < 3) {
+      wxClear("Turn MEASURE on and click two or more points, or open a file with a line, then try ROUTE FORECAST.");
+      return;
+    }
+    var token = ++wxToken;
+    var list = $("fm-wx-list");
+    if (list) { list.hidden = true; list.textContent = ""; }
+    wxNote("Asking the National Weather Service for the " + label + " forecast…");
+    var wx;
+    try { wx = await needWx(); } catch (e) { if (token === wxToken) wxNote("The forecast code did not load. Check the connection and try again."); return; }
+    var names = ["Start", "Middle", "End"];
+    var results = await Promise.all(spots.map(function (p) {
+      return wx.forecastAt(p.lat, p.lon).catch(function () { return { kind: "down", status: 0 }; });
+    }));
+    if (token !== wxToken || !list) return;
+    var good = 0, outside = 0;
+    results.forEach(function (r, i) {
+      var li = document.createElement("li");
+      var head = document.createElement("strong");
+      head.textContent = names[i] + (r.place ? " · near " + r.place : "");
+      li.appendChild(head);
+      var body = document.createElement("span");
+      if (r.kind === "ok") {
+        good += 1;
+        body.textContent = "Next " + r.sum.hours + " h: " + wx.format(r.sum, state.units) + ".";
+        li.appendChild(body);
+        var meta = document.createElement("span");
+        meta.className = "fm-wx__meta";
+        meta.textContent = r.updated ? "NWS updated " + wxTime(r.updated) + ". " : "";
+        var a = document.createElement("a");
+        a.href = r.link; a.target = "_blank"; a.rel = "noopener";
+        a.textContent = "Full forecast for this spot";
+        meta.appendChild(a);
+        li.appendChild(meta);
+      } else if (r.kind === "outside") {
+        outside += 1;
+        body.textContent = "No NWS forecast here. The National Weather Service covers the United States only.";
+        li.appendChild(body);
+      } else {
+        body.textContent = "NWS did not answer" + (r.status ? " (" + r.status + ")" : "") + ". Try ROUTE FORECAST again in a minute.";
+        li.appendChild(body);
+      }
+      list.appendChild(li);
+    });
+    list.hidden = false;
+    if (good === 3) wxNote("NWS hourly forecast, next 12 hours, at three spots on the " + label + ".");
+    else if (outside === 3) wxNote("This " + label + " is outside the United States, so NWS has no forecast for it.");
+    else if (!good) wxNote("No forecast came back. The list says why for each spot.");
+    else wxNote("Forecast for " + good + " of 3 spots. The list says why for the others.");
+    setStatus("Route forecast · National Weather Service");
   }
 
   function profileFile() {
@@ -2262,6 +2353,7 @@
     $("fm-mark-kml").onclick = function () { exportMarks("kml"); };
     $("fm-mark-clear").onclick = clearMarks;
     $("fm-profile-route").onclick = profileRoute;
+    if ($("fm-wx-route")) $("fm-wx-route").onclick = routeForecast;
     $("fm-profile-file").onclick = profileFile;
     $("fm-profile-svg").addEventListener("pointermove", profileHover);
     $("fm-profile-svg").addEventListener("pointerdown", profileHover);
