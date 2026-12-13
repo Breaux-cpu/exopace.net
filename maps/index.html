@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="/assets/exo-modern.css?v=14" />
 <link rel="stylesheet" href="/assets/exo-tokens.css" />
 <link rel="stylesheet" href="/assets/exo-layout.css?v=7" data-exo-layout="1" />
-<link rel="stylesheet" href="maps.css?v=26" />
+<link rel="stylesheet" href="maps.css?v=27" />
 </head>
 <body>
 <header class="exo-bar">
@@ -35,6 +35,7 @@
   </nav>
 </header>
   <main class="fm-body" id="exo-main">
+    <h1 class="fm-sr">Field Maps</h1>
     <aside class="fm-dock" id="fm-dock" data-state="peek">
       <div class="fm-panel-head">
         <button type="button" class="fm-grab" id="fm-grab" aria-label="Expand panel" aria-controls="fm-dock" aria-expanded="false"><span></span></button>
@@ -82,6 +83,13 @@
         <div class="fm-row">
           <button type="button" class="fm-btn" id="fm-profile-route">PROFILE ROUTE</button>
           <button type="button" class="fm-btn" id="fm-profile-file" hidden>PROFILE FILE LINE</button>
+        </div>
+        <h2>WEATHER ALONG ROUTE</h2>
+        <details class="fm-help"><summary>How this works</summary><p>ROUTE FORECAST asks the US National Weather Service for its hourly forecast at the start, middle and end of the route (or of the open file's longest line) and sums up the next 12 hours at each: temperature range, strongest wind, highest chance of rain or snow, and the first hour's conditions. The three spots are sent to api.weather.gov; nothing else is. NWS covers the United States only. Each line says when NWS last updated that forecast and links to the full forecast for that spot. It is a forecast for the nearest 2.5 km grid cell, not a mountain or avalanche forecast.</p></details>
+        <p class="fm-note" id="fm-wx-note" aria-live="polite">Draw a route or open a file with a line, then get the NWS forecast along it. United States only.</p>
+        <ul class="fm-wx" id="fm-wx-list" aria-label="Forecast along the route" hidden></ul>
+        <div class="fm-row">
+          <button type="button" class="fm-btn" id="fm-wx-route">ROUTE FORECAST</button>
         </div>
         <div class="fm-row">
           <button type="button" class="fm-btn" id="fm-route-clear">CLEAR ROUTE</button>
@@ -445,7 +453,7 @@
         </div>
       <div class="fm-actions">
         <button type="button" id="fm-locate" aria-label="Use my location" title="Use my location">My location</button>
-        <button type="button" id="fm-fit" aria-label="Zoom the map to the print scale" title="Zoom the map so it matches the print scale">Zoom to scale</button>
+        <button type="button" id="fm-fit" aria-label="Zoom to scale: match the map to the print scale" title="Zoom the map so it matches the print scale">Zoom to scale</button>
         <button type="button" id="fm-legend" data-exo-sheet-toggle aria-controls="legend" aria-expanded="false">LEGEND</button>
       </div>
       </div>
@@ -471,7 +479,7 @@
       ["/assets/exo-state.js"],
       ["/assets/exo-link.js?v=2"],
       ["/assets/exo-decide.js",1],
-      ["app.js?v=40"],
+      ["app.js?v=41"],
       ["layout.js?v=1"],
       ["/assets/exo-layout.js?v=9",2],
       ["/assets/exo-cmd.js?v=3"]];
