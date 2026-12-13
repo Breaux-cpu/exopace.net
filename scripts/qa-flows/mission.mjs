@@ -248,12 +248,12 @@ export const flows = {
       },
     },
     {
-      name: "CAMS link + Cesium credits are real links",
+      name: "no CAMS/RADIO duplicates of the top bar; Cesium credits are real links",
       test: async (page) => {
         if (!(await hud(page))) return noGl;
-        const cams = await page.$eval(".hud .tl a.radio-link", (a) => a.getAttribute("href")).catch(() => "");
+        const dup = await page.$$eval(".hud a.radio-link", (els) => els.length).catch(() => -1);
         const cred = await page.$eval("#globe a.cesium-credit-expand-link", (a) => a.getAttribute("href")).catch(() => "");
-        return { ok: !!cams && /cesium\.com/.test(cred), detail: `CAMS ${cams} · credits ${cred}` };
+        return { ok: dup === 0 && /cesium\.com/.test(cred), detail: `in-HUD surface links ${dup} · credits ${cred}` };
       },
     },
     {

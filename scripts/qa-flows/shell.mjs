@@ -67,34 +67,15 @@ export const flows = {
         const href = await page.$eval("#sys-account", (a) => a.getAttribute("href"));
         return { ok: href === "/signin/", detail: href };
       }
-    },
-    {
-      name: "footer surfaces navigate on-origin",
-      test: async (page) => {
-        const href = await page.$eval('.exo-foot a[href="/radio/"]', (a) => a.getAttribute("href"));
-        return { ok: href === "/radio/", detail: href };
-      }
     }
   ],
   "404": [
     {
-      name: "jump cluster links to live decks",
+      name: "no in-page surface nav repeats the top bar",
       test: async (page) => {
-        const hrefs = await page.$$eval(".miss-jumps a", (els) => els.map((a) => a.getAttribute("href")));
-        const need = ["/", "/mission/", "/radio/", "/mesh/", "/maps/", "/cameras/", "/sentinel/", "/system/", "/signin/"];
-        const missing = need.filter((n) => !hrefs.includes(n));
-        return { ok: missing.length === 0, detail: hrefs.join(" ") };
-      }
-    },
-    {
-      name: "Mission jump navigates",
-      test: async (page) => {
-        await Promise.all([
-          page.waitForNavigation({ waitUntil: "domcontentloaded", timeout: 15000 }),
-          page.click('.miss-jumps a[href="/mission/"]')
-        ]);
-        const url = page.url();
-        return { ok: /\/mission\/?/.test(url), detail: url };
+        const n = await page.$$eval(".miss-jumps a, .exo-foot nav a", (els) => els.length);
+        const top = await page.$$eval("nav.exo-sites a", (els) => els.length);
+        return { ok: n === 0 && top >= 8, detail: "in-page " + n + ", top bar " + top };
       }
     }
   ],
