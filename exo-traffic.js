@@ -1351,7 +1351,7 @@
       if (status) status.textContent = "Loading airspace…";
       airspLoad = new Promise((resolve, reject) => {
         const s = document.createElement("script");
-        s.src = "/assets/exo-airspace.js?v=1";
+        s.src = "/assets/exo-airspace.js?v=2";
         s.onload = resolve;
         s.onerror = reject;
         document.head.appendChild(s);

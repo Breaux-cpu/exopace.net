@@ -46,7 +46,9 @@
         '<p><a href="' + esc(t.link) + '" target="_blank" rel="noopener">Read the FAA NOTAM for times and altitudes</a></p>';
     } else {
       var s = it.d;
-      var alt = s.lo != null || s.hi != null ? "<br>From " + (feet(s.lo) || "the surface") + " to " + (feet(s.hi) || "not given") : "";
+      var alt = s.lo != null && s.hi != null ? "<br>From " + feet(s.lo) + " to " + feet(s.hi)
+        : s.hi != null ? "<br>Up to " + feet(s.hi) + " (lower limit not given)"
+        : s.lo != null ? "<br>From " + feet(s.lo) + " up (upper limit not given)" : "";
       html = '<p class="exo-avwx-h"><span class="exo-avwx-dot" style="background:' + COLOR[s.kind] + '"></span><b>' + esc(s.kind) + (s.series ? " " + esc(s.series) : "") + "</b> · " + esc(hazardText(s.hazard)) + "</p>" +
         "<p>Valid " + esc(when(s.from)) + " to " + esc(when(s.to)) + alt + "</p>" +
         (s.raw ? '<p class="exo-avwx-raw"><code>' + esc(s.raw) + "</code></p>" : "");
