@@ -124,7 +124,7 @@ const meshSw = read("mesh/sw.js");
 assert(mocSw.includes('"/mesh"') && mocSw.includes('"/radio"'), "MOC SW skips /mesh/ and /radio/");
 assert(mocSw.includes("/cesium/"), "MOC SW skips /cesium/");
 assert(mocSw.includes('p === "/env.js"') && !/const ASSETS = \[[^\]]*"\/env\.js"/.test(mocSw), "MOC SW no-stores env.js and does not pin it");
-assert(mocSw.includes("exopace-moc-v125"), "MOC SW cache bumped");
+assert(mocSw.includes("exopace-moc-v126"), "MOC SW cache bumped");
 assert(read("_headers").includes("Cross-Origin-Opener-Policy: same-origin-allow-popups") && !/Cross-Origin-Opener-Policy: same-origin\s*$/m.test(read("_headers")), "COOP lets the Google sign-in popup opened from the Cameras frame keep its opener");
 {
   const pages = ["index.html", "sentinel/index.html", "system/index.html", "signin/index.html", "404.html", "mesh/index.html", "maps/index.html", "radio/index.html"];
