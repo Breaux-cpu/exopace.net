@@ -14,6 +14,8 @@
   let camsOn = false;
   let avwxOn = false;
   let avwxLoad = null;
+  let airspOn = false;
+  let airspLoad = null;
   let airPlanes = null;
   let seaPoints = null;
   let stormPoints = null;
@@ -1341,6 +1343,29 @@
     });
   }
 
+  /* AIRSPACE: FAA TFRs and NOAA SIGMETs/AIRMETs. Its code (assets/exo-airspace.js) is
+     fetched only the first time someone turns it on. */
+  function airspace(next) {
+    if (!airspLoad) {
+      const status = document.getElementById("exo-airsp-status");
+      if (status) status.textContent = "Loading airspace…";
+      airspLoad = new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = "/assets/exo-airspace.js?v=1";
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
+    airspLoad.then(() => {
+      if (window.EXO_AIRSPACE) window.EXO_AIRSPACE.set(airspOn);
+    }, () => {
+      airspLoad = null;
+      const status = document.getElementById("exo-airsp-status");
+      if (status) status.textContent = "Airspace did not load (no connection). Turn it off and on to retry.";
+    });
+  }
+
   function button(label, onClick, on) {
     const node = document.createElement("button");
     node.type = "button";
@@ -1367,7 +1392,8 @@
     const node = document.getElementById("exo-legend");
     if (!node) return;
     node.textContent = (camsOn ? LEGEND + " Cyan dots are cameras." : LEGEND) +
-      (avwxOn ? " Airport dots show flying weather: green good, blue marginal, red poor, magenta very poor, grey no category; tap one for the report." : "");
+      (avwxOn ? " Airport dots show flying weather: green good, blue marginal, red poor, magenta very poor, grey no category; tap one for the report." : "") +
+      (airspOn ? " Airspace: red TFR (no entry without permission), orange SIGMET, yellow AIRMET; tap an area." : "");
   }
 
   function mount() {
@@ -1457,6 +1483,12 @@
         avwx(avwxOn);
         return avwxOn;
       }, false),
+      button("AIRSPACE", () => {
+        airspOn = !airspOn;
+        paintLegend();
+        airspace(airspOn);
+        return airspOn;
+      }, false),
       button("CAMERAS", () => {
         camsOn = !camsOn;
         paintLegend();
@@ -1476,7 +1508,11 @@
     avwxStatus.id = "exo-avwx-status";
     avwxStatus.setAttribute("role", "status");
     avwxStatus.setAttribute("aria-live", "polite");
-    bar.append(row, legend, avwxStatus);
+    const airspStatus = document.createElement("p");
+    airspStatus.id = "exo-airsp-status";
+    airspStatus.setAttribute("role", "status");
+    airspStatus.setAttribute("aria-live", "polite");
+    bar.append(row, legend, avwxStatus, airspStatus);
     const card = document.createElement("div");
     card.id = "exo-craft";
     card.hidden = true;
