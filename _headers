@@ -60,7 +60,7 @@
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
-  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
   Permissions-Policy: geolocation=(self "https://cams.exopace.net"), serial=(self), camera=(), microphone=(self), payment=(), interest-cohort=()
   Content-Security-Policy: frame-ancestors 'self'
 
