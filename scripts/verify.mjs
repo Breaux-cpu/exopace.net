@@ -169,7 +169,8 @@ assert(meshSw.includes("exopace-mesh-v81"), "Radio SW cache bumped");
 }
 assert(!read("mesh/index.html").includes('src="three.min.js') && !read("mesh/index.html").includes('src="globe.js') && read("mesh/app.js").includes('loadScript("three.min.js?v=2")') && meshSw.includes('"three.min.js?v=2"'), "Mesh loads three.js + globe.js on first MAP open; SW still precaches three.js for offline");
 const mapsSw = read("maps/sw.js");
-assert(mapsSw.includes("exopace-maps-v59"), "Maps SW cache bumped");
+assert(mapsSw.includes("exopace-maps-v60"), "Maps SW cache bumped");
+assert(/id="fm-slope-key"[\s\S]*?Not an avalanche forecast\.<\/strong>/.test(read("maps/index.html")), "Slope key says it is not an avalanche forecast");
 {
   const h = read("maps/index.html"), app = read("maps/app.js"), st = read("maps/style.js");
   assert(/data-key="layer-naip"[\s\S]{0,200}data-value="false" aria-pressed="true"/.test(h), "AERIAL PHOTO starts hidden");
