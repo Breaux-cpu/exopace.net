@@ -124,7 +124,7 @@ const meshSw = read("mesh/sw.js");
 assert(mocSw.includes('"/mesh"') && mocSw.includes('"/radio"'), "MOC SW skips /mesh/ and /radio/");
 assert(mocSw.includes("/cesium/"), "MOC SW skips /cesium/");
 assert(mocSw.includes('p === "/env.js"') && !/const ASSETS = \[[^\]]*"\/env\.js"/.test(mocSw), "MOC SW no-stores env.js and does not pin it");
-assert(mocSw.includes("exopace-moc-v123"), "MOC SW cache bumped");
+assert(mocSw.includes("exopace-moc-v124"), "MOC SW cache bumped");
 {
   const hs = read("assets/exo-home-scene.js"), hc = read("assets/exo-home.css");
   assert(hs.includes('addEventListener("load", later') && hs.includes('"pointerdown"') && !/requestIdleCallback\(start, \{ timeout: 700 \}\)/.test(hs), "Home starts the 3D scene after load or at first input, not during first paint");

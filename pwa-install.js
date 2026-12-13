@@ -34,11 +34,26 @@
   if (!shellVer && document.referrer.indexOf("android-app://net.exopace.twa") === 0) shellVer = 1;
   var inApp = shellVer > 0 && standalone();
 
-  // Download for Android links.
+  // The native Android app (net.exopace.app) is the main Android download; the web app
+  // shell (TWA, net.exopace.twa, APK above) stays available as a secondary option.
+  var NATIVE = {
+    version: "0.2.0",
+    url: "https://github.com/Breaux-cpu/exopace-android/releases/download/native-v0.2.0/EXOpace-native-v0.2.0.apk",
+  };
+  window.EXO_NATIVE_APK = NATIVE;
+
+  // Download for Android links: [data-exo-apk] is the native app, [data-exo-apk-web] the web app shell.
   document.querySelectorAll("[data-exo-apk]").forEach(function (a) {
-    a.href = APK.url;
+    a.href = NATIVE.url;
     a.setAttribute("download", "");
     var v = a.querySelector("[data-exo-apk-v]");
+    if (v) v.textContent = "v" + NATIVE.version;
+    if (isIOS || inApp || standalone()) a.hidden = true;
+  });
+  document.querySelectorAll("[data-exo-apk-web]").forEach(function (a) {
+    a.href = APK.url;
+    a.setAttribute("download", "");
+    var v = a.querySelector("[data-exo-apk-web-v]");
     if (v) v.textContent = "v" + APK.version;
     if (isIOS || inApp || standalone()) a.hidden = true;
   });
@@ -110,7 +125,8 @@
       '<div class="exo-is-panel"><h2 id="exo-install-h">Install EXOpace</h2>' +
       '<p id="exo-install-why"></p><ol id="exo-install-steps"></ol>' +
       '<div class="exo-is-row">' +
-      (isIOS ? "" : '<a class="exo-is-btn is-amber" id="exo-install-apk" href="' + APK.url + '" download>Download for Android (APK v' + APK.version + ")</a>") +
+      (isIOS ? "" : '<a class="exo-is-btn is-amber" id="exo-install-apk" href="' + NATIVE.url + '" download>Download the Android app (v' + NATIVE.version + ")</a>" +
+      '<a class="exo-is-btn" id="exo-install-apk-web" href="' + APK.url + '" download>Web app for Android (v' + APK.version + ")</a>") +
       '<button type="button" class="exo-is-btn" id="exo-install-close">Close</button></div></div>';
     var css = document.createElement("style");
     css.textContent =
