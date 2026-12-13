@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="/assets/exo-modern.css?v=14" />
 <link rel="stylesheet" href="/assets/exo-tokens.css" />
 <link rel="stylesheet" href="/assets/exo-layout.css?v=7" data-exo-layout="1" />
-<link rel="stylesheet" href="maps.css?v=27" />
+<link rel="stylesheet" href="maps.css?v=28" />
 </head>
 <body>
 <header class="exo-bar">
@@ -91,6 +91,19 @@
         <div class="fm-row">
           <button type="button" class="fm-btn" id="fm-wx-route">ROUTE FORECAST</button>
         </div>
+        <h2>CAMERAS ALONG ROUTE</h2>
+        <details class="fm-help"><summary>How this works</summary><p>FIND CAMERAS lists public cameras from the EXOpace Cams catalogue (the same list the Cameras page and the Mission globe use) that are within the distance you pick of the route, or of the open file's longest line, in order from its start. The route is split into pieces of about 40 km and only those boxes are sent to exopace.net; the route itself is not. Up to 480 km of a line is checked; a longer line says how much was covered. "Working" is the catalogue's last health check, not a live test. Open a camera on the Cameras page to see its picture; some need a free sign-in there.</p></details>
+        <p class="fm-note" id="fm-rc-note" aria-live="polite">Draw a route or open a file with a line, then find the cameras along it.</p>
+        <div class="fm-row">
+          <label class="fm-rc-buf" for="fm-rc-buf">Within</label>
+          <select id="fm-rc-buf">
+            <option value="1">1 km</option>
+            <option value="3" selected>3 km</option>
+            <option value="10">10 km</option>
+          </select>
+          <button type="button" class="fm-btn" id="fm-rc-find">FIND CAMERAS</button>
+        </div>
+        <ul class="fm-wx fm-rc" id="fm-rc-list" aria-label="Cameras along the route" hidden></ul>
         <div class="fm-row">
           <button type="button" class="fm-btn" id="fm-route-clear">CLEAR ROUTE</button>
           <button type="button" class="fm-btn" id="fm-gpx">ROUTE GPX</button>
@@ -471,7 +484,7 @@
       ["measure.js?v=6"],
       ["sheets.js?v=10"],
       ["terrain.js?v=7"],
-      ["style.js?v=13"],
+      ["style.js?v=14"],
       ["search.js?v=1"],
       ["field.js?v=4"],
       ["/maps/mgrs.js"],
@@ -479,7 +492,7 @@
       ["/assets/exo-state.js"],
       ["/assets/exo-link.js?v=2"],
       ["/assets/exo-decide.js",1],
-      ["app.js?v=41"],
+      ["app.js?v=42"],
       ["layout.js?v=1"],
       ["/assets/exo-layout.js?v=9",2],
       ["/assets/exo-cmd.js?v=3"]];

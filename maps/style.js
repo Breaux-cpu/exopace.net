@@ -83,6 +83,7 @@
         graticule: { type: "geojson", data: empty() },
         sheets: { type: "geojson", data: empty() },
         measure: { type: "geojson", data: empty() },
+        routecams: { type: "geojson", data: empty() },
         imported: { type: "geojson", data: empty() },
         "profile-cursor": { type: "geojson", data: empty() },
         saved: { type: "geojson", data: empty() },
@@ -307,6 +308,15 @@
         {
           id: "measure-line", type: "line", source: "measure",
           paint: { "line-color": "#9a3412", "line-width": 2.5 },
+        },
+        {
+          id: "routecams", type: "circle", source: "routecams",
+          paint: {
+            "circle-radius": 6,
+            "circle-color": "#0e7490",
+            "circle-stroke-color": "#f4efe4",
+            "circle-stroke-width": 2,
+          },
         },
         {
           id: "measure-point", type: "circle", source: "measure",
