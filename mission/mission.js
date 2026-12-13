@@ -342,3 +342,16 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
 })();
+
+/* Landmark names: the globe app renders two <aside> panels without names. Name them so
+   screen-reader landmark lists say what each is (and the two are told apart). */
+(function () {
+  var NAMES = { dossier: "Selected object", station: "Ground station" };
+  function name() {
+    Object.keys(NAMES).forEach(function (cls) {
+      document.querySelectorAll("aside." + cls + ":not([aria-label])").forEach(function (el) { el.setAttribute("aria-label", NAMES[cls]); });
+    });
+  }
+  name();
+  new MutationObserver(name).observe(document.documentElement, { childList: true, subtree: true });
+})();

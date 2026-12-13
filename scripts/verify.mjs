@@ -124,8 +124,9 @@ const meshSw = read("mesh/sw.js");
 assert(mocSw.includes('"/mesh"') && mocSw.includes('"/radio"'), "MOC SW skips /mesh/ and /radio/");
 assert(mocSw.includes("/cesium/"), "MOC SW skips /cesium/");
 assert(mocSw.includes('p === "/env.js"') && !/const ASSETS = \[[^\]]*"\/env\.js"/.test(mocSw), "MOC SW no-stores env.js and does not pin it");
-assert(mocSw.includes("exopace-moc-v129"), "MOC SW cache bumped");
+assert(mocSw.includes("exopace-moc-v130"), "MOC SW cache bumped");
 assert(read("exo-traffic.js").includes("/assets/exo-airspace.js?v=2") && existsSync(join(root, "functions/api/weather/airspace.js")), "Mission AIRSPACE loads exo-airspace.js on demand from the airspace function");
+assert(read("mission/index.html").includes('aria-label="Device status"') && read("mission/mission.js").includes("Selected object"), "Mission landmarks are all named (axe region / landmark-unique)");
 assert(read("mission/mission.css").includes("body:has(.cesium-widget-errorPanel) #exo-install { display: none !important; }"), "INSTALL APP steps aside while the Cesium no-WebGL panel is open");
 assert(read("_headers").includes("Cross-Origin-Opener-Policy: same-origin-allow-popups") && !/Cross-Origin-Opener-Policy: same-origin\s*$/m.test(read("_headers")), "COOP lets the Google sign-in popup opened from the Cameras frame keep its opener");
 {
@@ -1004,7 +1005,7 @@ assert(read("sw.js").includes("/tle/"), "MOC SW skips /tle/ so the snapshot is n
 
 {
   const mj = read("mission/mission.js"), mh = read("mission/index.html"), vis = read("assets/exo-visible.js"), pr = read("maps/print.js"), ap = read("maps/app.js"), msw = read("maps/sw.js");
-  assert(mj.includes("VISIBLE PASS REMINDERS") && mj.includes('import("/assets/exo-visible.js?v=1")') && mh.includes("mission.js?v=10"), "Mission STATION offers visible-pass .ics, math loaded on demand");
+  assert(mj.includes("VISIBLE PASS REMINDERS") && mj.includes('import("/assets/exo-visible.js?v=1")') && mh.includes("mission.js?v=11"), "Mission STATION offers visible-pass .ics, math loaded on demand");
   assert(vis.includes("BEGIN:VCALENDAR") && vis.includes("TRIGGER:-PT10M") && vis.includes("SUN_MAX = -6") && vis.includes("function sunlit("), "Visible passes need sunlight, a dark sky, and carry a reminder");
   assert(pr.includes("function routePage(") && pr.includes("ROUTE PROFILE") && ap.includes("routeProfileCanvas()") && ap.includes('print: { file: "print.js?v=8"') && msw.includes('"/maps/print.js?v=8"'), "Field Maps PDF adds the route elevation profile page");
 }
