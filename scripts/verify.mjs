@@ -124,7 +124,12 @@ const meshSw = read("mesh/sw.js");
 assert(mocSw.includes('"/mesh"') && mocSw.includes('"/radio"'), "MOC SW skips /mesh/ and /radio/");
 assert(mocSw.includes("/cesium/"), "MOC SW skips /cesium/");
 assert(mocSw.includes('p === "/env.js"') && !/const ASSETS = \[[^\]]*"\/env\.js"/.test(mocSw), "MOC SW no-stores env.js and does not pin it");
-assert(mocSw.includes("exopace-moc-v123"), "MOC SW cache bumped");
+assert(mocSw.includes("exopace-moc-v124"), "MOC SW cache bumped");
+{
+  const pages = ["index.html", "sentinel/index.html", "system/index.html", "signin/index.html", "404.html", "mesh/index.html", "maps/index.html", "radio/index.html"];
+  const dup = pages.filter((p) => { const h = read(p); return h.includes('aria-label="All EXOpace surfaces"') || h.includes("miss-jumps exo-cluster") || /<nav class="exo-comms[^"]*" aria-label="Comms workspaces">\s*<a href="\/radio\/\?tab=listen">RADIO/.test(h) || h.includes('class="fieldmaps"'); });
+  assert(dup.length === 0 && !read("assets/index-B5yAHF7-.js").includes('className:"radio-link btn",href:"/cameras/"') && !read("radio/index.html").includes('<a href="/mesh/">MESH</a>'), "No in-page nav repeats the shared top bar (footer, 404 jumps, comms strip, Mission CAMS/RADIO): " + dup.join(","));
+}
 {
   const hs = read("assets/exo-home-scene.js"), hc = read("assets/exo-home.css");
   assert(hs.includes('addEventListener("load", later') && hs.includes('"pointerdown"') && !/requestIdleCallback\(start, \{ timeout: 700 \}\)/.test(hs), "Home starts the 3D scene after load or at first input, not during first paint");
@@ -155,7 +160,7 @@ assert(!/const ASSETS = \[[^\]]*["']\/index\.html["']/.test(mocSw) && !/const AS
 assert(mocSw.includes('p === "/index.html"') && mocSw.includes('p === "/"'), "MOC SW no-stores document so first paint is not a pinned ?v=");
 assert(read("mission/index.html").includes("z-index: 200") && read("mission/index.html").includes("transitionend"), "splash eats taps until fade hides it");
 assert(meshSw.includes("location.origin"), "Radio SW same-origin only");
-assert(meshSw.includes("exopace-mesh-v80"), "Radio SW cache bumped");
+assert(meshSw.includes("exopace-mesh-v81"), "Radio SW cache bumped");
 {
   const mh = read("mesh/index.html"), ma = read("mesh/app.js");
   assert(mh.includes('src="peertracks.js?v=1"') && ma.includes("ExoPeerTracks.gpx(S.peerTracks") && ma.includes('"peer:" + id'), "Mesh keeps peer position history on this phone and adds it to EXPORT GPX");
@@ -163,7 +168,7 @@ assert(meshSw.includes("exopace-mesh-v80"), "Radio SW cache bumped");
 }
 assert(!read("mesh/index.html").includes('src="three.min.js') && !read("mesh/index.html").includes('src="globe.js') && read("mesh/app.js").includes('loadScript("three.min.js?v=2")') && meshSw.includes('"three.min.js?v=2"'), "Mesh loads three.js + globe.js on first MAP open; SW still precaches three.js for offline");
 const mapsSw = read("maps/sw.js");
-assert(mapsSw.includes("exopace-maps-v58"), "Maps SW cache bumped");
+assert(mapsSw.includes("exopace-maps-v59"), "Maps SW cache bumped");
 {
   const h = read("maps/index.html"), app = read("maps/app.js"), st = read("maps/style.js");
   assert(/data-key="layer-naip"[\s\S]{0,200}data-value="false" aria-pressed="true"/.test(h), "AERIAL PHOTO starts hidden");
@@ -440,7 +445,7 @@ assert(read("maps/legend.html").includes("/maps/#legend"), "legacy /maps/legend.
 assert(read("_redirects").includes("/radio/unlock.html") && read("_redirects").includes("/maps/legend.html"), "_redirects folds unlock and legend into parent pages");
 assert(!existsSync(join(root, "radio/app.js")) && !existsSync(join(root, "radio/sw.js")), "SDR app replaced the radio PWA at /radio/");
 assert(headers.includes("/radio/index.html") && headers.includes("/mesh/index.html"), "in-place SDR + mesh index are no-cache");
-assert(read("assets/index-B5yAHF7-.js").includes('href:"/radio/"'), "MOC RADIO button points at the SDR app");
+assert(!read("assets/index-B5yAHF7-.js").includes('className:"radio-link btn",href:"/radio/"'), "MOC HUD has no RADIO button repeating the top bar");
 assert(read("404.html").includes('href="/radio/"'), "404 RADIO link points at the SDR app");
 
 // --- shipped MOC still has palette + quality + deep link (bundle, no Vite source) ---
@@ -942,7 +947,7 @@ assert(read("sw.js").includes("/tle/"), "MOC SW skips /tle/ so the snapshot is n
   assert(read("system/index.html").includes('id="sys-account" href="/signin/"'), "System account control points to /signin/");
   assert(redirHome.includes("/signin         /signin/ 301"), "_redirects folds /signin to /signin/");
   const four = read("404.html");
-  assert(four.includes('href="/"') && four.includes('href="/signin/"'), "404 deck offers Home and Sign in");
+  assert(four.includes('href="/"') && four.includes('class="exo-sites"') && four.includes("tabs at the top"), "404 points to the shared top bar instead of repeating it");
   assert(read("sw.js").includes('p === "/signin/"'), "MOC SW no-stores /signin/");
 }
 
