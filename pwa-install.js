@@ -38,7 +38,7 @@
   // shell (TWA, net.exopace.twa, APK above) stays available as a secondary option.
   var NATIVE = {
     version: "0.2.0",
-    url: "https://github.com/Breaux-cpu/exopace-android/releases/download/native-v0.2.0/EXOpace-native-v0.2.0.apk",
+    url: "https://github.com/Breaux-cpu/exopace.net/releases/download/android-native-v0.2.0/EXOpace-native-v0.2.0.apk",
   };
   window.EXO_NATIVE_APK = NATIVE;
 
