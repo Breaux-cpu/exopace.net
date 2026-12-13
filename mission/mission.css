@@ -523,9 +523,12 @@ body[data-mi-open] #exo-craft, body[data-mi-open] #exo-storm, body[data-mi-open]
 #exo-avwx-status { margin: 4px 0 0; font: 11px/1.35 "IBM Plex Sans", system-ui, sans-serif; color: var(--mi-cyan, #7ee0ff); text-shadow: 0 1px 2px #000; }
 #exo-airsp-status, #exo-sonde-status { margin: 4px 0 0; font: 11px/1.35 "IBM Plex Sans", system-ui, sans-serif; color: var(--mi-cyan, #7ee0ff); text-shadow: 0 1px 2px #000; }
 #exo-avwx-status:empty { display: none; }
-#exo-airsp-status:empty, #exo-sonde-status:empty { display: none; }
+#exo-airsp-status:empty, #exo-sonde-status:not(:has(.exo-sonde-line:not(:empty))) { display: none; }
 
 /* No WebGL: Cesium shows its own error panel with an OK button. INSTALL APP steps aside until it is dismissed,
    so the two never sit on top of each other (most visible in short landscape). */
 body:has(.cesium-widget-errorPanel) #exo-install { display: none !important; }
 #exo-airsp a, #exo-sonde a { color: var(--mi-cyan, #7ee0ff); text-decoration: underline; display: inline-block; min-height: 24px; }
+
+#exo-sonde-status a { color: inherit; text-decoration: underline; }
+#exo-sonde-status .exo-sonde-credit[hidden] { display: none; }

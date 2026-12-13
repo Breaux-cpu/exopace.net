@@ -124,10 +124,10 @@ const meshSw = read("mesh/sw.js");
 assert(mocSw.includes('"/mesh"') && mocSw.includes('"/radio"'), "MOC SW skips /mesh/ and /radio/");
 assert(mocSw.includes("/cesium/"), "MOC SW skips /cesium/");
 assert(mocSw.includes('p === "/env.js"') && !/const ASSETS = \[[^\]]*"\/env\.js"/.test(mocSw), "MOC SW no-stores env.js and does not pin it");
-assert(mocSw.includes("exopace-moc-v130"), "MOC SW cache bumped");
+assert(mocSw.includes("exopace-moc-v131"), "MOC SW cache bumped");
 assert(read("exo-traffic.js").includes("/assets/exo-airspace.js?v=2") && existsSync(join(root, "functions/api/weather/airspace.js")), "Mission AIRSPACE loads exo-airspace.js on demand from the airspace function");
 assert(read("mission/index.html").includes('aria-label="Device status"') && read("mission/mission.js").includes("Selected object"), "Mission landmarks are all named (axe region / landmark-unique)");
-assert(read("exo-traffic.js").includes("/assets/exo-sondes.js?v=1") && existsSync(join(root, "functions/api/weather/sondes.js")) && read("sw.js").includes("/api/weather/sondes"), "Mission BALLOONS loads exo-sondes.js on demand and the SW skips the sondes API");
+assert(read("exo-traffic.js").includes("/assets/exo-sondes.js?v=2") && existsSync(join(root, "functions/api/weather/sondes.js")) && read("sw.js").includes("/api/weather/sondes"), "Mission BALLOONS loads exo-sondes.js on demand and the SW skips the sondes API");
 assert(read("mission/mission.css").includes("body:has(.cesium-widget-errorPanel) #exo-install { display: none !important; }"), "INSTALL APP steps aside while the Cesium no-WebGL panel is open");
 assert(read("_headers").includes("Cross-Origin-Opener-Policy: same-origin-allow-popups") && !/Cross-Origin-Opener-Policy: same-origin\s*$/m.test(read("_headers")), "COOP lets the Google sign-in popup opened from the Cameras frame keep its opener");
 {

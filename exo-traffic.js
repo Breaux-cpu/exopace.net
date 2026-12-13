@@ -1376,7 +1376,7 @@
       if (status) status.textContent = "Loading weather balloons…";
       sondeLoad = new Promise((resolve, reject) => {
         const s = document.createElement("script");
-        s.src = "/assets/exo-sondes.js?v=1";
+        s.src = "/assets/exo-sondes.js?v=2";
         s.onload = resolve;
         s.onerror = reject;
         document.head.appendChild(s);
@@ -1419,7 +1419,7 @@
     node.textContent = (camsOn ? LEGEND + " Cyan dots are cameras." : LEGEND) +
       (avwxOn ? " Airport dots show flying weather: green good, blue marginal, red poor, magenta very poor, grey no category; tap one for the report." : "") +
       (airspOn ? " Airspace: red TFR (no entry without permission), orange SIGMET, yellow AIRMET; tap an area." : "") +
-      (sondeOn ? " Lime dots are weather balloons at their height; tap one." : "");
+      (sondeOn ? " Amber dots are weather balloons at their height, with a line down to the ground; tap one." : "");
   }
 
   function mount() {
