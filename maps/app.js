@@ -438,6 +438,7 @@
 
   function syncMeasure() {
     if (profile && profile.label === "Route" && profile.sig !== EXO.measure.encodeRoute(measurePoints)) hideProfile("The route changed. Press PROFILE ROUTE to draw it again.");
+    if (rcSig && rcSig !== "file" && rcSig !== EXO.measure.encodeRoute(measurePoints)) rcClear("The route changed. Press FIND CAMERAS to look again.");
     var src = map && map.getSource("measure");
     if (src) src.setData(measureFC());
     paintMeasure();
@@ -461,6 +462,7 @@
 
   function clearRoute() {
     wxClear("Draw a route or open a file with a line, then get the NWS forecast along it. United States only.");
+    rcClear("Draw a route or open a file with a line, then find the cameras along it.");
     measurePoints = [];
     measureToken += 1;
     syncMeasure();
@@ -901,6 +903,113 @@
     else if (!good) wxNote("No forecast came back. The list says why for each spot.");
     else wxNote("Forecast for " + good + " of 3 spots. The list says why for the others.");
     setStatus("Route forecast · National Weather Service");
+  }
+
+  /* CAMERAS ALONG ROUTE: catalogue cameras near the route or file line (maps/routecams.js, loaded on first use). */
+  var rcLoad = null;
+  var rcToken = 0;
+  var rcSig = null;
+  function needRc() {
+    if (EXO.routecams) return Promise.resolve(EXO.routecams);
+    if (rcLoad) return rcLoad;
+    rcLoad = new Promise(function (resolve, reject) {
+      var s = document.createElement("script");
+      s.src = "routecams.js?v=1";
+      s.onload = function () { if (EXO.routecams) resolve(EXO.routecams); else reject(new Error("load")); };
+      s.onerror = function () { rcLoad = null; reject(new Error("load")); };
+      document.head.appendChild(s);
+    });
+    return rcLoad;
+  }
+  function rcNote(text) {
+    var el = $("fm-rc-note");
+    if (el) el.textContent = text;
+  }
+  function rcDots(cams) {
+    var src = map && map.getSource("routecams");
+    if (!src) return;
+    src.setData({ type: "FeatureCollection", features: (cams || []).map(function (c) {
+      return { type: "Feature", geometry: { type: "Point", coordinates: [c.lon, c.lat] }, properties: { id: c.id, name: c.name } };
+    }) });
+  }
+  function rcClear(text) {
+    rcToken += 1;
+    rcSig = null;
+    var list = $("fm-rc-list");
+    if (list) { list.hidden = true; list.textContent = ""; }
+    rcDots([]);
+    if (text) rcNote(text);
+  }
+  function rcDist(km) {
+    function n(v) { return v >= 10 || Math.abs(v - Math.round(v)) < 0.05 ? String(Math.round(v)) : v.toFixed(1); }
+    if (state.units === "imperial") return n(km * 0.621371) + " mi";
+    return n(km) + " km";
+  }
+  async function routeCams() {
+    var line = null, label = "route";
+    if (measurePoints.length >= 2) line = EXO.measure.routeLine(measurePoints);
+    else {
+      var best = longestFileLine();
+      if (best) { line = best.coords || best; label = "file line"; }
+    }
+    if (!line || line.length < 2) {
+      rcClear("Turn MEASURE on and click two or more points, or open a file with a line, then press FIND CAMERAS.");
+      return;
+    }
+    var buf = Number(($("fm-rc-buf") || {}).value) || 3;
+    var token = ++rcToken;
+    var list = $("fm-rc-list");
+    if (list) { list.hidden = true; list.textContent = ""; }
+    rcDots([]);
+    rcNote("Looking for cameras within " + rcDist(buf) + " of the " + label + "…");
+    var rc;
+    try { rc = await needRc(); } catch (e) { if (token === rcToken) rcNote("The camera search did not load. Check the connection and try again."); return; }
+    var res;
+    try { res = await rc.find(line, buf, function (url) { return fetch(url, { credentials: "omit" }); }); }
+    catch (e) { if (token === rcToken) rcNote("The camera list did not answer. Try FIND CAMERAS again in a minute."); return; }
+    if (token !== rcToken || !list) return;
+    rcSig = label === "route" ? EXO.measure.encodeRoute(measurePoints) : "file";
+    var when = new Date(res.fetched).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+    if (res.failed === res.asked) { rcNote("The camera list did not answer. Try FIND CAMERAS again in a minute."); return; }
+    var shown = res.cams.slice(0, 60);
+    shown.forEach(function (c) {
+      var li = document.createElement("li");
+      var box = document.createElement("div");
+      var head = document.createElement("strong");
+      head.textContent = c.name;
+      box.appendChild(head);
+      var body = document.createElement("span");
+      body.textContent = rcDist(c.alongKm) + " along · " + rcDist(c.offKm) + " off the " + label + (c.place ? " · " + c.place : "");
+      box.appendChild(body);
+      var meta = document.createElement("span");
+      meta.className = "fm-wx__meta";
+      meta.textContent = (c.feed === "live" ? "Live video" : "Still picture" + (c.refresh ? ", new about every " + (c.refresh >= 120 ? Math.round(c.refresh / 60) + " min" : c.refresh + " s") : "")) + (c.source ? " · " + c.source : "") + " · " + rc.healthText(c.health) + ". ";
+      var a = document.createElement("a");
+      a.href = "/cameras/#cam=" + encodeURIComponent(c.id) + "&at=" + c.lat.toFixed(4) + "," + c.lon.toFixed(4);
+      a.target = "_blank"; a.rel = "noopener";
+      a.textContent = "Open on Cameras";
+      meta.appendChild(a);
+      box.appendChild(meta);
+      li.appendChild(box);
+      var show = document.createElement("button");
+      show.type = "button";
+      show.className = "fm-btn";
+      show.textContent = "SHOW";
+      show.setAttribute("aria-label", "Show " + c.name + " on the map");
+      show.onclick = function () { if (map) map.flyTo({ center: [c.lon, c.lat], zoom: Math.max(map.getZoom(), 14) }); setStatus(c.name); };
+      li.appendChild(show);
+      list.appendChild(li);
+    });
+    list.hidden = !shown.length;
+    rcDots(shown);
+    var parts = [];
+    if (!res.cams.length) parts.push("No cameras in the catalogue within " + rcDist(buf) + " of the " + label + "." + (buf < 10 ? " Try a wider distance." : ""));
+    else parts.push(res.cams.length + (res.cams.length === 1 ? " camera" : " cameras") + " within " + rcDist(buf) + " of the " + label + (res.cams.length > shown.length ? "; the first " + shown.length + " from the start are listed. Pick a smaller distance to narrow it." : ", from the start."));
+    if (res.cut) parts.push("Checked the first " + rcDist(res.coveredKm) + " of " + rcDist(res.totalKm) + ".");
+    if (res.failed) parts.push(res.failed + " of " + res.asked + " parts of the " + label + " did not answer, so some cameras may be missing.");
+    parts.push("Catalogue list fetched " + when + ".");
+    rcNote(parts.join(" "));
+    setStatus("Cameras along " + label + " · EXOpace Cams");
   }
 
   function profileFile() {
@@ -2354,6 +2463,7 @@
     $("fm-mark-clear").onclick = clearMarks;
     $("fm-profile-route").onclick = profileRoute;
     if ($("fm-wx-route")) $("fm-wx-route").onclick = routeForecast;
+    if ($("fm-rc-find")) $("fm-rc-find").onclick = routeCams;
     $("fm-profile-file").onclick = profileFile;
     $("fm-profile-svg").addEventListener("pointermove", profileHover);
     $("fm-profile-svg").addEventListener("pointerdown", profileHover);
