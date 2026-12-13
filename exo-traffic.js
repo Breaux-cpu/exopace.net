@@ -16,6 +16,8 @@
   let avwxLoad = null;
   let airspOn = false;
   let airspLoad = null;
+  let sondeOn = false;
+  let sondeLoad = null;
   let airPlanes = null;
   let seaPoints = null;
   let stormPoints = null;
@@ -1366,6 +1368,29 @@
     });
   }
 
+  /* BALLOONS: SondeHub weather balloons. Its code (assets/exo-sondes.js) is fetched only the
+     first time someone turns it on. */
+  function sondes(next) {
+    if (!sondeLoad) {
+      const status = document.getElementById("exo-sonde-status");
+      if (status) status.textContent = "Loading weather balloons…";
+      sondeLoad = new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = "/assets/exo-sondes.js?v=2";
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
+    sondeLoad.then(() => {
+      if (window.EXO_SONDES) window.EXO_SONDES.set(sondeOn);
+    }, () => {
+      sondeLoad = null;
+      const status = document.getElementById("exo-sonde-status");
+      if (status) status.textContent = "Weather balloons did not load (no connection). Turn it off and on to retry.";
+    });
+  }
+
   function button(label, onClick, on) {
     const node = document.createElement("button");
     node.type = "button";
@@ -1393,7 +1418,8 @@
     if (!node) return;
     node.textContent = (camsOn ? LEGEND + " Cyan dots are cameras." : LEGEND) +
       (avwxOn ? " Airport dots show flying weather: green good, blue marginal, red poor, magenta very poor, grey no category; tap one for the report." : "") +
-      (airspOn ? " Airspace: red TFR (no entry without permission), orange SIGMET, yellow AIRMET; tap an area." : "");
+      (airspOn ? " Airspace: red TFR (no entry without permission), orange SIGMET, yellow AIRMET; tap an area." : "") +
+      (sondeOn ? " Amber dots are weather balloons at their height, with a line down to the ground; tap one." : "");
   }
 
   function mount() {
@@ -1489,6 +1515,12 @@
         airspace(airspOn);
         return airspOn;
       }, false),
+      button("BALLOONS", () => {
+        sondeOn = !sondeOn;
+        paintLegend();
+        sondes(sondeOn);
+        return sondeOn;
+      }, false),
       button("CAMERAS", () => {
         camsOn = !camsOn;
         paintLegend();
@@ -1512,7 +1544,11 @@
     airspStatus.id = "exo-airsp-status";
     airspStatus.setAttribute("role", "status");
     airspStatus.setAttribute("aria-live", "polite");
-    bar.append(row, legend, avwxStatus, airspStatus);
+    const sondeStatus = document.createElement("p");
+    sondeStatus.id = "exo-sonde-status";
+    sondeStatus.setAttribute("role", "status");
+    sondeStatus.setAttribute("aria-live", "polite");
+    bar.append(row, legend, avwxStatus, airspStatus, sondeStatus);
     const card = document.createElement("div");
     card.id = "exo-craft";
     card.hidden = true;
