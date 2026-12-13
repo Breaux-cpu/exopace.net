@@ -64,6 +64,7 @@ function skip(url) {
   if (p.startsWith("/api/weather/metar")) return true;
   // Airspace (TFRs, SIGMETs) has the same 5 min edge copy; restrictions must never come from an old SW copy.
   if (p.startsWith("/api/weather/airspace")) return true;
+  if (p.startsWith("/api/weather/sondes")) return true;
   if (p.startsWith("/firmware/")) return true;
   if (/\.(md|csv|geojson)$/i.test(p)) return true;
   return false;
