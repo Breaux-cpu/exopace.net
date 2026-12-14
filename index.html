@@ -24,7 +24,7 @@
   <link rel="manifest" href="/manifest.json" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <link rel="preload" href="/assets/home-planet.webp" as="image" type="image/webp" fetchpriority="high">
+  <link rel="preload" as="image" type="image/avif" imagesrcset="/assets/home-planet-560.avif 560w, /assets/home-planet-840.avif 840w, /assets/home-planet-1120.avif 1120w" imagesizes="(max-width: 899px) 46vh, 586px" fetchpriority="high">
   <link rel="preload" href="/assets/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/ibm-plex-mono-500-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/ibm-plex-mono-600-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -32,7 +32,7 @@
   <link rel="stylesheet" href="/assets/exo-tokens.css" />
   <link rel="stylesheet" href="/assets/exo-modern.css?v=17" />
   <link rel="stylesheet" href="/assets/exo-layout.css?v=7" data-exo-layout="1" />
-  <link rel="stylesheet" href="/assets/exo-home.css?v=4" />
+  <link rel="stylesheet" href="/assets/exo-home.css?v=5" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="EXOpace" />
   <meta property="og:url" content="https://exopace.net/" />
@@ -91,6 +91,10 @@
         </ul>
       </div>
       <div class="hm-stage" aria-hidden="true">
+        <picture class="hm-poster">
+          <source type="image/avif" srcset="/assets/home-planet-560.avif 560w, /assets/home-planet-840.avif 840w, /assets/home-planet-1120.avif 1120w" sizes="(max-width: 899px) 46vh, 586px">
+          <img src="/assets/home-planet-560.webp" srcset="/assets/home-planet-560.webp 560w, /assets/home-planet-840.webp 840w, /assets/home-planet-1120.webp 1120w" sizes="(max-width: 899px) 46vh, 586px" width="560" height="560" alt="" fetchpriority="high" decoding="async">
+        </picture>
         <canvas id="hm-scene"></canvas>
         <div class="hm-hud"><span class="tl">EXOpace · orbital</span><span class="br">EXOpace GS · Memphis</span></div>
       </div>
