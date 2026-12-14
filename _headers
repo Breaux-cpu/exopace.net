@@ -152,3 +152,7 @@
   Cache-Control: no-cache
 /signin/*
   Cache-Control: no-cache
+
+# Self-hosted IBM Plex (same files Google served). Names carry the weight and slice; rename if a file ever changes.
+/assets/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
