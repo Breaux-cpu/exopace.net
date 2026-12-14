@@ -464,7 +464,15 @@
     if (map.getLayer("hill-esri")) {
       map.setPaintProperty("hill-esri", "raster-opacity", state.hill === "sharp" ? 0.72 : 0.38);
     }
-    show(map, "contours", state.contours !== "off");
+    /* Contours are drawn tile by tile on the main thread (elevation decode, canvas, PNG). They wait for
+       the base map's first idle, or 6 s, so the map and HUD get the thread first. */
+    if (!map.__exoContoursOk && !map.__exoContoursWait) {
+      map.__exoContoursWait = true;
+      var release = function () { if (map.__exoContoursOk) return; map.__exoContoursOk = true; apply(map, state); };
+      map.once("idle", release);
+      setTimeout(release, 6000);
+    }
+    show(map, "contours", state.contours !== "off" && map.__exoContoursOk === true);
     show(map, "grid-line", !!(state.layers.grid || state.secondary === "utm"));
     show(map, "graticule-line", state.secondary === "latlon");
     show(map, "dep", !!state.layers.dep);
