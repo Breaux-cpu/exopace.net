@@ -178,10 +178,22 @@
     if (!nav) return nav;
     var path = location.pathname || "/";
     nav.setAttribute("aria-label", "EXOpace surfaces");
-    nav.innerHTML = SITES.map(function (s) {
-      var cur = s.match.test(path) ? ' aria-current="page"' : "";
-      return '<a href="' + s.href + '"' + cur + ">" + s.label + "</a>";
-    }).join("");
+    /* Pages already ship this exact list. Rebuilding it made the browser treat
+       every link as a new element and paint it again (a late largest paint),
+       so only rebuild when the markup differs. */
+    var want = SITES.map(function (s) { return { href: s.href, label: s.label, cur: s.match.test(path) }; });
+    var have = nav.children;
+    var same = have.length === want.length;
+    for (var i = 0; same && i < want.length; i++) {
+      var a = have[i];
+      same = a.tagName === "A" && a.getAttribute("href") === want[i].href && a.textContent === want[i].label &&
+        (a.getAttribute("aria-current") === "page") === want[i].cur;
+    }
+    if (!same) {
+      nav.innerHTML = want.map(function (w) {
+        return '<a href="' + w.href + '"' + (w.cur ? ' aria-current="page"' : "") + ">" + w.label + "</a>";
+      }).join("");
+    }
     hintSites(nav);
     return nav;
   }
@@ -209,9 +221,10 @@
     }
     nav.addEventListener("scroll", edges, { passive: true });
     global.addEventListener("resize", edges);
-    if (document.readyState === "complete") centre();
-    else global.addEventListener("load", centre);
-    edges();
+    /* Centre the current surface now, not at window load. Load waits for every
+       frame and image, so on Cameras the nav jumped seconds after first paint. */
+    centre();
+    if (document.readyState !== "complete") global.addEventListener("load", centre);
   }
 
   /* Signed-in probe. The sign-in itself lives on cams (Google). One answer per
