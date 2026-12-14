@@ -31,7 +31,8 @@
   }
 
   /* The 3D library (169 KB) is the heaviest thing on Home. A still poster of the same planet shows at once;
-     the live scene starts after the page has loaded and gone quiet, or at the first touch, scroll or key. */
+     the live scene starts a few seconds after the page has loaded and gone quiet (3.5 s, then an idle slot), or at the first touch, scroll or key.
+     The poster is the same picture, so nothing is missing while it waits; the delay keeps the 3D library and shader work off the first seconds of a phone's main thread. */
   var started = false;
   var start = function () {
     if (started) return;
@@ -42,7 +43,7 @@
   ["pointerdown", "keydown", "wheel", "touchstart"].forEach(function (t) { addEventListener(t, start, { capture: true, passive: true }); });
   var later = function () {
     var idle = function () { if ("requestIdleCallback" in window) requestIdleCallback(start, { timeout: 2500 }); else setTimeout(start, 600); };
-    setTimeout(idle, 1200);
+    setTimeout(idle, 3500);
   };
   if (document.readyState === "complete") later();
   else addEventListener("load", later, { once: true });
