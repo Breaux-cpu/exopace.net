@@ -168,7 +168,11 @@
         (document.getElementById("exo-pill-target") || {}).textContent || "",
       ].filter(Boolean).join(" · ");
       if (!row) line = line || "Nothing locked";
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(line).catch(function () {});
+      var label = copy.getAttribute("data-label") || copy.textContent;
+      copy.setAttribute("data-label", label);
+      var say = function (text) { copy.textContent = text; clearTimeout(copy._t); copy._t = setTimeout(function () { copy.textContent = label; }, 1600); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(line).then(function () { say("COPIED"); }, function () { say("COPY BLOCKED"); });
+      else say("COPY UNAVAILABLE");
     });
     if (!fromUrl()) paint(read());
   }
