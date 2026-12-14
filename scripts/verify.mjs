@@ -124,11 +124,14 @@ const meshSw = read("mesh/sw.js");
 assert(mocSw.includes('"/mesh"') && mocSw.includes('"/radio"'), "MOC SW skips /mesh/ and /radio/");
 assert(mocSw.includes("/cesium/"), "MOC SW skips /cesium/");
 assert(mocSw.includes('p === "/env.js"') && !/const ASSETS = \[[^\]]*"\/env\.js"/.test(mocSw), "MOC SW no-stores env.js and does not pin it");
-assert(mocSw.includes("exopace-moc-v133"), "MOC SW cache bumped");
+assert(mocSw.includes("exopace-moc-v134"), "MOC SW cache bumped");
 {
   const lay = read("assets/exo-layout.js"), cam = read("cameras/index.html");
   assert(lay.includes("only rebuild when the markup differs") && !lay.includes('else global.addEventListener("load", centre)'), "Top nav is not rebuilt when it already matches and is centred before window load (no late largest paint on Cameras)");
-  assert(!cam.includes("fonts.googleapis.com") && cam.includes("/assets/exo-fonts.css") && cam.includes('rel="preload" href="/assets/fonts/ibm-plex-sans-latin.woff2"') && existsSync(join(root, "assets/fonts/ibm-plex-sans-latin.woff2")), "Cameras shell self-hosts IBM Plex (no Google Fonts round trips)");
+    assert(read("mission/index.html").includes("<h1 style=") && read("mission/index.html").includes(">Mission</h1>"), "Mission has one (visually hidden) h1");
+  assert(read("radio/index.html").includes('rel="icon" href="/icon.svg"'), "Radio declares its icon (no /favicon.ico 404 in the console)");
+  assert(read("index.html").includes('rel="preload" href="/assets/home-planet.webp" as="image"'), "Home preloads its hero image (the largest paint) ahead of the fonts");
+assert(!cam.includes("fonts.googleapis.com") && cam.includes("/assets/exo-fonts.css") && cam.includes('rel="preload" href="/assets/fonts/ibm-plex-sans-latin.woff2"') && existsSync(join(root, "assets/fonts/ibm-plex-sans-latin.woff2")), "Cameras shell self-hosts IBM Plex (no Google Fonts round trips)");
   for (const f of ["index.html", "404.html", "mesh/index.html", "signin/index.html", "system/index.html", "sentinel/index.html", "maps/index.html", "mission/index.html"]) {
     const h = read(f);
     assert(!h.includes("fonts.googleapis.com") && !h.includes("fonts.gstatic.com") && h.includes('href="/assets/exo-fonts.css"'), `${f} uses self-hosted IBM Plex (no Google Fonts stylesheet or connections)`);
