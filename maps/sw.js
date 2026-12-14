@@ -1,4 +1,4 @@
-const CACHE = "exopace-maps-v74";
+const CACHE = "exopace-maps-v75";
 const SHARED = ["/assets/exo-modern.css", "/assets/exo-tokens.css", "/assets/exo-tabs.js", "/assets/exo-cmd.js", "/assets/exo-link.js", "/assets/exo-bus.js",
   // Also loaded by /maps/ at start; without them an offline reload came up unstyled.
   "/assets/exo-layout.css", "/assets/exo-layout.js", "/assets/exo-dem.js", "/assets/exo-state.js", "/assets/exo-decide.js", "/assets/exo-config.js"];
@@ -32,6 +32,7 @@ const SHELL = [
   "/maps/vendor/maplibre-gl.css?v=1",
   "/maps/manifest.webmanifest",
   "/icon.svg",
+"/favicon.svg",
 ];
 
 function shared(url) {
@@ -69,7 +70,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(caches.match(url.pathname, { ignoreVary: true, ignoreSearch: true }).then((hit) => hit || fetch(req)));
     return;
   }
-  if (!url.pathname.startsWith("/maps/") && url.pathname !== "/icon.svg" && !shared(url)) return;
+  if (!url.pathname.startsWith("/maps/") && (url.pathname !== "/icon.svg" && url.pathname !== "/favicon.svg") && !shared(url)) return;
   event.respondWith(
     fetch(shared(url) ? new Request(req, { cache: "reload" }) : req).then((res) => {
       if (res.ok && (url.pathname.startsWith("/maps/") || shared(url))) {
