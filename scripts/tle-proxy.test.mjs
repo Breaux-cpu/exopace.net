@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { handle, FRESH_SECONDS, LASTGOOD_SECONDS, BACKOFF_SECONDS, BACKOFF_BLOCKED_SECONDS, USER_AGENT, CLIENT_MAX_AGE, userAgent } from "../functions/api/tle/[group].js";
+import { serve } from "../functions/tle/[[path]].js";
 import { checksumOk, newestEpochMs, validateGroup } from "../functions/_lib/tle.js";
 
 const snap = (g) => readFileSync(new URL(`../tle/${g}.txt`, import.meta.url), "utf8");
@@ -237,4 +238,16 @@ test("the validated text keeps the layout of the committed files, and checksums 
   const text = await (await r.get()).text();
   for (const line of text.split("\n")) if (/^[12] /.test(line)) assert.ok(checksumOk(line));
   assert.ok(text.endsWith("\n"));
+});
+
+test("/tle/<group>.txt is answered from the live copy, and the committed file is the fallback", async () => {
+  const r = rig(() => ok(withEpoch(snap("stations"), NEWER)));
+  const asked = (path, method = "GET") => serve({ request: new Request("https://exopace.net" + path, { method }), env: r.env, cache: r.cache, fetchImpl: async (u, i) => { r.calls.push({ url: String(u), init: i }); return ok(withEpoch(snap("stations"), NEWER)); }, now: r.clock.now, next: async () => new Response("STATIC", { status: 200 }) });
+  const live = await asked("/tle/stations.txt");
+  assert.equal(live.headers.get("x-tle-source"), "celestrak");
+  assert.match(await live.text(), /^ISS/m);
+  assert.equal(await (await asked("/tle/README.md")).text(), "STATIC");
+  assert.equal(await (await asked("/tle/stations.txt", "POST")).text(), "STATIC");
+  const down = serve({ request: new Request("https://exopace.net/tle/weather.txt"), env: { ASSETS: { fetch: async () => { throw new Error("boom"); } } }, cache: { match: async () => { throw new Error("cache down"); }, put: async () => {} }, fetchImpl: async () => { throw new Error("net"); }, now: r.clock.now, next: async () => new Response("STATIC", { status: 200 }) });
+  assert.equal(await (await down).text(), "STATIC");
 });
