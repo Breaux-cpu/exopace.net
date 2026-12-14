@@ -1,10 +1,11 @@
-const CACHE = "exopace-mesh-v85";
+const CACHE = "exopace-mesh-v86";
 // Do not precache index.html — in-place CSS (composer / pathLbl) must not pin.
 const SHELL = ["/assets/exo-modern.css", "/assets/exo-tokens.css", "/assets/exo-tabs.js", "/assets/exo-cmd.js", "/assets/exo-link.js", "/assets/exo-sentinel.js", "/assets/exo-bus.js"];
 const ASSETS = [
   "three.min.js?v=2",
   "manifest.json",
   "icon.svg",
+"favicon.svg",
   "icon-maskable.svg",
   "icon-192.png",
   "icon-512.png",

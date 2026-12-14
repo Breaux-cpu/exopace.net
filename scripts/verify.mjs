@@ -124,12 +124,12 @@ const meshSw = read("mesh/sw.js");
 assert(mocSw.includes('"/mesh"') && mocSw.includes('"/radio"'), "MOC SW skips /mesh/ and /radio/");
 assert(mocSw.includes("/cesium/"), "MOC SW skips /cesium/");
 assert(mocSw.includes('p === "/env.js"') && !/const ASSETS = \[[^\]]*"\/env\.js"/.test(mocSw), "MOC SW no-stores env.js and does not pin it");
-assert(mocSw.includes("exopace-moc-v143"), "MOC SW cache bumped");
+assert(mocSw.includes("exopace-moc-v144"), "MOC SW cache bumped");
 {
   const lay = read("assets/exo-layout.js"), cam = read("cameras/index.html");
   assert(lay.includes("only rebuild when the markup differs") && !lay.includes('else global.addEventListener("load", centre)'), "Top nav is not rebuilt when it already matches and is centred before window load (no late largest paint on Cameras)");
     assert(read("mission/index.html").includes("<h1 style=") && read("mission/index.html").includes(">Mission</h1><h2 "), "Mission has one (visually hidden) h1 and an h2 before its panel h3s (axe heading-order)");
-  assert(read("radio/index.html").includes('rel="icon" href="/icon.svg"'), "Radio declares its icon (no /favicon.ico 404 in the console)");
+  assert(read("radio/index.html").includes('rel="icon" href="/favicon.svg"'), "Radio declares its icon (no /favicon.ico 404 in the console)");
   assert(read("index.html").includes('rel="preload" href="/assets/home-planet.webp" as="image"'), "Home preloads its hero image (the largest paint) ahead of the fonts");
 assert(!cam.includes("fonts.googleapis.com") && cam.includes("/assets/exo-fonts.css") && cam.includes('rel="preload" href="/assets/fonts/ibm-plex-sans-latin.woff2"') && existsSync(join(root, "assets/fonts/ibm-plex-sans-latin.woff2")), "Cameras shell self-hosts IBM Plex (no Google Fonts round trips)");
   for (const f of ["index.html", "404.html", "mesh/index.html", "signin/index.html", "system/index.html", "sentinel/index.html", "maps/index.html", "mission/index.html"]) {
@@ -177,7 +177,7 @@ assert(!/const ASSETS = \[[^\]]*["']\/index\.html["']/.test(mocSw) && !/const AS
 assert(mocSw.includes('p === "/index.html"') && mocSw.includes('p === "/"'), "MOC SW no-stores document so first paint is not a pinned ?v=");
 assert(read("mission/index.html").includes("z-index: 200") && read("mission/index.html").includes("transitionend"), "splash eats taps until fade hides it");
 assert(meshSw.includes("location.origin"), "Radio SW same-origin only");
-assert(meshSw.includes("exopace-mesh-v85"), "Radio SW cache bumped");
+assert(meshSw.includes("exopace-mesh-v86"), "Radio SW cache bumped");
 {
   const mh = read("mesh/index.html"), ma = read("mesh/app.js");
   assert(mh.includes('src="peertracks.js?v=1"') && ma.includes("ExoPeerTracks.gpx(S.peerTracks") && ma.includes('"peer:" + id'), "Mesh keeps peer position history on this phone and adds it to EXPORT GPX");
@@ -185,7 +185,7 @@ assert(meshSw.includes("exopace-mesh-v85"), "Radio SW cache bumped");
 }
 assert(!read("mesh/index.html").includes('src="three.min.js') && !read("mesh/index.html").includes('src="globe.js') && read("mesh/app.js").includes('loadScript("three.min.js?v=2")') && meshSw.includes('"three.min.js?v=2"'), "Mesh loads three.js + globe.js on first MAP open; SW still precaches three.js for offline");
 const mapsSw = read("maps/sw.js");
-assert(mapsSw.includes("exopace-maps-v74"), "Maps SW cache bumped");
+assert(mapsSw.includes("exopace-maps-v75"), "Maps SW cache bumped");
 assert(read("maps/index.html").includes('id="fm-wx-route"') && read("maps/app.js").includes("routewx.js?v=2") && mapsSw.includes("/maps/routewx.js?v=2"), "Route forecast button, lazy routewx.js and SW precache");
 assert(read("maps/index.html").includes('id="fm-rc-find"') && read("maps/app.js").includes("routecams.js?v=1") && mapsSw.includes("/maps/routecams.js?v=1") && read("maps/style.js").includes('source: "routecams"'), "Cameras along route: button, lazy routecams.js, SW precache, map layer");
 assert(/id="fm-slope-key"[\s\S]*?Not an avalanche forecast\.<\/strong>/.test(read("maps/index.html")), "Slope key says it is not an avalanche forecast");
