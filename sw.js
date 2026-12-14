@@ -1,4 +1,4 @@
-const CACHE = "exopace-moc-v135";
+const CACHE = "exopace-moc-v136";
 // Icons + manifest only. Never pin in-place HUD (index.html / env / overlay) —
 // a stale SW precache is how guests first-painted ?v=11 after ?v=13 published.
 const ASSETS = [
