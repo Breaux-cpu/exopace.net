@@ -465,11 +465,11 @@
       map.setPaintProperty("hill-esri", "raster-opacity", state.hill === "sharp" ? 0.72 : 0.38);
     }
     /* Contours are drawn tile by tile on the main thread (elevation decode, canvas, PNG). They wait for
-       the base map's first idle and at least 3.5 s after navigation start (6 s cap), so the map and HUD get the thread first. */
+       the base map's first idle, or 6 s, so the map and HUD get the thread first. */
     if (!map.__exoContoursOk && !map.__exoContoursWait) {
       map.__exoContoursWait = true;
       var release = function () { if (map.__exoContoursOk) return; map.__exoContoursOk = true; apply(map, state); };
-      map.once("idle", function () { setTimeout(release, Math.max(0, 3500 - performance.now())); });
+      map.once("idle", release);
       setTimeout(release, 6000);
     }
     show(map, "contours", state.contours !== "off" && map.__exoContoursOk === true);
