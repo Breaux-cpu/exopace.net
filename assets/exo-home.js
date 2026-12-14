@@ -18,23 +18,32 @@
     el.textContent = text;
   }
 
-  // Cams edge: same contract System reads.
-  var ctrl = typeof AbortController === "function" ? new AbortController() : null;
-  var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 8000);
-  fetch("https://cams.exopace.net/api/health", { cache: "no-store", signal: ctrl ? ctrl.signal : undefined })
-    .then(function (res) { return res.ok ? res.json() : Promise.reject(new Error("HTTP " + res.status)); })
-    .then(function (body) {
-      clearTimeout(timer);
-      var up = body && body.ok === true;
-      var full = up && !!body.mongo;
-      chip("hm-st-cams", full ? "ok" : "warn", full ? "Cams online" : "Cams degraded");
-      cell("hm-lv-cams", full ? "ok" : "warn", full ? "Online" : "Degraded");
-    })
-    .catch(function () {
-      clearTimeout(timer);
-      chip("hm-st-cams", "off", "Cams unreachable");
-      cell("hm-lv-cams", "off", "Unreachable");
-    });
+  // Cams edge: same contract System reads. Checked at load and again when the connection returns.
+  function checkCams() {
+    var ctrl = typeof AbortController === "function" ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 8000);
+    fetch("https://cams.exopace.net/api/health", { cache: "no-store", signal: ctrl ? ctrl.signal : undefined })
+      .then(function (res) { return res.ok ? res.json() : Promise.reject(new Error("HTTP " + res.status)); })
+      .then(function (body) {
+        clearTimeout(timer);
+        var up = body && body.ok === true;
+        var full = up && !!body.mongo;
+        chip("hm-st-cams", full ? "ok" : "warn", full ? "Cams online" : "Cams degraded");
+        cell("hm-lv-cams", full ? "ok" : "warn", full ? "Online" : "Degraded");
+      })
+      .catch(function () {
+        clearTimeout(timer);
+        chip("hm-st-cams", "off", "Cams unreachable");
+        cell("hm-lv-cams", "off", "Unreachable");
+      });
+  }
+  checkCams();
+  // The last answer is only true while this device has a connection.
+  window.addEventListener("offline", function () {
+    chip("hm-st-cams", "off", "Cams unknown");
+    cell("hm-lv-cams", "off", "Unknown · this device is offline");
+  });
+  window.addEventListener("online", checkCams);
 
   // Account: shared shell probe (cached per session).
   function paintAcct(state) {
