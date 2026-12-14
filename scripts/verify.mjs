@@ -185,7 +185,7 @@ assert(meshSw.includes("exopace-mesh-v81"), "Radio SW cache bumped");
 }
 assert(!read("mesh/index.html").includes('src="three.min.js') && !read("mesh/index.html").includes('src="globe.js') && read("mesh/app.js").includes('loadScript("three.min.js?v=2")') && meshSw.includes('"three.min.js?v=2"'), "Mesh loads three.js + globe.js on first MAP open; SW still precaches three.js for offline");
 const mapsSw = read("maps/sw.js");
-assert(mapsSw.includes("exopace-maps-v65"), "Maps SW cache bumped");
+assert(mapsSw.includes("exopace-maps-v67"), "Maps SW cache bumped");
 assert(read("maps/index.html").includes('id="fm-wx-route"') && read("maps/app.js").includes("routewx.js?v=2") && mapsSw.includes("/maps/routewx.js?v=2"), "Route forecast button, lazy routewx.js and SW precache");
 assert(read("maps/index.html").includes('id="fm-rc-find"') && read("maps/app.js").includes("routecams.js?v=1") && mapsSw.includes("/maps/routecams.js?v=1") && read("maps/style.js").includes('source: "routecams"'), "Cameras along route: button, lazy routecams.js, SW precache, map layer");
 assert(/id="fm-slope-key"[\s\S]*?Not an avalanche forecast\.<\/strong>/.test(read("maps/index.html")), "Slope key says it is not an avalanche forecast");
