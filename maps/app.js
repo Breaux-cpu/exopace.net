@@ -2420,7 +2420,7 @@
       navigator.geolocation.getCurrentPosition(function (pos) {
         map.flyTo({ center: [pos.coords.longitude, pos.coords.latitude], zoom: 14, duration: 1400, essential: true });
         setStatus("GPS FIX · you are on the map");
-      }, function () { setStatus("NO GPS fix · location was blocked or timed out"); }, { enableHighAccuracy: true, timeout: 8000 });
+      }, function (err) { setStatus(err && err.code === 1 ? "LOCATION BLOCKED · allow location for this site in the address bar, then tap My location again" : "NO GPS FIX · try again with a clear view of the sky, or pan the map by hand"); }, { enableHighAccuracy: true, timeout: 8000 });
     };
     $("fm-fit").onclick = zoomToScale;
     $("fm-pages").onclick = zoomToPages;
