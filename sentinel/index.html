@@ -8,10 +8,10 @@
   <meta name="description" content="EXOpace Sentinel. RF scan for body cams, plate readers, trackers, drones and glasses, plus watchlists and geofences against live air, sea, camera, and cached TLE feeds." />
   <title>EXOpace — Sentinel</title>
   <link rel="icon" href="/icon.svg" type="image/svg+xml" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=optional" media="print" onload="this.media='all'" />
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=optional" /></noscript>
+  <link rel="preload" href="/assets/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/ibm-plex-mono-500-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/ibm-plex-mono-600-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/exo-fonts.css">
   <link rel="stylesheet" href="/assets/exo-tokens.css" />
   <link rel="stylesheet" href="/assets/exo-modern.css?v=14" />
   <link rel="stylesheet" href="rf/rf.css?v=3" />
@@ -52,7 +52,7 @@
     <div class="rf-actions">
       <button type="button" id="rf-start" class="rf-cta" data-primary="true">Start BLE scan</button>
       <button type="button" id="rf-pick" class="rf-ghost">Pick a device</button>
-      <button type="button" id="rf-serial" class="rf-ghost" aria-label="Connect ESP32 over USB">ESP32 · USB</button>
+      <button type="button" id="rf-serial" class="rf-ghost" aria-label="ESP32 · USB: connect over USB">ESP32 · USB</button>
       <button type="button" id="rf-stop" class="rf-ghost">Stop</button>
     </div>
     <p class="rf-status" id="rf-status">Ready</p>

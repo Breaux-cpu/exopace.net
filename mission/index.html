@@ -33,23 +33,13 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="stylesheet" href="/cesium/Widgets/widgets.css" media="print" onload="this.media='all';this.onload=null" />
     <noscript><link rel="stylesheet" href="/cesium/Widgets/widgets.css" /></noscript>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- Was a render-blocking third-party stylesheet in front of a splash that
-         already falls back to ui-monospace. Load it async; the boot card paints
-         on the system mono either way. -->
-    <link
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=optional"
-      rel="stylesheet"
-      media="print"
-      onload="this.media='all';this.onload=null"
-    />
-    <noscript>
-      <link
-        href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=optional"
-        rel="stylesheet"
-      />
-    </noscript>
+    <!-- Self-hosted IBM Plex (same files Google served): no third-party stylesheet
+         or extra connections in front of the splash. font-display is optional, so
+         a late font never shifts the boot card. -->
+    <link rel="preload" href="/assets/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/ibm-plex-mono-500-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/ibm-plex-mono-600-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/assets/exo-fonts.css">
     <!-- Cesium.js is a 6 MB classic script. Do not preload it: the splash is
          the first paint, and the globe starts after that paint. -->
     <style>
