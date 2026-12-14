@@ -467,7 +467,12 @@ body:has(.sn-sheet[data-open="true"]) .sn-main {
 .rf-autostop select option { background: #0b0f14; color: #e6f0ea; }
 
 /* Reserve the filter row's space until ui.js paints it (keeps the page from jumping). */
-.rf-filters:empty { min-height: 112px; }
-@media (max-width: 380px) { .rf-filters:empty { min-height: 150px; } }
-@media (min-width: 700px) { .rf-filters:empty { min-height: 124px; } }
-@media (min-width: 1100px) { .rf-filters:empty { min-height: 82px; } }
+.rf-filters:empty { min-height: 148px; }
+@media (max-width: 400px) { .rf-filters:empty { min-height: 198px; } }
+@media (min-width: 700px) { .rf-filters:empty { min-height: 198px; } }
+@media (min-width: 800px) { .rf-filters:empty { min-height: 148px; } }
+@media (min-width: 1100px) { .rf-filters:empty { min-height: 98px; } }
+
+/* Touch targets: every filter chip is at least 44 px tall (the shared exo-modern rule forces 32-36). */
+html body:not(:has(#boot-void)) .rf-filters button:not(#rf-chip) { min-height: 44px !important; }
+.rf-filters { row-gap: 0; }
