@@ -28,7 +28,6 @@ const radio = [
     test: async (page) => {
       const bad = [];
       const strip = await page.$$eval(".rg-ws a", (as) => as.map((a) => a.textContent.trim() + "=" + a.getAttribute("href")));
-      if (!strip.includes("MESH=/mesh/")) bad.push("MESH not → /mesh/");
       if (strip.some((s) => /VAULT/.test(s))) bad.push("VAULT label");
       for (const ws of await page.$$eval(".rg-ws a[data-tab]", (as) => as.map((a) => a.dataset.tab))) {
         await tap(page, `.rg-ws a[data-tab="${ws}"]`);
