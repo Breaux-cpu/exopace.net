@@ -2822,7 +2822,6 @@
         hash: false,
         attributionControl: true,
         maxPitch: 70,
-        validateStyle: false, /* the style is built in style.js and checked by tests; skip MapLibre's runtime schema pass */
       });
     } catch (err) {
       setStatus("Map did not load · refresh the page");
