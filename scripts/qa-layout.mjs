@@ -9,6 +9,15 @@
  *   node scripts/qa-layout.mjs --shots --shot-dir /workspace/exopace-fold-shots
  *   node scripts/qa-layout.mjs --port 8765 --base http://127.0.0.1:8765
  *
+ * Browser: launches headless with SwiftShader WebGL flags (QA_NO_SWIFTSHADER=1 turns them off).
+ * On this box, runs against --base https://exopace.net sometimes abort with a Chrome "Target.createTarget" error partway through; local runs do not.
+ * Local runs serve from http://127.0.0.1, which cams.exopace.net does not allow: its CORS list
+ * and frame-ancestors only include https://exopace.net. So on a local run the Home/Sign-in cams
+ * status flows, the /cameras/ frame flows and /maintenance/ fail (27 flows) for origin reasons,
+ * not page bugs. The Radio strip flow also still expects the MESH link removed on purpose in
+ * 3521e16 (2 flows). For the 0/0 baseline run against the live origin:
+ *   node scripts/qa-layout.mjs --base https://exopace.net
+ *
  * Helpers add page flows in scripts/qa-flows/<name>.mjs as:
  *   export const flows = { maps: [ { name, test: async (page) => ({ ok, detail, untestable, skip }) } ] }
  */
@@ -190,7 +199,10 @@ async function main() {
   const browser = await puppeteer.launch({
     executablePath: chrome,
     headless: true,
-    args: ["--no-sandbox", "--disable-dev-shm-usage", "--hide-scrollbars"]
+    // SwiftShader gives WebGL (Cesium, Three.js) without a GPU; without it every Mission/Mesh
+    // flow fails on "WebGL context could not be created". Set QA_NO_SWIFTSHADER=1 to use the GPU.
+    args: ["--no-sandbox", "--disable-dev-shm-usage", "--hide-scrollbars",
+      ...(process.env.QA_NO_SWIFTSHADER ? [] : ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])]
   });
 
   const overlapRows = [];
