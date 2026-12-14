@@ -54,6 +54,30 @@
       pointer-events: none;
     }
     .cams-fallback a { pointer-events: auto; color: #7ee0ff; }
+    .cams-down {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: #04070d;
+    }
+    .cams-down[hidden] { display: none; }
+    .cams-down-card {
+      max-width: 420px;
+      border: 1px solid rgba(126, 224, 255, 0.28);
+      border-radius: 12px;
+      padding: 20px;
+      background: rgba(7, 14, 24, 0.96);
+      color: #d6e2e6;
+      font: 400 15px/1.5 "IBM Plex Sans", system-ui, sans-serif;
+    }
+    .cams-down-card h2 { margin: 0 0 8px; font: 500 20px/1.25 "IBM Plex Sans", system-ui, sans-serif; color: #fff; }
+    .cams-down-card p { margin: 0 0 12px; }
+    .cams-down-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    .cams-down-row .exo-btn { display: inline-flex; align-items: center; text-decoration: none; }
     .cams-visually-hidden {
       position: absolute;
       width: 1px;
@@ -92,6 +116,18 @@
     allow="fullscreen; geolocation"
     referrerpolicy="strict-origin-when-cross-origin"
   ></iframe>
+  <div class="cams-down" id="cams-down" hidden role="alert">
+    <div class="cams-down-card">
+      <h2 id="cams-down-h">Cameras is not answering</h2>
+      <p id="cams-down-why">The cameras server did not reply, so the map cannot load. The rest of EXOpace is not affected.</p>
+      <p>Wait a moment and try again. If it keeps failing, System shows whether the server is up.</p>
+      <div class="cams-down-row">
+        <button type="button" class="exo-btn" id="cams-down-retry">Try again</button>
+        <a class="exo-btn" href="/system/">Check System</a>
+        <a class="exo-btn" href="https://cams.exopace.net/map" rel="noopener">Open on cams.exopace.net</a>
+      </div>
+    </div>
+  </div>
   <noscript>
     <p class="cams-fallback">Cameras needs JavaScript for the map. <a href="https://cams.exopace.net/map">Open Cameras on cams.exopace.net</a></p>
   </noscript>
@@ -131,6 +167,37 @@
     }
     apply();
     window.addEventListener("hashchange", apply);
+
+    /* If the cameras server cannot be reached (offline, down, blocked), say so and offer a way out: the frame alone
+       would show the browser's blank error page. The check is a plain read of the server's public health answer. */
+    var down = document.getElementById("cams-down");
+    var why = document.getElementById("cams-down-why");
+    var retry = document.getElementById("cams-down-retry");
+    function showDown(offline) {
+      if (!down) return;
+      if (why) why.textContent = offline
+        ? "This device is offline, so the cameras map cannot load. Reconnect and it will try again by itself."
+        : "The cameras server did not reply, so the map cannot load. The rest of EXOpace is not affected.";
+      down.hidden = false;
+    }
+    function probe(reload) {
+      if (!down) return;
+      if (navigator.onLine === false) { showDown(true); return; }
+      var ctl = typeof AbortController === "function" ? new AbortController() : null;
+      var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 9000);
+      fetch(CAMS + "/api/health", { cache: "no-store", signal: ctl ? ctl.signal : undefined })
+        .then(function (res) {
+          clearTimeout(timer);
+          if (!res.ok) { showDown(false); return; }
+          var was = !down.hidden;
+          down.hidden = true;
+          if (reload || was) frame.setAttribute("src", frame.getAttribute("src"));
+        }, function () { clearTimeout(timer); showDown(navigator.onLine === false); });
+    }
+    if (retry) retry.addEventListener("click", function () { probe(true); });
+    window.addEventListener("online", function () { probe(true); });
+    window.addEventListener("offline", function () { showDown(true); });
+    probe(false);
 
     /* The framed cams page reports sign-in and sign-out (postMessage, checked
        origin and source). Re-ask cams /api/me so the top bar and the cached
