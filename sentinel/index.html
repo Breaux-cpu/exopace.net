@@ -84,6 +84,7 @@
       <button type="button" id="rf-export-csv" class="rf-ghost">Export CSV</button>
       <button type="button" id="rf-clear" class="rf-ghost">Clear local log</button>
     </div>
+    <p class="rf-quiet-note" id="rf-action-note" role="status" aria-live="polite" hidden></p>
     <button type="button" class="sn-fold" aria-expanded="false" aria-controls="sn-fold-caps">What works in this browser, and what needs hardware</button>
     <div class="sn-fold-body" id="sn-fold-caps" hidden>
       <p class="exo-kicker rf-section-kicker">Capability</p>
@@ -197,7 +198,7 @@
     if (body) body.hidden = !open;
   }));
 </script>
-<script type="module" src="rf/ui.js?v=3"></script>
+<script type="module" src="rf/ui.js?v=4"></script>
 <script src="/maps/mgrs.js" defer></script>
 <script src="/assets/exo-bus.js" defer></script>
 <script src="/assets/exo-state.js" defer></script>

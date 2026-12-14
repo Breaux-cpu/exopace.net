@@ -47,6 +47,14 @@ function say(text) {
   if (els.status) els.status.textContent = text;
 }
 
+/* Messages from the buttons on this screen also show right under them. The status line sits higher up the page
+   and is often scrolled out of view, so a tap on Export or Mark safe looked like it did nothing. */
+function sayHere(text) {
+  say(text);
+  const n = document.getElementById("rf-action-note");
+  if (n) { n.textContent = text; n.hidden = !text; }
+}
+
 function deviceKey(advert) {
   if (advert.mac) return "mac:" + advert.mac.toLowerCase();
   if (advert.id) return "id:" + advert.id;
@@ -309,12 +317,12 @@ function scanState(on) {
 }
 
 async function markSafe() {
-  if (!navigator.geolocation) { say("This browser cannot share location, so a safe place cannot be marked."); return; }
-  say("Finding your location…");
+  if (!navigator.geolocation) { sayHere("This browser cannot share location, so a safe place cannot be marked."); return; }
+  sayHere("Finding your location…");
   navigator.geolocation.getCurrentPosition(async (pos) => {
     const here = { lat: pos.coords.latitude, lon: pos.coords.longitude, accuracy: pos.coords.accuracy };
     if (here.accuracy > SAFE_RADIUS_M) {
-      say("Location is only good to " + Math.round(here.accuracy) + " m here, wider than a safe place. Try again outdoors or with Wi-Fi on.");
+      sayHere("Location is only good to " + Math.round(here.accuracy) + " m here, wider than a safe place. Try again outdoors or with Wi-Fi on.");
       return;
     }
     const places = placesNow().slice();
@@ -327,10 +335,10 @@ async function markSafe() {
     quietHere = insideSafe(places, fix);
     if (scanning) watchPlaces(true);
     paintQuiet();
-    say("Marked " + place.name + ". Alerts stay quiet within " + SAFE_RADIUS_M + " m of here.");
+    sayHere("Marked " + place.name + ". Alerts stay quiet within " + SAFE_RADIUS_M + " m of here.");
   }, (err) => {
-    if (err && err.code === 1) { geoDenied = true; paintQuiet(); say("Location permission denied, so no safe place was marked."); }
-    else say("Could not get a location. Try again.");
+    if (err && err.code === 1) { geoDenied = true; paintQuiet(); sayHere("Location permission denied, so no safe place was marked."); }
+    else sayHere("Could not get a location. Try again.");
   }, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
 }
 
@@ -423,14 +431,14 @@ if (els.serial) els.serial.addEventListener("click", onSerial);
 async function exportLog(kind) {
   const saved = await allDetections();
   if (!saved.length) {
-    say("NOTHING TO EXPORT YET · NO DETECTIONS ON THIS DEVICE");
+    sayHere("NOTHING TO EXPORT YET · NO DETECTIONS ON THIS DEVICE");
     return;
   }
   await shareOrDownload(kind);
-  say(`EXPORTED ${saved.length} ${saved.length === 1 ? "DETECTION" : "DETECTIONS"} · ${kind.toUpperCase()}`);
+  sayHere(`EXPORTED ${saved.length} ${saved.length === 1 ? "DETECTION" : "DETECTIONS"} · ${kind.toUpperCase()}`);
 }
-if (els.exportJson) els.exportJson.addEventListener("click", () => exportLog("json").catch((err) => say(String(err.message || err))));
-if (els.exportCsv) els.exportCsv.addEventListener("click", () => exportLog("csv").catch((err) => say(String(err.message || err))));
+if (els.exportJson) els.exportJson.addEventListener("click", () => exportLog("json").catch((err) => sayHere(String(err.message || err))));
+if (els.exportCsv) els.exportCsv.addEventListener("click", () => exportLog("csv").catch((err) => sayHere(String(err.message || err))));
 if (els.clear) {
   els.clear.addEventListener("click", async () => {
     await clearDetections();
@@ -439,7 +447,7 @@ if (els.clear) {
     if (els.alerts) els.alerts.replaceChildren();
     paintFilters();
     paintDevices();
-    say("LOG CLEARED · LOCAL ONLY");
+    sayHere("LOG CLEARED · LOCAL ONLY");
   });
 }
 bindLane();
@@ -459,10 +467,10 @@ if (els.autoStop) {
     settings.autoStopMin = Number(els.autoStop.value) || 0;
     await saveSettings(settings);
     if (scanning) scanState(true);
-    say(settings.autoStopMin ? "A scan now stops itself after " + settings.autoStopMin + " min." : "Scans run until you tap Stop.");
+    sayHere(settings.autoStopMin ? "A scan now stops itself after " + settings.autoStopMin + " min." : "Scans run until you tap Stop.");
   });
 }
-if (els.safeAdd) els.safeAdd.addEventListener("click", () => { markSafe().catch((err) => say(String(err.message || err))); });
+if (els.safeAdd) els.safeAdd.addEventListener("click", () => { markSafe().catch((err) => sayHere(String(err.message || err))); });
 if (navigator.getBattery) {
   navigator.getBattery().then((b) => {
     battery = b;
