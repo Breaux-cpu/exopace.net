@@ -657,7 +657,7 @@
       setStatus("ASKING THIS DEVICE FOR ITS POSITION…");
       navigator.geolocation.getCurrentPosition(function (pos) {
         applyFix({ lat: pos.coords.latitude, lon: pos.coords.longitude });
-      }, function () { setStatus("NO POSITION · location was blocked or timed out"); }, { enableHighAccuracy: true, timeout: 8000 });
+      }, function (err) { setStatus(err && err.code === 1 ? "LOCATION BLOCKED · allow location for this site in the address bar, or type latitude and longitude" : "NO POSITION · try again with a clear view of the sky, or type latitude and longitude"); }, { enableHighAccuracy: true, timeout: 8000 });
     } else if (act === "geo") {
       download(new TextEncoder().encode(JSON.stringify(geojson())), "exopace-link.geojson", "application/geo+json");
       setStatus("GEOJSON DOWNLOADED");
