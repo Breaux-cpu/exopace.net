@@ -1388,7 +1388,7 @@ function renderNodes() {
         + '<button class="btn" data-nact="share" data-nid="' + i + '" style="width:auto;min-width:52px">SHARE</button>'
         + '<button class="btn" data-nact="info" data-nid="' + i + '" style="width:auto;min-width:52px">INFO</button>'
         + '<button class="btn" data-nact="msg" data-nid="' + i + '" style="width:auto;min-width:52px">MSG</button>'
-        + '<button class="btn" data-nact="star" data-nid="' + i + '" style="width:auto;min-width:52px">' + (S.stars[i] ? "★" : "☆") + "</button>"
+        + '<button class="btn" data-nact="star" data-nid="' + i + '" style="width:auto;min-width:52px" aria-pressed="' + (S.stars[i] ? "true" : "false") + '" aria-label="Star this node" title="Star this node to keep it at the top">' + (S.stars[i] ? "★" : "☆") + "</button>"
         + "</div>"
       : "";
     return '<div class="card node heard-' + hs + '" data-nid="' + i + '" style="flex-wrap:wrap">'
