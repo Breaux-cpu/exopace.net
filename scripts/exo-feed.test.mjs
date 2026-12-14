@@ -38,7 +38,8 @@ test("the current ISS catalog is LIVE and shows its age", () => {
   assert.ok(feed.age > 0 && feed.age <= 7);
   assert.equal(feedLabel(feed.state, feed.age), "ORBIT DATA 24 HOURS OLD");
   assert.match(orbitNote(feed.state, feed.age, now), /^24 hours old · good until /);
-  assert.equal(staleAt(feed.age, now).getTime(), Math.round(issEpoch + 7 * 86400000));
+  // Within a millisecond: the epoch is a fraction of a day, so which way it rounds depends on the data.
+  assert.ok(Math.abs(staleAt(feed.age, now).getTime() - (issEpoch + 7 * 86400000)) <= 1);
 });
 
 test("an aged catalog is STALE and the pass is not exact", () => {

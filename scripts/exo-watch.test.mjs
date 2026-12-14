@@ -11,9 +11,12 @@ function check(name, ok) {
 const text = readFileSync(new URL("../tle/stations.txt", import.meta.url), "utf8");
 const birds = parseTle(text);
 const iss = birds.find((row) => row.norad === "25544");
-check("iss live or stale", (catalogNote(birds, "25544", Date.parse("2026-12-05T00:00:00Z")) === "LIVE" || catalogNote(birds, "25544", Date.parse("2026-12-05T00:00:00Z")) === "STALE") && iss && iss.l1.startsWith("1 25544"));
+// One day after the committed ISS epoch, so the test does not depend on when tle/ was last refreshed.
+const issEpoch = Date.UTC(2000 + Number(iss.l1.slice(18, 20)), 0, 1) + (Number(iss.l1.slice(20, 32)) - 1) * 86400000;
+const NOW = Math.round(issEpoch + 86400000);
+check("iss live or stale", (catalogNote(birds, "25544", NOW) === "LIVE" || catalogNote(birds, "25544", NOW) === "STALE") && iss && iss.l1.startsWith("1 25544"));
 check("unknown norad", catalogNote(birds, "99999") === "ERROR");
-const age = epochAgeDays(iss.l1, Date.parse("2026-12-05T00:00:00Z"));
+const age = epochAgeDays(iss.l1, NOW);
 check("epoch age", age >= 0 && age < 14);
 
 const a = { lat: 47.6, lon: -122.3 };
