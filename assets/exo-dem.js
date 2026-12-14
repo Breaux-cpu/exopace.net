@@ -65,10 +65,9 @@
     try { return await caches.open(CACHE); } catch (err) { return null; }
   }
 
-  async function record(z, x, y) {
-    var key = z + "/" + x + "/" + y;
-    if (mem.has(key)) return mem.get(key);
-    var req = "/api/terrain/" + key;
+  /* The tile response from the cache, or the network (and then cached). Null when neither has it. */
+  async function tileResponse(z, x, y) {
+    var req = "/api/terrain/" + z + "/" + x + "/" + y;
     var cache = await openCache();
     var res = cache ? await cache.match(req) : null;
     if (!res && root.navigator && root.navigator.onLine !== false) {
@@ -80,6 +79,19 @@
         }
       } catch (err) { res = null; }
     }
+    return res;
+  }
+
+  /* The encoded PNG for a tile, not decoded, for a worker to decode off the main thread. */
+  async function blob(z, x, y) {
+    var res = await tileResponse(z, x, y);
+    return res ? res.blob() : null;
+  }
+
+  async function record(z, x, y) {
+    var key = z + "/" + x + "/" + y;
+    if (mem.has(key)) return mem.get(key);
+    var res = await tileResponse(z, x, y);
     if (!res) return null;
     var bmp = await createImageBitmap(await res.blob());
     /* Decoding 65k pixels is its own task, so several tiles arriving together do not block the page. */
@@ -126,6 +138,7 @@
     decodeTerrarium: decodeTerrarium,
     xyz: xyz,
     record: record,
+    blob: blob,
     sample: sample,
     samplePath: samplePath,
     stats: stats,

@@ -325,9 +325,56 @@
     }
   }
 
+  /* Contour tiles are decoded, traced and encoded in a worker so the page stays free for the map and the HUD.
+     No worker, no OffscreenCanvas, or a worker that fails: the same drawing runs on the page below. */
+  var cw = null;
+  var cwBroken = false;
+  var cwId = 0;
+  var cwPending = new Map();
+  function contourWorker() {
+    if (cwBroken || cw) return cw;
+    if (typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined" || typeof createImageBitmap === "undefined") { cwBroken = true; return null; }
+    if (!root.EXO || !root.EXO.dem || !root.EXO.dem.blob || root.EXO.offlineHost) return null;
+    try {
+      cw = new Worker("/maps/contour-worker.js?v=1");
+      cw.onmessage = function (e) {
+        var p = cwPending.get(e.data.id);
+        if (!p) return;
+        cwPending.delete(e.data.id);
+        if (e.data.png) p.resolve(new Uint8Array(e.data.png));
+        else p.reject(new Error(e.data.error || "contour worker"));
+      };
+      cw.onerror = function () {
+        cwBroken = true;
+        cw = null;
+        cwPending.forEach(function (p) { p.reject(new Error("contour worker failed")); });
+        cwPending.clear();
+      };
+    } catch (err) { cwBroken = true; cw = null; }
+    return cw;
+  }
+  async function contourInWorker(z, x, y, interval) {
+    var w = contourWorker();
+    if (!w) return undefined;
+    var blob = await root.EXO.dem.blob(z, x, y);
+    if (!blob) return null;
+    return new Promise(function (resolve, reject) {
+      var id = ++cwId;
+      cwPending.set(id, { resolve: resolve, reject: reject });
+      w.postMessage({ id: id, blob: blob, interval: interval });
+    });
+  }
+
   async function contourPng(z, x, y, signal) {
     var interval = intervalFor(z);
     if (!interval) return null;
+    var n = 1 << z;
+    if (z >= 0 && z <= 15 && x >= 0 && y >= 0 && x < n && y < n) {
+      try {
+        var viaWorker = await contourInWorker(z, x, y, interval);
+        if (viaWorker !== undefined) return viaWorker;
+      } catch (err) { /* fall back to the page */ }
+    }
     var rec = await load(z, x, y, signal);
     if (!rec) return null;
     await yieldMain();
