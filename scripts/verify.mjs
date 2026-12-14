@@ -124,7 +124,7 @@ const meshSw = read("mesh/sw.js");
 assert(mocSw.includes('"/mesh"') && mocSw.includes('"/radio"'), "MOC SW skips /mesh/ and /radio/");
 assert(mocSw.includes("/cesium/"), "MOC SW skips /cesium/");
 assert(mocSw.includes('p === "/env.js"') && !/const ASSETS = \[[^\]]*"\/env\.js"/.test(mocSw), "MOC SW no-stores env.js and does not pin it");
-assert(mocSw.includes("exopace-moc-v139"), "MOC SW cache bumped");
+assert(mocSw.includes("exopace-moc-v140"), "MOC SW cache bumped");
 {
   const lay = read("assets/exo-layout.js"), cam = read("cameras/index.html");
   assert(lay.includes("only rebuild when the markup differs") && !lay.includes('else global.addEventListener("load", centre)'), "Top nav is not rebuilt when it already matches and is centred before window load (no late largest paint on Cameras)");
@@ -158,7 +158,7 @@ assert(read("_headers").includes("Cross-Origin-Opener-Policy: same-origin-allow-
 }
 {
   const sh = read("sentinel/index.html"), su = read("sentinel/rf/ui.js");
-  assert(sh.includes('id="rf-safe-add"') && sh.includes('id="rf-autostop"') && sh.includes("rf/ui.js?v=3") && su.includes('from "./quiet.js"') && su.includes("if (quietHere) { quietMuted++"), "Sentinel safe places quiet alerts (still logged) and auto-stop is offered");
+  assert(sh.includes('id="rf-safe-add"') && sh.includes('id="rf-autostop"') && sh.includes("rf/ui.js?v=4") && su.includes('from "./quiet.js"') && su.includes("if (quietHere) { quietMuted++"), "Sentinel safe places quiet alerts (still logged) and auto-stop is offered");
   assert(!/<script src="\/(maps|assets)\/[^"]+"><\/script>/.test(sh.split("</header>")[1] || ""), "Sentinel end-of-body helper scripts are deferred (not render-blocking)");
   const sj = read("sentinel/sentinel.js");
   assert(!/^import .*exo-orbit/m.test(sj) && sj.includes('import("../assets/exo-orbit.js")') && sj.includes('addEventListener("load", firstCheck'), "Sentinel loads orbit math on the first check, after paint");
