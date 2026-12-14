@@ -1,4 +1,4 @@
-const CACHE = "exopace-maps-v67";
+const CACHE = "exopace-maps-v69";
 const SHARED = ["/assets/exo-modern.css", "/assets/exo-tokens.css", "/assets/exo-tabs.js", "/assets/exo-cmd.js", "/assets/exo-link.js", "/assets/exo-bus.js",
   // Also loaded by /maps/ at start; without them an offline reload came up unstyled.
   "/assets/exo-layout.css", "/assets/exo-layout.js", "/assets/exo-dem.js", "/assets/exo-state.js", "/assets/exo-decide.js", "/assets/exo-config.js"];
@@ -12,7 +12,7 @@ const SHELL = [
   "/maps/measure.js?v=6",
   "/maps/sheets.js?v=10",
   "/maps/terrain.js?v=7",
-  "/maps/style.js?v=15",
+  "/maps/style.js?v=17",
   "/maps/print.js?v=8",
   "/maps/atak.js?v=3",
   "/maps/search.js?v=1",
