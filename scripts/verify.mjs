@@ -124,7 +124,7 @@ const meshSw = read("mesh/sw.js");
 assert(mocSw.includes('"/mesh"') && mocSw.includes('"/radio"'), "MOC SW skips /mesh/ and /radio/");
 assert(mocSw.includes("/cesium/"), "MOC SW skips /cesium/");
 assert(mocSw.includes('p === "/env.js"') && !/const ASSETS = \[[^\]]*"\/env\.js"/.test(mocSw), "MOC SW no-stores env.js and does not pin it");
-assert(mocSw.includes("exopace-moc-v134"), "MOC SW cache bumped");
+assert(mocSw.includes("exopace-moc-v136"), "MOC SW cache bumped");
 {
   const lay = read("assets/exo-layout.js"), cam = read("cameras/index.html");
   assert(lay.includes("only rebuild when the markup differs") && !lay.includes('else global.addEventListener("load", centre)'), "Top nav is not rebuilt when it already matches and is centred before window load (no late largest paint on Cameras)");
