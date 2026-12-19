@@ -1,4 +1,4 @@
-const CACHE = "exopace-maps-v77";
+const CACHE = "exopace-maps-v78";
 const SHARED = ["/assets/exo-modern.css", "/assets/exo-tokens.css", "/assets/exo-tabs.js", "/assets/exo-cmd.js", "/assets/exo-link.js", "/assets/exo-bus.js",
   // Also loaded by /maps/ at start; without them an offline reload came up unstyled.
   "/assets/exo-layout.css", "/assets/exo-layout.js", "/assets/exo-dem.js", "/assets/exo-state.js", "/assets/exo-decide.js", "/assets/exo-config.js"];
@@ -38,8 +38,15 @@ const SHELL = [
 "/favicon.svg",
 ];
 
+// Cloudflare Pages answers /maps/index.html with a 308 to /maps/, so a stored copy of it is a
+// redirected response, and the browser refuses a redirected response for a page load. Re-wrap it.
+function plain(res) {
+  if (!res || !res.redirected) return res;
+  return res.blob().then((body) => new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers }));
+}
+
 function mapsPage() {
-  return caches.match("/maps/").then((m) => m || caches.match("/maps/index.html"));
+  return caches.match("/maps/").then((m) => m || caches.match("/maps/index.html")).then(plain);
 }
 
 // Never hand respondWith an undefined value: that surfaces as a hard network error.
@@ -95,12 +102,12 @@ self.addEventListener("fetch", (event) => {
         });
       }
       return res;
-    }).catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => {
+    }).catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => (req.mode === "navigate" ? plain(hit) : hit)).then((hit) => {
       if (hit) return hit;
       if (shared(url)) return caches.match(url.pathname).then((s) => s || mapsPage());
       // Same file without ?query, then, for page loads only, the Field Maps page itself (/maps/ or /maps/index.html).
       // Scripts and data never get the HTML page back (that threw "Unexpected token '<'"); they get a plain 504.
-      return caches.match(url.pathname).then((s) => s || (req.mode === "navigate" ? mapsPage() : undefined)).then((s) => s || offline());
+      return caches.match(url.pathname).then((s) => (req.mode === "navigate" ? plain(s) : s)).then((s) => s || (req.mode === "navigate" ? mapsPage() : undefined)).then((s) => s || offline());
     })),
   );
 });
