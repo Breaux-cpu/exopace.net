@@ -16,9 +16,9 @@
   <link rel="preload" href="/assets/fonts/ibm-plex-mono-500-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/ibm-plex-mono-600-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/exo-fonts.css">
-<link rel="stylesheet" href="/assets/exo-modern.css?v=14" />
+<link rel="stylesheet" href="/assets/exo-modern.css?v=18" />
 <link rel="stylesheet" href="/assets/exo-tokens.css" />
-<link rel="stylesheet" href="/assets/exo-layout.css?v=7" data-exo-layout="1" />
+<link rel="stylesheet" href="/assets/exo-layout.css?v=9" data-exo-layout="1" />
 <link rel="stylesheet" href="maps.css?v=29" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="EXOpace" />
@@ -81,6 +81,9 @@
     <a href="/sentinel/">Sentinel</a>
     <a href="/system/">System</a>
   </nav>
+  <button type="button" class="exo-cmdbtn" aria-label="Open command palette" aria-keyshortcuts="Meta+K Control+K" aria-haspopup="dialog" aria-expanded="false" title="Jump to a page or command (Ctrl+K)">
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5 20.5 20.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+  </button>
 </header>
   <main class="fm-body" id="exo-main">
     <h1 class="fm-sr">Field Maps</h1>
@@ -541,8 +544,8 @@
       ["/assets/exo-decide.js",1],
       ["app.js?v=45"],
       ["layout.js?v=1"],
-      ["/assets/exo-layout.js?v=10",2],
-      ["/assets/exo-cmd.js?v=3"]];
+      ["/assets/exo-layout.js?v=11",2],
+      ["/assets/exo-cmd.js?v=4"]];
     var cdn = "https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js";
     function load() {
       var pending = list.map(function (item) {

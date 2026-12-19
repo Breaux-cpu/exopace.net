@@ -289,7 +289,10 @@
       link.href = "/signin/";
       link.setAttribute("data-state", "checking");
       link.innerHTML = '<span class="exo-acct-dot" aria-hidden="true"></span><span class="exo-acct-label">Account</span>';
-      bar.appendChild(link);
+      /* Keep the command palette button last, so adding Account does not push it sideways. */
+      var cmdBtn = bar.querySelector(":scope > .exo-cmdbtn");
+      if (cmdBtn) bar.insertBefore(link, cmdBtn);
+      else bar.appendChild(link);
     }
     if (/^\/signin\//.test(location.pathname || "")) link.setAttribute("aria-current", "page");
     return link;
@@ -479,3 +482,12 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 })(window);
+
+/* Command palette button: if tapped before exo-cmd.js has loaded, remember the tap and
+   exo-cmd.js opens the palette as soon as it runs. Does nothing once exo-cmd.js is present. */
+(function () {
+  document.addEventListener("click", function (e) {
+    var btn = e.target && e.target.closest && e.target.closest(".exo-cmdbtn");
+    if (btn && !window.EXO_CMD) window.__exoCmdPending = true;
+  }, true);
+})();
