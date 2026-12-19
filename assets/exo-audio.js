@@ -22,13 +22,13 @@
     style.textContent = ""
       + ".exo-au,.exo-au *{box-sizing:border-box}"
       + ".exo-au{max-width:100%;min-width:0;margin-top:10px}"
-      + ".exo-au canvas{width:100%;max-width:100%;height:auto;display:block;background:#04070D;border:1px solid rgba(126,224,255,.28);border-radius:12px}"
+      + ".exo-au canvas{width:100%;max-width:100%;height:auto;display:block;background:#07090b;border:1px solid #3a4858;border-radius:12px}"
       + ".exo-au__row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}"
-      + ".exo-au select,.exo-au input,.exo-au button{min-height:44px;max-width:100%;background:#04070D;color:#7EE0FF;border:1px solid rgba(126,224,255,.4);border-radius:10px;padding:0 10px;font:14px \"IBM Plex Mono\",ui-monospace,monospace}"
+      + ".exo-au select,.exo-au input,.exo-au button{min-height:44px;max-width:100%;background:#07090b;color:#7eb6d4;border:1px solid rgba(126,224,255,.4);border-radius:2px;padding:0 10px;font:14px \"IBM Plex Mono\",ui-monospace,monospace}"
       + ".exo-au button{letter-spacing:.06em;cursor:pointer}"
-      + ".exo-au__num{font-variant-numeric:tabular-nums;font-feature-settings:\"tnum\" 1;color:#FFB84D}"
-      + ".exo-au__log{max-height:160px;overflow:auto;margin:8px 0 0;padding:8px;background:rgba(4,7,13,.72);border:1px solid rgba(126,224,255,.22);border-radius:12px;backdrop-filter:blur(16px);color:#e7f4ef;font:12px/1.45 \"IBM Plex Mono\",ui-monospace,monospace}"
-      + ".exo-au__log b{color:#FFB84D;font-weight:600}"
+      + ".exo-au__num{font-variant-numeric:tabular-nums;font-feature-settings:\"tnum\" 1;color:#e5a23c}"
+      + ".exo-au__log{max-height:160px;overflow:auto;margin:8px 0 0;padding:8px;background:#0d1115;border:1px solid rgba(126,224,255,.22);border-radius:12px;backdrop-filter:none;color:#e7f4ef;font:12px/1.45 \"IBM Plex Mono\",ui-monospace,monospace}"
+      + ".exo-au__log b{color:#e5a23c;font-weight:600}"
       + ".exo-au__lead{margin:0 0 8px;color:#9fb0b4;font:13px/1.5 system-ui,sans-serif}";
     document.head.appendChild(style);
   }
@@ -209,7 +209,7 @@
     var sctx = spec.getContext("2d");
     var width = spec.width;
     var height = spec.height;
-    sctx.fillStyle = "#04070D";
+    sctx.fillStyle = "#07090b";
     sctx.fillRect(0, 0, width, height);
     sctx.beginPath();
     var step = Math.max(1, Math.floor(bins / width));
@@ -222,7 +222,7 @@
       if (x === 0) sctx.moveTo(x, y);
       else sctx.lineTo(x, y);
     }
-    sctx.strokeStyle = "#7EE0FF";
+    sctx.strokeStyle = "#7eb6d4";
     sctx.lineWidth = 1.5;
     sctx.stroke();
     sctx.beginPath();
@@ -232,7 +232,7 @@
       if (px === 0) sctx.moveTo(px, py);
       else sctx.lineTo(px, py);
     }
-    sctx.strokeStyle = "#FFB84D";
+    sctx.strokeStyle = "#e5a23c";
     sctx.stroke();
     if (!img) img = new Uint8ClampedArray(W * H * 4);
     img.copyWithin(W * 4, 0, (H - 1) * W * 4);

@@ -44,7 +44,7 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0 16px;
-  border-radius: 10px;
+  border-radius: 2px;
   font-family: var(--exo-sans);
   font-size: 14px;
   font-weight: 500;
@@ -54,15 +54,15 @@
 
 .rf-cta,
 .rf-deck button[data-primary="true"] {
-  color: #04070d !important;
-  background: #f4f8fb !important;
-  border: 1px solid #f4f8fb !important;
+  color: #07090b !important;
+  background: #e6ebf0 !important;
+  border: 1px solid #e6ebf0 !important;
   box-shadow: none !important;
 }
 
 .rf-cta:hover,
 .rf-deck button[data-primary="true"]:hover {
-  color: #04070d !important;
+  color: #07090b !important;
   background: #ffffff !important;
   border-color: #ffffff !important;
 }
@@ -71,7 +71,7 @@
 .rf-deck button[data-primary="true"][disabled] {
   color: var(--exo-muted) !important;
   background: transparent !important;
-  border: 1px solid rgba(198, 216, 226, 0.18) !important;
+  border: 1px solid #3a4858 !important;
   cursor: not-allowed;
 }
 
@@ -79,14 +79,14 @@
 .rf-deck button:not([data-primary="true"]) {
   color: var(--exo-text) !important;
   background: transparent !important;
-  border: 1px solid rgba(198, 216, 226, 0.16) !important;
+  border: 1px solid #3a4858 !important;
   box-shadow: none !important;
 }
 
 .rf-ghost:hover,
 .rf-deck button:not([data-primary="true"]):hover {
   color: var(--exo-cyan) !important;
-  border-color: rgba(126, 224, 255, 0.28) !important;
+  border-color: rgba(126, 182, 212, 0.28) !important;
   background: transparent !important;
 }
 
@@ -114,9 +114,9 @@
 
 .rf-alert {
   padding: 16px 18px;
-  border: 1px solid rgba(255, 184, 77, 0.35);
-  border-radius: 16px;
-  background: rgba(7, 12, 18, 0.86);
+  border: 1px solid rgba(229, 162, 60, 0.35);
+  border-radius: 2px;
+  background: #0d1115;
   color: var(--exo-text);
 }
 
@@ -205,14 +205,14 @@
 
 .rf-device {
   padding: 20px 22px;
-  border-radius: 16px;
-  background: rgba(7, 12, 18, 0.86);
-  border: 1px solid rgba(198, 216, 226, 0.14);
+  border-radius: 2px;
+  background: #0d1115;
+  border: 1px solid #26303b;
 }
 
 .rf-device h2 {
   margin: 0 0 8px;
-  color: #f4f8fb;
+  color: #e6ebf0;
   font-family: var(--exo-sans);
   font-size: 1.15rem;
   font-weight: 500;
@@ -220,7 +220,7 @@
 }
 
 .rf-device[data-tier="strong"] {
-  border-color: rgba(255, 184, 77, 0.4);
+  border-color: rgba(229, 162, 60, 0.4);
 }
 
 .rf-chip {
@@ -372,10 +372,10 @@
   max-height: 48vh;
   overflow: auto;
   padding: 8px 20px calc(10px + env(safe-area-inset-bottom));
-  background: rgba(4, 7, 13, 0.92);
-  border-top: 1px solid rgba(198, 216, 226, 0.12);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: rgba(9, 12, 16, 0.94);
+  border-top: 1px solid #26303b;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   box-shadow: none;
 }
 
@@ -459,12 +459,12 @@ body:has(.sn-sheet[data-open="true"]) .sn-main {
 .rf-quiet { margin: 18px 0 8px; }
 .rf-quiet-note { margin: 6px 0; font-size: 13px; line-height: 1.45; color: var(--exo-ink-2, #c9d4cf); }
 .rf-safe-list { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 6px; }
-.rf-safe-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border: 1px solid var(--exo-line, rgba(255,255,255,.14)); border-radius: 10px; font-size: 13px; }
-.rf-safe-list li[data-here="true"] { border-color: #3ecf6e; }
+.rf-safe-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border: 1px solid var(--exo-line, rgba(255,255,255,.14)); border-radius: 2px; font-size: 13px; }
+.rf-safe-list li[data-here="true"] { border-color: #5ec985; }
 .rf-quiet-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .rf-autostop { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; min-height: 44px; }
-.rf-autostop select { min-height: 44px; background: transparent; color: inherit; border: 1px solid var(--exo-line, rgba(255,255,255,.24)); border-radius: 10px; padding: 0 10px; font: inherit; }
-.rf-autostop select option { background: #0b0f14; color: #e6f0ea; }
+.rf-autostop select { min-height: 44px; background: transparent; color: inherit; border: 1px solid var(--exo-line, rgba(255,255,255,.24)); border-radius: 2px; padding: 0 10px; font: inherit; }
+.rf-autostop select option { background: #0b0f14; color: #e6ebf0; }
 
 /* Reserve the filter row's space until ui.js paints it (keeps the page from jumping). */
 .rf-filters:empty { min-height: 148px; }

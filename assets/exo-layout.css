@@ -5,16 +5,16 @@
 /* Fallback tokens if exo-tokens.css was not linked. Identical names; the tokens
    file wins when it loads after this one. exo-layout.js also injects tokens. */
 :root {
-  --exo-void: #04070d;
-  --exo-cyan: #7ee0ff;
-  --exo-amber: #ffb84d;
-  --exo-text: #f0f6fc;
-  --exo-muted: #9fb0b4;
-  --exo-line: rgba(186, 214, 226, 0.14);
-  --exo-line-btn: rgba(186, 214, 226, 0.18);
-  --exo-line-field: rgba(126, 224, 255, 0.22);
-  --exo-btn: rgba(8, 14, 22, 0.92);
-  --exo-inset: #060b14;
+  --exo-void: #07090b;
+  --exo-cyan: #7eb6d4;
+  --exo-amber: #e5a23c;
+  --exo-text: #e6ebf0;
+  --exo-muted: #8897a6;
+  --exo-line: #26303b;
+  --exo-line-btn: #3a4858;
+  --exo-line-field: rgba(126, 182, 212, 0.22);
+  --exo-btn: #11161c;
+  --exo-inset: #090c10;
   --exo-sans: "IBM Plex Sans", system-ui, sans-serif;
   --exo-mono: "IBM Plex Mono", ui-monospace, monospace;
   --exo-target: 44px;
@@ -141,7 +141,7 @@ a.exo-btn {
   padding: 0 14px;
   margin: 0;
   border: 1px solid var(--exo-line-btn);
-  border-radius: 10px;
+  border-radius: 2px;
   background: var(--exo-btn);
   color: var(--exo-text);
   font-family: var(--exo-mono);
@@ -172,17 +172,17 @@ a.exo-btn {
 .exo-btn[aria-pressed="true"],
 .exo-btn.is-on {
   color: var(--exo-cyan);
-  border-color: rgba(126, 224, 255, 0.7);
+  border-color: rgba(126, 182, 212, 0.7);
   box-shadow: inset 0 -1px 0 var(--exo-cyan);
 }
 .exo-btn-primary,
 .exo-btn.exo-btn-primary {
-  background: #f0f6fc;
-  color: #04070d;
-  border-color: #f0f6fc;
+  background: #e6ebf0;
+  color: #07090b;
+  border-color: #e6ebf0;
   font-weight: 600;
 }
-.exo-btn-primary:hover { background: #fff; color: #04070d; }
+.exo-btn-primary:hover { background: #fff; color: #07090b; }
 .exo-btn-ghost,
 .exo-btn.exo-btn-ghost {
   background: transparent;
@@ -191,7 +191,7 @@ a.exo-btn {
 }
 .exo-btn-danger,
 .exo-btn.exo-btn-danger {
-  color: #ff8a80;
+  color: #f06860;
   border-color: rgba(255, 138, 128, 0.45);
 }
 
@@ -221,7 +221,7 @@ a.exo-btn {
   width: 100%;
   padding: 0 12px;
   border: 1px solid var(--exo-line-field);
-  border-radius: 10px;
+  border-radius: 2px;
   background: var(--exo-inset);
   color: var(--exo-text);
   font: 15px/1.3 var(--exo-sans);
@@ -264,8 +264,8 @@ body.exo-sheet-open .exo-sheet:target {
   padding: 8px 16px calc(16px + var(--exo-sab));
   border: 1px solid var(--exo-line);
   border-bottom: 0;
-  border-radius: 16px 16px 0 0;
-  background: #0a121e;
+  border-radius: 2px 2px 0 0;
+  background: #0d1115;
   box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.45);
   overflow: hidden;
 }
@@ -459,8 +459,8 @@ html body .exo-acct {
   margin-left: auto;
   padding: 0 12px;
   border: 1px solid var(--exo-line-btn);
-  border-radius: 999px;
-  background: rgba(8, 14, 22, 0.7);
+  border-radius: 2px;
+  background: #11161c;
   color: var(--exo-muted);
   font-family: var(--exo-mono);
   font-size: 11px;
@@ -473,23 +473,23 @@ html body .exo-acct {
 }
 html body .exo-acct:hover { border-color: var(--exo-cyan); color: var(--exo-text); }
 html body .exo-acct:focus-visible { outline: 2px solid var(--exo-amber); outline-offset: 2px; }
-html body .exo-acct[aria-current="page"] { border-color: rgba(126, 224, 255, 0.45); }
+html body .exo-acct[aria-current="page"] { border-color: rgba(126, 182, 212, 0.45); }
 .exo-acct-dot {
   flex: 0 0 auto;
   width: 8px;
   height: 8px;
-  border-radius: 50%;
+  border-radius: 1px;
   background: transparent;
   box-shadow: inset 0 0 0 1.5px var(--exo-muted);
 }
-.exo-acct[data-state="in"] { color: var(--exo-cyan); border-color: rgba(126, 224, 255, 0.35); }
-.exo-acct[data-state="in"] .exo-acct-dot { background: var(--exo-cyan); box-shadow: 0 0 10px rgba(126, 224, 255, 0.7); }
+.exo-acct[data-state="in"] { color: var(--exo-ok, #5ec985); border-color: rgba(94, 201, 133, 0.45); }
+.exo-acct[data-state="in"] .exo-acct-dot { background: var(--exo-ok, #5ec985); box-shadow: none; }
 .exo-acct[data-state="out"] { color: var(--exo-amber); }
 .exo-acct[data-state="out"] .exo-acct-dot { box-shadow: inset 0 0 0 1.5px var(--exo-amber); }
 .exo-acct[data-state="error"] .exo-acct-dot { box-shadow: inset 0 0 0 1.5px rgba(159, 176, 180, 0.6); }
 /* Phones: the dot alone, a 44px target, so the surface row keeps its width. */
 @media (max-width: 719px) {
-  html body .exo-acct { padding: 0; width: var(--exo-target); border-radius: 50%; gap: 0; }
+  html body .exo-acct { padding: 0; width: var(--exo-target); border-radius: 2px; gap: 0; }
   html body .exo-acct .exo-acct-label {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
   }
@@ -511,8 +511,8 @@ html body .exo-acct[aria-current="page"] { border-color: rgba(126, 224, 255, 0.4
   padding: 0 16px;
   margin: 0;
   border: 1px solid var(--exo-line-btn);
-  border-radius: 10px;
-  background: rgba(8, 14, 22, 0.96);
+  border-radius: 2px;
+  background: #11161c;
   color: var(--exo-text);
   font-family: var(--exo-mono);
   font-size: 12px;
@@ -542,8 +542,8 @@ html body .exo-bar > .exo-cmdbtn {
   min-height: var(--exo-target);
   padding: 0;
   border: 1px solid var(--exo-line-btn);
-  border-radius: 50%;
-  background: rgba(8, 14, 22, 0.7);
+  border-radius: 2px;
+  background: #11161c;
   color: var(--exo-cyan);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;

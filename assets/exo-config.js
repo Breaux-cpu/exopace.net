@@ -1,8 +1,8 @@
 export const TOKENS = {
-  void: "#04070d",
+  void: "#07090b",
   glass: "rgba(10, 18, 30, 0.72)",
-  cyan: "#7ee0ff",
-  amber: "#ffb84d",
+  cyan: "#7eb6d4",
+  amber: "#e5a23c",
   text: "#f0f6fc",
   dim: "#9fb0b4",
   hairline: "rgba(126, 224, 255, 0.18)",
