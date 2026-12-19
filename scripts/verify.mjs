@@ -178,7 +178,7 @@ assert(mocSw.includes('p === "/index.html"') && mocSw.includes('p === "/"'), "MO
 assert(read("mission/index.html").includes("z-index: 200") && read("mission/index.html").includes("transitionend"), "splash eats taps until fade hides it");
 assert(meshSw.includes("location.origin"), "Radio SW same-origin only");
 assert(meshSw.includes('k.startsWith("exopace-mesh")') && mocSw.includes('k.startsWith("exopace-moc")'), "Mesh and MOC SWs only delete their own old caches, never Field Maps or DEM caches");
-assert(meshSw.includes("exopace-mesh-v91"), "Radio SW cache bumped");
+assert(meshSw.includes("exopace-mesh-v92"), "Radio SW cache bumped");
 {
   const mh = read("mesh/index.html"), ma = read("mesh/app.js");
   assert(mh.includes('src="peertracks.js?v=1"') && ma.includes("ExoPeerTracks.gpx(S.peerTracks") && ma.includes('"peer:" + id'), "Mesh keeps peer position history on this phone and adds it to EXPORT GPX");
@@ -1004,7 +1004,7 @@ assert(read("sw.js").includes("/tle/"), "MOC SW skips /tle/ so the snapshot is n
   const now = 2e9;
   assert(hd.state && hd.state(now - 60, now) === "live" && hd.state(now - 600, now) === "stale" && hd.state(now - 7200, now) === "lost" && hd.state(now - 90000, now) === "gone", "Mesh heard tiers: live <5 min, stale <30 min, lost <24 h, gone after");
   assert(hd.words && hd.words(now - 720, now) === "last heard 12 min ago", "Mesh says when each node was last heard");
-  assert(h.includes('<script src="heard.js?v=1"></script>') && h.includes("Why isn't my node on the map?") && h.includes('id="peerAge"'), "Mesh map has the stale summary and the why-not-on-map guide");
+  assert((h.includes('<script src="heard.js?v=1"></script>') || h.includes('<script defer src="heard.js?v=1"></script>')) && h.includes("Why isn't my node on the map?") && h.includes('id="peerAge"'), "Mesh map has the stale summary and the why-not-on-map guide");
   assert(a.includes("H.dim(st)") && a.includes("heard-' + hs") && !a.includes("if (n.quiet) return;"), "Mesh dims stale nodes instead of hiding them at 30 min");
   assert(sw.includes("globe|heard)"), "Mesh SW fetches heard.js fresh");
 }
