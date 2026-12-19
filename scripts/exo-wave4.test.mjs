@@ -330,10 +330,10 @@ test("sbom hashes owned assets and the watchdog only restarts terrawatch", () =>
   assert.equal(watchdog.includes("terrawatch-mongo"), false);
   assert.equal(watchdog.includes("docker rm"), false);
   const css = readFileSync(new URL("./assets/exo-modern.css", root), "utf8");
-  assert.equal(css.includes("#04070d"), true);
-  assert.equal(css.includes("#7ee0ff"), true);
-  assert.equal(css.includes("#ffb84d"), true);
-  assert.equal(/\.exo-wave-btn \{[^}]*border-radius:\s*10px/.test(css), true);
+  assert.equal(css.includes("#07090b"), true);
+  assert.equal(css.includes("#7eb6d4"), true);
+  assert.equal(css.includes("#e5a23c"), true);
+  assert.equal(/\.exo-wave-btn \{[^}]*border-radius:\s*2px/.test(css), true);
   const radio = readFileSync(new URL("./radio/index.html", root), "utf8");
   assert.equal(radio.includes('src="../assets/exo-amc.js"'), true);
   assert.equal(radio.includes('src="/assets/'), false);

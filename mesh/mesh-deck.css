@@ -22,7 +22,7 @@ html body.mx-page .mx-head {
   padding: 8px 12px;
   padding-left: max(12px, env(safe-area-inset-left));
   padding-right: max(12px, env(safe-area-inset-right));
-  background: rgba(4, 7, 13, 0.9);
+  background: rgba(9, 12, 16, 0.94);
   border-bottom: 1px solid rgba(198, 216, 226, 0.1);
 }
 html body.mx-page .callsign { font-size: 17px; font-weight: 600; letter-spacing: 0.08em; color: var(--exo-text); }
@@ -32,10 +32,10 @@ html body.mx-page #hMeter:not([hidden]) + .link { margin-left: 0; }
 html body.mx-page #btnConn {
   min-height: 44px !important;
   padding: 0 16px !important;
-  border-radius: 999px !important;
-  color: #04070d !important;
-  background: #f4f8fb !important;
-  border: 1px solid #f4f8fb !important;
+  border-radius: 2px !important;
+  color: #080a0c !important;
+  background: var(--exo-amber, #e5a23c) !important;
+  border: 1px solid var(--exo-amber, #e5a23c) !important;
   font: 600 11px/1 var(--exo-mono) !important;
   letter-spacing: 0.14em !important;
 }
@@ -56,7 +56,7 @@ html body.mx-page nav.exo-comms {
   margin: 0;
   padding: 0 max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left));
   overflow: hidden;
-  background: rgba(4, 7, 13, 0.9);
+  background: rgba(9, 12, 16, 0.94);
   border: 0;
   border-bottom: 1px solid rgba(198, 216, 226, 0.1);
   box-shadow: none;
@@ -90,7 +90,7 @@ html body.mx-page #scr-map.screen.active { padding: 0; max-width: none; }
 html body.mx-page #scr-nodes { padding-bottom: 24px; }
 html body.mx-page h2 { margin: 18px 0 10px; }
 html body.mx-page .screen > h2:first-child { margin-top: 4px; }
-html body.mx-page .card { border-radius: 14px !important; box-shadow: none !important; }
+html body.mx-page .card { border-radius: 2px !important; box-shadow: none !important; }
 html body.mx-page .sub { color: var(--exo-muted); line-height: 1.45; }
 html body.mx-page .big { color: var(--exo-text); font-weight: 400; }
 
@@ -106,11 +106,11 @@ html body.mx-page #composer select {
   font: 500 11px/1.2 var(--exo-mono) !important;
   letter-spacing: 0.12em !important;
   white-space: normal;
-  color: var(--exo-text, #f0f6fc) !important;
-  background: rgba(8, 14, 22, 0.94) !important;
-  border: 1px solid rgba(198, 216, 226, 0.22) !important;
+  color: var(--exo-text, #e6ebf0) !important;
+  background: #11161c !important;
+  border: 1px solid #3a4858 !important;
 }
-html body.mx-page main .btn.primary { color: #04070d !important; background: #f4f8fb !important; border-color: #f4f8fb !important; }
+html body.mx-page main .btn.primary { color: #080a0c !important; background: var(--exo-amber, #e5a23c) !important; border-color: var(--exo-amber, #e5a23c) !important; }
 html body.mx-page main label.btn { display: flex; align-items: center; justify-content: center; cursor: pointer; }
 html body.mx-page .row { gap: 8px; }
 
@@ -128,7 +128,7 @@ html body.mx-page #qtx {
 html body.mx-page #qtx[hidden] { display: none !important; }
 html body.mx-page .mx-tools::-webkit-scrollbar,
 html body.mx-page #qtx::-webkit-scrollbar { display: none; }
-html body.mx-page :is(.mx-tools, #qtx) > .btn { flex: 0 0 auto; width: auto; border-radius: 999px !important; white-space: nowrap; }
+html body.mx-page :is(.mx-tools, #qtx) > .btn { flex: 0 0 auto; width: auto; border-radius: 2px !important; white-space: nowrap; }
 html body.mx-page #chatEmpty { margin-bottom: 10px; }
 html body.mx-page #chatSearch { margin-bottom: 10px !important; }
 
@@ -141,7 +141,7 @@ html body.mx-page #composer {
   min-height: var(--mx-composer);
   gap: 8px;
   padding: 10px max(12px, env(safe-area-inset-right)) calc(10px + var(--kb)) max(12px, env(safe-area-inset-left));
-  background: rgba(4, 7, 13, 0.96);
+  background: rgba(9, 12, 16, 0.94);
   border-top: 1px solid rgba(198, 216, 226, 0.1);
 }
 html body.mx-page #composer select { flex: 0 0 auto; width: 76px; max-width: 96px; padding: 0 8px; }
@@ -160,8 +160,8 @@ html body.mx-page nav.exo-tabs {
   margin: 0;
   padding: 0 env(safe-area-inset-right) var(--mx-b) env(safe-area-inset-left);
   overflow: hidden;
-  background: rgba(4, 7, 13, 0.96);
-  border-top: 1px solid rgba(198, 216, 226, 0.14);
+  background: rgba(9, 12, 16, 0.94);
+  border-top: 1px solid #26303b;
   box-shadow: none;
   -webkit-mask-image: none;
   mask-image: none;
@@ -182,11 +182,11 @@ html body.mx-page nav.exo-tabs > button {
 html body.mx-page nav.exo-tabs > button.active {
   color: var(--exo-text) !important;
   box-shadow: inset 0 2px 0 var(--exo-cyan) !important;
-  background: linear-gradient(180deg, rgba(126, 224, 255, 0.08), transparent 70%) !important;
+  background: linear-gradient(180deg, rgba(126, 182, 212, 0.08), transparent 70%) !important;
 }
 
 /* Map: layer chips across the top, tools across the bottom — no stacked floaters */
-html body.mx-page .mapwrap { background: #05080d; min-height: 220px; }
+html body.mx-page .mapwrap { background: #090c10; min-height: 220px; }
 html body.mx-page .mapst {
   left: 8px;
   right: 8px;
@@ -206,11 +206,11 @@ html body.mx-page .mapst label {
   flex: 0 0 auto;
   min-height: 44px;
   padding: 0 12px 0 10px;
-  border: 1px solid rgba(198, 216, 226, 0.16);
-  border-radius: 999px;
-  background: rgba(4, 7, 13, 0.82);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid #3a4858;
+  border-radius: 2px;
+  background: rgba(9, 12, 16, 0.94);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   color: var(--exo-steel);
   letter-spacing: 0.12em;
 }
@@ -237,19 +237,19 @@ html body.mx-page .mx-maptools #btnTapDrop {
   flex: 0 0 auto;
   width: auto;
   min-width: 0;
-  border-radius: 999px !important;
-  background: rgba(4, 7, 13, 0.86) !important;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  border-radius: 2px !important;
+  background: rgba(9, 12, 16, 0.94) !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   white-space: nowrap;
 }
-html body.mx-page .mx-maptools .btn.primary { color: #04070d !important; background: #f4f8fb !important; }
+html body.mx-page .mx-maptools .btn.primary { color: #080a0c !important; background: var(--exo-amber, #e5a23c) !important; }
 html body.mx-page .mapsec { margin: 10px; }
 
 /* NET */
 html body.mx-page #scr-nodes > .row:not(.mx-tools) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 html body.mx-page .mx-topo .exo-wave { margin: 0 0 12px; min-height: 44px; }
-html body.mx-page #exo-mesh-graph { width: 100%; height: auto; display: block; border-radius: 10px; background: #05080d; border: 1px solid rgba(198, 216, 226, 0.1); }
+html body.mx-page #exo-mesh-graph { width: 100%; height: auto; display: block; border-radius: 2px; background: #090c10; border: 1px solid rgba(198, 216, 226, 0.1); }
 html body.mx-page .grid2 { gap: 10px; }
 
 /* Link sheet */
@@ -258,13 +258,13 @@ html body.mx-page #sheet .sheet {
   max-height: 88dvh;
   overflow-y: auto;
   padding: 20px 16px calc(16px + var(--mx-b));
-  border-radius: 20px 20px 0 0 !important;
-  background: rgba(7, 12, 18, 0.98) !important;
+  border-radius: 2px 2px 0 0 !important;
+  background: #0d1115 !important;
 }
 html body.mx-page #sheet .opt {
   min-height: 64px !important;
   padding: 14px 16px !important;
-  border-radius: 14px !important;
+  border-radius: 2px !important;
   text-align: left;
   text-transform: none !important;
   letter-spacing: 0 !important;
@@ -278,8 +278,8 @@ html body.mx-page #sheet [data-usb-node-status] { margin: 4px 2px 8px; color: va
 html body.mx-page #navHud {
   bottom: calc(var(--mx-tab) + var(--mx-b) + 8px);
   background: rgba(7, 12, 18, 0.96);
-  border-color: rgba(255, 184, 77, 0.6);
-  border-radius: 14px;
+  border-color: rgba(229, 162, 60, 0.6);
+  border-radius: 2px;
 }
 html body.mx-page:has(#scr-chat.active) #navHud { bottom: calc(var(--mx-tab) + var(--mx-b) + var(--mx-composer) + 8px); }
 /* Link sheet is modal: the tab bar beneath stops taking taps */
@@ -346,10 +346,10 @@ html body.mx-page:has(#scr-chat.active) #toast { bottom: calc(var(--mx-tab) + va
     text-align: left;
     min-height: 48px !important;
     padding: 0 14px !important;
-    border-radius: 10px !important;
+    border-radius: 2px !important;
   }
   html body.mx-page nav.exo-tabs > button.active {
-    background: rgba(126, 224, 255, 0.07) !important;
+    background: rgba(126, 182, 212, 0.07) !important;
     box-shadow: inset 2px 0 0 var(--exo-cyan) !important;
   }
   html body.mx-page nav.exo-comms {
@@ -361,8 +361,8 @@ html body.mx-page:has(#scr-chat.active) #toast { bottom: calc(var(--mx-tab) + va
     border: 0;
     border-top: 1px solid rgba(198, 216, 226, 0.1);
   }
-  html body.mx-page nav.exo-comms a { justify-content: flex-start; padding: 0 10px; border-radius: 10px; }
-  html body.mx-page nav.exo-comms a[aria-current="page"] { box-shadow: none; background: rgba(126, 224, 255, 0.07); }
+  html body.mx-page nav.exo-comms a { justify-content: flex-start; padding: 0 10px; border-radius: 2px; }
+  html body.mx-page nav.exo-comms a[aria-current="page"] { box-shadow: none; background: rgba(126, 182, 212, 0.07); }
   html body.mx-page .screen { padding: 22px clamp(16px, 3vw, 32px) 28px; }
   html body.mx-page #scr-chat.screen.active { padding-bottom: 0; }
   html body.mx-page #composer { margin: 0 calc(-1 * clamp(16px, 3vw, 32px)); padding-bottom: calc(10px + var(--mx-b) + var(--kb)); }
@@ -371,7 +371,7 @@ html body.mx-page:has(#scr-chat.active) #toast { bottom: calc(var(--mx-tab) + va
   html body.mx-page #toast { left: calc(var(--mx-rail) + (100vw - var(--mx-rail)) / 2); bottom: calc(20px + var(--mx-b) + var(--kb)); }
   html body.mx-page:has(#scr-chat.active) #toast { bottom: calc(var(--mx-composer) + 20px + var(--kb)); }
   html body.mx-page #sheet { align-items: center; justify-content: center; }
-  html body.mx-page #sheet .sheet { width: min(520px, calc(100% - 32px)); border-radius: 20px !important; border: 1px solid rgba(198, 216, 226, 0.14) !important; padding-bottom: 18px; }
+  html body.mx-page #sheet .sheet { width: min(520px, calc(100% - 32px)); border-radius: 2px !important; border: 1px solid #26303b !important; padding-bottom: 18px; }
   html body.mx-page #scr-map .mapwrap { min-height: 320px; }
 }
 /* Landscape phones: drop the clock strip so the screen keeps its height */
@@ -389,24 +389,45 @@ html body.mx-page:has(#scr-chat.active) #toast { bottom: calc(var(--mx-tab) + va
 
 /* Audit fixes 2: page title, no-node intro, dark composer. */
 html body.mx-page h1.callsign { margin: 0; line-height: 1.2; }
-html body.mx-page .mx-intro { margin-top: 10px; line-height: 1.5; color: var(--exo-muted, #9fb0b4); }
-html body.mx-page .mx-intro b { color: var(--exo-text, #f0f6fc); font-weight: 600; }
+html body.mx-page .mx-intro { margin-top: 10px; line-height: 1.5; color: var(--exo-muted, #8897a6); }
+html body.mx-page .mx-intro b { color: var(--exo-text, #e6ebf0); font-weight: 600; }
 html body.mx-page .mx-intro[hidden] { display: none !important; }
 html body.mx-page #chatText {
-  background: rgba(10, 18, 30, 0.78);
-  color: var(--exo-text, #f0f6fc);
-  border: 1px solid rgba(126, 224, 255, 0.22);
+  background: #0d1115;
+  color: var(--exo-text, #e6ebf0);
+  border: 1px solid rgba(126, 182, 212, 0.22);
   color-scheme: dark;
 }
-html body.mx-page #chatText::placeholder { color: var(--exo-muted, #9fb0b4); }
+html body.mx-page #chatText::placeholder { color: var(--exo-muted, #8897a6); }
 html body.mx-page #chatText:disabled { opacity: 0.7; cursor: not-allowed; }
 
 /* Favorite bookmark icon (replaces the star glyph). Outline = not a favorite, filled amber = favorite. */
 .fav-ico { display: inline-block; vertical-align: middle; width: 20px; height: 20px; color: currentColor; pointer-events: none; }
-.fav-ico.is-on { color: var(--amber, #ffb454); }
+.fav-ico.is-on { color: var(--amber, #e5a23c); }
 button[data-nact="star"] { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; }
 .nm .fav-mark { display: inline-flex; vertical-align: -3px; margin-left: 2px; }
 .nm .fav-mark .fav-ico { width: 14px; height: 14px; }
 
 /* Message box is a 44 px touch target (was 41 px). */
 html body.mx-page #chatText { min-height: 44px; box-sizing: border-box; }
+
+/* —— Modern Defense C2 Mesh Deck —— */
+.card,
+.panel,
+.sheet,
+.modal,
+.dialog,
+#composer {
+  background-color: var(--exo-surface-1, #0d1115);
+  border-color: var(--exo-line, #26303b);
+  border-radius: 2px !important;
+}
+.card,
+.modal,
+.dialog {
+  background-image: var(--exo-brackets);
+}
+nav button[aria-selected="true"],
+nav button.on {
+  box-shadow: inset 0 -2px 0 var(--exo-amber, #e5a23c);
+}

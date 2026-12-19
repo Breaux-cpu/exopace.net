@@ -1,11 +1,10 @@
 /* Shared obsidian canvas. The same glow on every page. */
 html,
 body {
-  background-color: #04070d;
-  background-image:
-    radial-gradient(70% 50% at 100% 0%, rgba(126, 224, 255, 0.05), transparent 58%),
-    linear-gradient(180deg, #060a10 0%, #04070d 38%, #04070d 100%);
-  background-repeat: no-repeat;
+  background-color: #07090b;
+  background-image: radial-gradient(rgba(126, 182, 212, 0.08) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-repeat: repeat;
   background-attachment: fixed;
 }
 
@@ -18,29 +17,29 @@ body {
 button,
 button.b,
 .btn {
-  border-radius: 10px;
+  border-radius: 2px;
 }
 
 
 /* Shared chrome. Prefixed tokens so this file cannot override the Mission bundle :root names. */
 :root {
-  --exo-void: #04070d;
-  --exo-cyan: #7ee0ff;
-  --exo-amber: #ffb84d;
-  --exo-text: #f0f6fc;
-  --exo-muted: #9fb0b4;
-  --exo-line: rgba(126, 224, 255, 0.16);
-  --exo-line-btn: rgba(126, 224, 255, 0.24);
-  --exo-line-field: rgba(126, 224, 255, 0.22);
-  --exo-surface: rgba(10, 18, 30, 0.78);
-  --exo-btn: rgba(10, 18, 30, 0.72);
-  --exo-inset: #060b14;
-  --exo-glass: rgba(10, 18, 30, 0.78);
+  --exo-void: #07090b;
+  --exo-cyan: #7eb6d4;
+  --exo-amber: #e5a23c;
+  --exo-text: #e6ebf0;
+  --exo-muted: #8897a6;
+  --exo-line: rgba(126, 182, 212, 0.16);
+  --exo-line-btn: rgba(126, 182, 212, 0.24);
+  --exo-line-field: rgba(126, 182, 212, 0.22);
+  --exo-surface: #0d1115;
+  --exo-btn: #0d1115;
+  --exo-inset: #090c10;
+  --exo-glass: #0d1115;
   --exo-sans: "IBM Plex Sans", system-ui, sans-serif;
   --exo-mono: "IBM Plex Mono", ui-monospace, monospace;
   --exo-text-sm: clamp(0.8125rem, 0.78rem + 0.16vw, 0.9375rem);
   --exo-bar-h: calc(57px + env(safe-area-inset-top));
-  --exo-steel: #c5d4de;
+  --exo-steel: #9aa8b6;
   --exo-metal-edge: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(0, 0, 0, 0.4);
 }
 
@@ -95,11 +94,11 @@ button.b,
   min-height: var(--exo-bar-h);
   margin: 0;
   padding: calc(6px + env(safe-area-inset-top)) 12px 6px;
-  background: rgba(4, 7, 13, 0.9);
-  border-bottom: 1px solid rgba(198, 216, 226, 0.12);
+  background: rgba(9, 12, 16, 0.94);
+  border-bottom: 1px solid #26303b;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(20px) saturate(130%);
-  -webkit-backdrop-filter: blur(20px) saturate(130%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   color: var(--exo-text);
   font-family: var(--exo-sans);
   font-size: var(--exo-text-sm);
@@ -116,7 +115,7 @@ button.b,
   margin-right: 8px;
   padding: 0 12px 0 0;
   border: 0;
-  border-right: 1px solid rgba(198, 216, 226, 0.16);
+  border-right: 1px solid #3a4858;
   border-radius: 0;
   color: var(--exo-amber);
   font-family: var(--exo-mono);
@@ -171,7 +170,7 @@ button.b,
   min-width: 44px;
   padding: 0 12px;
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: 2px;
   color: var(--exo-muted);
   font-family: var(--exo-sans);
   font-size: var(--exo-text-sm);
@@ -210,8 +209,8 @@ button.b,
   overflow-x: auto;
   margin: 0;
   padding: 4px 12px;
-  background: rgba(4, 7, 13, 0.92);
-  border-bottom: 1px solid rgba(126, 224, 255, 0.25);
+  background: rgba(9, 12, 16, 0.94);
+  border-bottom: 1px solid rgba(126, 182, 212, 0.25);
 }
 
 .exo-comms a {
@@ -235,23 +234,23 @@ body:has(#decode) > header:not(.exo-bar) {
 }
 
 body:has(#decode) {
-  --bg: #03060b;
-  --bg2: #03060b;
+  --bg: #07090b;
+  --bg2: #07090b;
   --card: #07111a;
   --card2: #0a1622;
   --line: #163246;
   --text: #e7f6ff;
   --muted: #a9c0ce;
-  --accent: #7ee0ff;
-  --accent2: #7ee0ff;
-  --warn: #ffe08a;
+  --accent: #7eb6d4;
+  --accent2: #7eb6d4;
+  --warn: #f0b354;
   color: var(--text);
   font-family: var(--exo-sans);
 }
 
 body:has(#decode) h1::before {
   background: var(--exo-cyan);
-  box-shadow: 0 0 12px rgba(126, 224, 255, 0.4);
+  box-shadow: 0 0 12px rgba(126, 182, 212, 0.4);
 }
 
 body:has(#decode) nav button.on,
@@ -280,7 +279,7 @@ body:has(#decode) a.b.alt {
 
 body:has(#decode) button.b.stop {
   color: #ffd0c8;
-  border-color: #f87171;
+  border-color: #e5534b;
   background: transparent;
 }
 
@@ -370,14 +369,14 @@ body:has(#composer) nav.exo-tabs > button {
 .exo-cmd[hidden] { display: none; }
 .exo-cmd__panel {
   width: min(560px, 100%);
-  background: rgba(4, 7, 13, 0.72);
-  border: 1px solid rgba(126, 224, 255, 0.35);
-  border-radius: 16px;
+  background: rgba(9, 12, 16, 0.94);
+  border: 1px solid rgba(126, 182, 212, 0.35);
+  border-radius: 2px;
   box-shadow: 0 18px 50px -36px #000;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
-.exo-cmd__head { display: flex; align-items: stretch; border-bottom: 1px solid rgba(126, 224, 255, 0.28); }
+.exo-cmd__head { display: flex; align-items: stretch; border-bottom: 1px solid rgba(126, 182, 212, 0.28); }
 .exo-cmd__head .exo-cmd__q { border-bottom: 0; flex: 1 1 auto; min-width: 0; }
 .exo-cmd__close {
   flex: 0 0 auto;
@@ -390,21 +389,21 @@ body:has(#composer) nav.exo-tabs > button {
   margin: 4px 4px 4px 0;
   padding: 0;
   border: 0;
-  border-radius: 10px;
+  border-radius: 2px;
   background: transparent;
-  color: #e7f4ef;
+  color: #e6ebf0;
   cursor: pointer;
 }
-.exo-cmd__close:hover { color: #ffe08a; }
-.exo-cmd__close:focus-visible { outline: 2px solid #ffb547; outline-offset: -2px; }
+.exo-cmd__close:hover { color: #f0b354; }
+.exo-cmd__close:focus-visible { outline: 2px solid #e5a23c; outline-offset: -2px; }
 .exo-cmd__q {
   width: 100%;
   min-height: 44px;
   box-sizing: border-box;
   border: 0;
-  border-bottom: 1px solid rgba(126, 224, 255, 0.28);
+  border-bottom: 1px solid rgba(126, 182, 212, 0.28);
   background: transparent;
-  color: #e7f4ef;
+  color: #e6ebf0;
   font: 16px/1.4 "IBM Plex Sans", system-ui, sans-serif;
   padding: 0 14px;
 }
@@ -418,21 +417,21 @@ body:has(#composer) nav.exo-tabs > button {
   gap: 12px;
   padding: 0 12px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 2px;
   background: transparent;
-  color: #e7f4ef;
+  color: #e6ebf0;
   font: 15px/1.2 "IBM Plex Sans", system-ui, sans-serif;
   text-align: left;
   cursor: pointer;
 }
 .exo-cmd__item small {
-  color: #c5d5cf;
+  color: #9aa8b6;
   font-family: "IBM Plex Mono", ui-monospace, monospace;
   font-size: 11px;
   letter-spacing: 0.08em;
 }
-.exo-cmd__item.is-on { background: rgba(126, 224, 255, 0.14); color: #ffe08a; }
-.exo-cmd__empty { margin: 8px 12px 12px; color: #c5d5cf; font-size: 12px; letter-spacing: 0.12em; }
+.exo-cmd__item.is-on { background: rgba(126, 182, 212, 0.14); color: #f0b354; }
+.exo-cmd__empty { margin: 8px 12px 12px; color: #9aa8b6; font-size: 12px; letter-spacing: 0.12em; }
 .exo-cmd__toast {
   position: fixed;
   left: 50%;
@@ -442,20 +441,20 @@ body:has(#composer) nav.exo-tabs > button {
   display: flex;
   align-items: center;
   padding: 0 16px;
-  border-radius: 999px;
-  background: #ffe08a;
+  border-radius: 2px;
+  background: #f0b354;
   color: #1a1404;
   font: 13px/1 "IBM Plex Mono", ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
 }
 .exo-cmd__q:focus-visible,
-.exo-cmd__item:focus-visible { outline: 2px solid #ffe08a; outline-offset: 2px; }
+.exo-cmd__item:focus-visible { outline: 2px solid #f0b354; outline-offset: 2px; }
 body:has(#decode) .exo-clock {
   margin: 0 0 8px;
   min-height: 44px;
   display: flex;
   align-items: center;
-  color: #ffe08a;
+  color: #f0b354;
   font-size: 12px;
   letter-spacing: 0.04em;
 }
@@ -464,12 +463,12 @@ body:has(#decode) .exo-clock {
    (body:has(#boot-void) is excluded). .exo-tabs never receives position. */
 @media screen {
   html body {
-    background-color: #04070d !important;
+    background-color: #07090b !important;
     background-image:
-      radial-gradient(90% 70% at 78% 28%, rgba(126, 224, 255, 0.14), transparent 58%),
-      radial-gradient(70% 55% at 8% 92%, rgba(255, 184, 77, 0.1), transparent 52%),
+      radial-gradient(90% 70% at 78% 28%, rgba(126, 182, 212, 0.14), transparent 58%),
+      radial-gradient(70% 55% at 8% 92%, rgba(229, 162, 60, 0.1), transparent 52%),
       radial-gradient(50% 40% at 50% 0%, rgba(198, 216, 226, 0.07), transparent 60%),
-      linear-gradient(180deg, #071019 0%, #04070d 42%, #05080f 100%) !important;
+      linear-gradient(180deg, #0d1115 0%, #07090b 42%, #090c10 100%) !important;
     background-repeat: no-repeat !important;
     background-attachment: fixed !important;
     font-family: "IBM Plex Sans", system-ui, sans-serif !important;
@@ -485,11 +484,11 @@ body:has(#decode) .exo-clock {
     padding-bottom: 0;
     align-items: center;
     background-color: rgba(6, 10, 16, 0.72);
-    background-image: linear-gradient(180deg, rgba(232, 244, 250, 0.1), rgba(8, 14, 22, 0.55) 38%, rgba(4, 7, 13, 0.82));
-    border-bottom: 1px solid rgba(198, 216, 226, 0.22);
+    background-image: linear-gradient(180deg, rgba(232, 244, 250, 0.1), rgba(8, 14, 22, 0.55) 38%, rgba(9, 12, 16, 0.94));
+    border-bottom: 1px solid #3a4858;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 10px 40px rgba(0, 0, 0, 0.28);
-    backdrop-filter: blur(22px) saturate(160%);
-    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 
   html body nav.exo-tabs {
@@ -499,8 +498,8 @@ body:has(#decode) .exo-clock {
     overscroll-behavior-x: contain;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
-    background-color: rgba(4, 7, 13, 0.92);
-    border-top: 1px solid rgba(126, 224, 255, 0.16);
+    background-color: rgba(9, 12, 16, 0.94);
+    border-top: 1px solid rgba(126, 182, 212, 0.16);
   }
 
   html body nav.exo-tabs > button {
@@ -508,11 +507,11 @@ body:has(#decode) .exo-clock {
     scroll-snap-align: start;
     box-sizing: border-box !important;
     min-height: 44px !important;
-    border-radius: 10px !important;
-    border: 1px solid rgba(126, 224, 255, 0.24) !important;
-    background-color: rgba(8, 14, 22, 0.92) !important;
+    border-radius: 2px !important;
+    border: 1px solid rgba(126, 182, 212, 0.24) !important;
+    background-color: #11161c !important;
     background-image: none !important;
-    color: #f0f6fc !important;
+    color: #e6ebf0 !important;
     font-family: "IBM Plex Sans", system-ui, sans-serif !important;
     font-weight: 500 !important;
     font-size: 13px !important;
@@ -525,22 +524,22 @@ body:has(#decode) .exo-clock {
   html body nav.exo-tabs > button.on,
   html body nav.exo-tabs > button.active,
   html body nav.exo-tabs > button[aria-selected="true"] {
-    color: #7ee0ff !important;
-    border-color: rgba(126, 224, 255, 0.7) !important;
+    color: #7eb6d4 !important;
+    border-color: rgba(126, 182, 212, 0.7) !important;
   }
 
   html body nav.exo-tabs > button:active {
-    color: #ffb84d !important;
+    color: #e5a23c !important;
   }
 
   html body:not(.rg-page):not(.sn-page):not(.mx-page):not(.ul-page):not(:has(#boot-void, .fm-body, .cam-stage, .rg-page, .sn-page, .mx-page, .ul-page)) :where(button, a.btn, a.b, a.exo-btn, a.fm-btn, .miss-jumps a, .leaflet-bar a):not(nav.exo-tabs > button):not(.exo-cmd__item):not(.cesium-button):not(.rf-filters button):not(.sn-tabs button):not(#sn-sheet-toggle) {
     box-sizing: border-box !important;
     min-height: 44px !important;
-    border-radius: 10px !important;
-    border: 1px solid rgba(126, 224, 255, 0.24) !important;
-    background-color: rgba(8, 14, 22, 0.92) !important;
+    border-radius: 2px !important;
+    border: 1px solid rgba(126, 182, 212, 0.24) !important;
+    background-color: #11161c !important;
     background-image: none !important;
-    color: #f0f6fc !important;
+    color: #e6ebf0 !important;
     font-family: "IBM Plex Sans", system-ui, sans-serif !important;
     font-weight: 500 !important;
     font-size: 13px !important;
@@ -551,20 +550,20 @@ body:has(#decode) .exo-clock {
   }
 
   html body:not(.rg-page):not(.sn-page):not(.mx-page):not(.ul-page):not(:has(#boot-void, .fm-body, .cam-stage, .rg-page, .sn-page, .mx-page, .ul-page)) :where(button, a.btn, a.b, a.exo-btn, a.fm-btn, .miss-jumps a):not(nav.exo-tabs > button):not(.exo-cmd__item):not(.rf-filters button):not(.sn-tabs button):not(#sn-sheet-toggle):hover {
-    color: #7ee0ff !important;
-    border-color: rgba(126, 224, 255, 0.24) !important;
+    color: #7eb6d4 !important;
+    border-color: rgba(126, 182, 212, 0.24) !important;
   }
 
   html body:not(.rg-page):not(.sn-page):not(.mx-page):not(.ul-page):not(:has(#boot-void, .fm-body, .cam-stage, .rg-page, .sn-page, .mx-page, .ul-page)) :where(button, a.btn, a.b, a.exo-btn, a.fm-btn):not(nav.exo-tabs > button):not(.exo-cmd__item):not(.rf-filters button):not(.sn-tabs button):not(#sn-sheet-toggle):active {
-    color: #ffb84d !important;
+    color: #e5a23c !important;
   }
 
   html body .sn-tabs button[aria-selected="true"] {
-    color: #f0f6fc !important;
+    color: #e6ebf0 !important;
     background-color: transparent !important;
     border-color: transparent !important;
     border-radius: 0 !important;
-    box-shadow: inset 0 -1px 0 #7ee0ff !important;
+    box-shadow: inset 0 -1px 0 #7eb6d4 !important;
   }
 
   html body:not(:has(#boot-void)) .rf-filters button,
@@ -576,7 +575,7 @@ body:has(#decode) .exo-clock {
     background: transparent !important;
     background-image: none !important;
     box-shadow: none !important;
-    color: #9fb0b4 !important;
+    color: #8897a6 !important;
     font-family: "IBM Plex Mono", ui-monospace, monospace !important;
     font-size: 11px !important;
     font-weight: 500 !important;
@@ -586,13 +585,13 @@ body:has(#decode) .exo-clock {
   }
   html body:not(:has(#boot-void)) .rf-filters button[aria-pressed="true"],
   html body:not(:has(#boot-void)) .sn-tabs button[aria-selected="true"] {
-    color: #f0f6fc !important;
-    box-shadow: inset 0 -1px 0 #7ee0ff !important;
+    color: #e6ebf0 !important;
+    box-shadow: inset 0 -1px 0 #7eb6d4 !important;
   }
   html body:not(:has(#boot-void)) .rf-filters button:hover,
   html body:not(:has(#boot-void)) .sn-tabs button:hover,
   html body:not(:has(#boot-void)) #sn-sheet-toggle:hover {
-    color: #f0f6fc !important;
+    color: #e6ebf0 !important;
     border: 0 !important;
     background: transparent !important;
   }
@@ -605,12 +604,12 @@ body:has(#decode) .exo-clock {
   }
 
   html body:not(.rg-page):not(.sn-page):not(.mx-page):not(.ul-page):not(:has(#boot-void, .fm-body, .cam-stage, .rg-page, .sn-page, .mx-page, .ul-page)) :where(.card, .exo-card, .exo-panel, .sn-card, .fm-dock, .sheet, .w, .exo-cmd__panel, .exo-slab) {
-    border-radius: 16px !important;
-    background-color: rgba(7, 12, 18, 0.86) !important;
+    border-radius: 2px !important;
+    background-color: #0d1115 !important;
     background-image: none !important;
-    border: 1px solid rgba(198, 216, 226, 0.14) !important;
-    backdrop-filter: blur(16px) saturate(130%);
-    -webkit-backdrop-filter: blur(16px) saturate(130%);
+    border: 1px solid #26303b !important;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 18px 40px rgba(0, 0, 0, 0.28) !important;
   }
 
@@ -618,11 +617,11 @@ body:has(#decode) .exo-clock {
     box-sizing: border-box !important;
     min-height: 44px !important;
     height: 44px !important;
-    border-radius: 10px !important;
-    background-color: #060b14 !important;
+    border-radius: 2px !important;
+    background-color: #090c10 !important;
     background-image: none !important;
-    border: 1px solid rgba(126, 224, 255, 0.22) !important;
-    color: #f0f6fc !important;
+    border: 1px solid rgba(126, 182, 212, 0.22) !important;
+    color: #e6ebf0 !important;
     font-family: "IBM Plex Mono", ui-monospace, monospace !important;
   }
 
@@ -631,7 +630,7 @@ body:has(#decode) .exo-clock {
   }
 
   html body:not(.rg-page):not(.sn-page):not(.mx-page):not(.ul-page):not(:has(#boot-void, .fm-body, .cam-stage, .rg-page, .sn-page, .mx-page, .ul-page)) :where(input, select, textarea, button, a.btn):focus-visible {
-    outline: 2px solid #ffb84d !important;
+    outline: 2px solid #e5a23c !important;
     outline-offset: 2px;
   }
 }
@@ -651,10 +650,10 @@ body:has(#decode) .exo-clock {
   padding: 0 12px;
   overflow-x: auto;
   overflow-y: hidden;
-  background: rgba(4, 7, 13, 0.78);
-  backdrop-filter: blur(16px);
-  border-bottom: 1px solid rgba(126, 224, 255, 0.16);
-  color: #9fb0b4;
+  background: rgba(9, 12, 16, 0.94);
+  backdrop-filter: none;
+  border-bottom: 1px solid rgba(126, 182, 212, 0.16);
+  color: #8897a6;
   font-family: "IBM Plex Mono", ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
   font-size: 12px;
@@ -669,15 +668,15 @@ body:has(#decode) .exo-clock {
   height: 36px;
   min-height: 36px;
   padding: 0 10px;
-  border-radius: 10px;
-  color: #7ee0ff;
+  border-radius: 2px;
+  color: #7eb6d4;
   font-family: "IBM Plex Mono", ui-monospace, monospace;
   font-size: 12px;
   letter-spacing: 0.08em;
   text-decoration: none;
 }
 
-#exo-pill-target { color: #ffb84d; }
+#exo-pill-target { color: #e5a23c; }
 
 nav.exo-tabs > [hidden] { display: none !important; }
 
@@ -687,8 +686,8 @@ html body .exo-link button {
 }
 
 #exo-pill-copy {
-  background: #071018 !important;
-  color: #7ee0ff !important;
+  background: #0d1115 !important;
+  color: #7eb6d4 !important;
 }
 
 html body .exo-pill button,
@@ -711,7 +710,7 @@ nav.exo-tabs > a[data-ws] {
   align-items: center;
   min-height: 44px;
   padding: 0 12px;
-  color: #9fb0b4;
+  color: #8897a6;
   font-family: "IBM Plex Sans", system-ui, sans-serif;
   font-size: 13px;
   font-weight: 600;
@@ -724,26 +723,26 @@ nav.exo-tabs > a[data-ws] {
   margin: 12px;
   padding: 12px 14px;
   min-height: 48px;
-  color: #7ee0ff;
-  background: #04070d;
-  border: 1px solid rgba(126, 224, 255, 0.35);
-  border-radius: 12px;
+  color: #7eb6d4;
+  background: #07090b;
+  border: 1px solid rgba(126, 182, 212, 0.35);
+  border-radius: 2px;
   font: 500 13px/1.4 "IBM Plex Mono", ui-monospace, monospace;
 }
 
 .fm-dock p.exo-wave {
-  color: #7ee0ff;
-  background: #04070d;
+  color: #7eb6d4;
+  background: #07090b;
 }
 
 .exo-wave-btn {
   min-width: 48px;
   min-height: 48px;
   margin: 0 12px 12px;
-  color: #ffb84d;
-  background: #04070d;
-  border: 1px solid #ffb84d;
-  border-radius: 10px;
+  color: #e5a23c;
+  background: #07090b;
+  border: 1px solid #e5a23c;
+  border-radius: 2px;
 }
 
 
@@ -917,7 +916,7 @@ body:has(#boot-void) > canvas.exo-scene {
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background: #070b12;
+  background: #0d1115;
 }
 
 .exo-plinth {
@@ -927,12 +926,12 @@ body:has(#boot-void) > canvas.exo-scene {
   aspect-ratio: 1 / 1;
   justify-self: end;
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: 2px;
   background:
     radial-gradient(120% 80% at 35% 20%, rgba(186, 214, 226, 0.1), transparent 42%),
-    radial-gradient(80% 60% at 80% 90%, rgba(255, 184, 77, 0.08), transparent 50%),
-    #070b12;
-  border: 1px solid rgba(198, 216, 226, 0.16);
+    radial-gradient(80% 60% at 80% 90%, rgba(229, 162, 60, 0.08), transparent 50%),
+    #0d1115;
+  border: 1px solid #3a4858;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.16),
     inset 0 -1px 0 rgba(0, 0, 0, 0.45),
@@ -952,7 +951,7 @@ body:has(#boot-void) > canvas.exo-scene {
 .exo-plinth .exo-scene-fallback {
   background:
     radial-gradient(ellipse 70% 30% at 50% 82%, rgba(0, 0, 0, 0.55), transparent 70%),
-    #070b12;
+    #0d1115;
   perspective: 720px;
 }
 .exo-fallback-body {
@@ -964,7 +963,7 @@ body:has(#boot-void) > canvas.exo-scene {
   transform: translate(-50%, -50%);
   border-radius: 50%;
   background:
-    radial-gradient(circle at 32% 28%, #ffffff 0 3%, #d7e4ee 16%, #7c909c 40%, #1c262e 64%, #0a0e12 80%);
+    radial-gradient(circle at 32% 28%, #ffffff 0 3%, #c8d3de 16%, #8897a6 40%, #1a212a 64%, #0a0e12 80%);
   box-shadow:
     0 28px 36px rgba(0, 0, 0, 0.5),
     inset -14px -18px 28px rgba(0, 0, 0, 0.35),
@@ -1014,7 +1013,7 @@ body:has(#boot-void) > canvas.exo-scene {
   text-transform: none;
   text-decoration: none;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: 2px;
 }
 
 .exo-foot a:hover,
@@ -1075,7 +1074,7 @@ body:has(#boot-void) > canvas.exo-scene {
 
 .exo-display {
   margin: 0 0 20px;
-  color: #f4f8fb;
+  color: #e6ebf0;
   font-family: var(--exo-sans);
   font-weight: 300;
   font-size: clamp(4rem, 10vw, 7.4rem);
@@ -1085,13 +1084,13 @@ body:has(#boot-void) > canvas.exo-scene {
   background-image: none;
   -webkit-background-clip: border-box;
   background-clip: border-box;
-  -webkit-text-fill-color: #f4f8fb;
+  -webkit-text-fill-color: #e6ebf0;
 }
 
 .exo-lead {
   max-width: 28rem;
   margin: 0;
-  color: #c3d0d6;
+  color: #9aa8b6;
   font-family: var(--exo-sans);
   font-size: 1.125rem;
   font-weight: 400;
@@ -1170,11 +1169,11 @@ main.miss.exo-hero,
 }
 
 .exo-pill {
-  background: rgba(4, 7, 13, 0.82);
+  background: rgba(9, 12, 16, 0.94);
   border-bottom: 1px solid rgba(198, 216, 226, 0.1);
   box-shadow: none;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 @media (max-width: 800px) {
@@ -1288,10 +1287,10 @@ body:has(#decode) audio#au,
 body:has(#decode) audio {
   width: 100%;
   margin-top: 10px;
-  accent-color: #7ee0ff;
+  accent-color: #7eb6d4;
   color-scheme: dark;
-  background: #060b14;
-  border-radius: 10px;
+  background: #090c10;
+  border-radius: 2px;
 }
 
 body:has(#decode) #listen input,
@@ -1305,10 +1304,10 @@ body:has(#decode) nav.exo-tabs {
 }
 
 body:has(.fm-body) .fm-top {
-  background: rgba(4, 7, 13, 0.92);
-  border-bottom: 1px solid rgba(198, 216, 226, 0.12);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: rgba(9, 12, 16, 0.94);
+  border-bottom: 1px solid #26303b;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 body:has(.fm-body) .fm-dock h2 {
@@ -1329,19 +1328,19 @@ body:has(.fm-body) .fm-note {
 }
 
 body:has(.fm-body) .fm-stage {
-  background: #070b10;
+  background: #0d1115;
   box-shadow: inset 1px 0 0 rgba(198, 216, 226, 0.1);
 }
 
 body:has(.cam-stage) .cam-status {
-  background: rgba(4, 7, 13, 0.92);
-  border-bottom: 1px solid rgba(198, 216, 226, 0.12);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: rgba(9, 12, 16, 0.94);
+  border-bottom: 1px solid #26303b;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 body:has(.cam-stage) .cam-stage {
-  background: #070b10;
+  background: #0d1115;
 }
 
 body:has(#composer) #composer {
@@ -1355,14 +1354,118 @@ body:has(#composer) .exo-comms + * {
 body:has(#boot-void) .hud .dossier,
 body:has(#boot-void) .hud .station,
 body:has(#boot-void) .hud .timebar {
-  background: rgba(6, 10, 16, 0.8);
-  backdrop-filter: blur(16px) saturate(130%);
-  -webkit-backdrop-filter: blur(16px) saturate(130%);
-  border: 1px solid rgba(198, 216, 226, 0.16);
+  background: rgba(9, 12, 16, 0.92);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid #3a4858;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 16px 40px rgba(0, 0, 0, 0.28);
 }
 
 body:has(#boot-void) .hud .dossier,
 body:has(#boot-void) .hud .station {
-  border-radius: 16px;
+  border-radius: 2px;
 }
+
+/* —— Modern Defense C2 Shell Chrome —— */
+.exo-bar {
+  background: #0a0e13 !important;
+  border-bottom: 1px solid var(--exo-line, #26303b) !important;
+  box-shadow: inset 0 1px 0 rgba(229, 162, 60, 0.28) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.exo-brand {
+  color: var(--exo-amber, #e5a23c) !important;
+  -webkit-text-fill-color: var(--exo-amber, #e5a23c) !important;
+  border-right: 1px solid var(--exo-line-strong, #3a4858) !important;
+  letter-spacing: 0.18em !important;
+  text-transform: uppercase;
+}
+.exo-sites {
+  gap: 2px;
+}
+.exo-sites a {
+  border-radius: 0 !important;
+  font-family: var(--exo-mono, "IBM Plex Mono", ui-monospace, monospace) !important;
+  font-size: 0.78rem !important;
+  letter-spacing: 0.09em !important;
+  text-transform: uppercase !important;
+  color: var(--exo-text-2, #9aa8b6);
+  border: 1px solid transparent;
+  transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease;
+}
+.exo-sites a:hover {
+  color: var(--exo-text, #e6ebf0);
+  background: var(--exo-surface-2, #13181e);
+  border-color: var(--exo-line, #26303b);
+}
+.exo-sites a[aria-current="page"] {
+  color: var(--exo-text, #e6ebf0) !important;
+  background: var(--exo-surface-2, #13181e) !important;
+  border-color: var(--exo-line, #26303b) !important;
+  box-shadow: inset 0 -2px 0 var(--exo-amber, #e5a23c) !important;
+  border-radius: 0 !important;
+}
+.exo-cmd__panel {
+  background-color: var(--exo-surface-1, #0d1115) !important;
+  background-image: var(--exo-brackets-amber) !important;
+  border: 1px solid var(--exo-line-strong, #3a4858) !important;
+  border-radius: 2px !important;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78) !important;
+}
+.exo-cmd__head {
+  border-bottom: 1px solid var(--exo-line, #26303b) !important;
+}
+.exo-cmd__item {
+  border-radius: 2px !important;
+}
+.exo-cmd__item.is-on {
+  background: var(--exo-surface-3, #1a212a) !important;
+  color: var(--exo-amber, #e5a23c) !important;
+  box-shadow: inset 2px 0 0 var(--exo-amber, #e5a23c);
+}
+.exo-slab {
+  background-color: var(--exo-surface-1, #0d1115) !important;
+  background-image: var(--exo-brackets);
+  border: 1px solid var(--exo-line, #26303b) !important;
+  border-radius: 2px !important;
+}
+.exo-plinth {
+  background-color: var(--exo-surface-1, #0d1115) !important;
+  background-image: var(--exo-brackets);
+  border: 1px solid var(--exo-line, #26303b) !important;
+  border-radius: 2px !important;
+}
+.exo-pill {
+  background: #0a0e13 !important;
+  border-bottom: 1px solid var(--exo-line, #26303b) !important;
+}
+.exo-foot {
+  background: #0a0e13;
+  border-top: 1px solid var(--exo-line, #26303b);
+}
+.exo-foot a {
+  border-radius: 2px !important;
+  font-family: var(--exo-mono, "IBM Plex Mono", ui-monospace, monospace);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.exo-btn,
+button.exo-btn,
+a.exo-btn {
+  border-radius: 2px !important;
+  background: var(--exo-btn, #11161c);
+  border-color: var(--exo-line-strong, #3a4858);
+  color: var(--exo-text, #e6ebf0);
+  font-family: var(--exo-mono, "IBM Plex Mono", ui-monospace, monospace);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.exo-btn:hover,
+button.exo-btn:hover,
+a.exo-btn:hover {
+  background: var(--exo-btn-hover, #1a212a);
+  border-color: var(--exo-amber, #e5a23c);
+}
+
+.exo-cmd__toast[hidden], .exo-cmd__toast:empty { display: none !important; }

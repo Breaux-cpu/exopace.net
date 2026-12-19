@@ -20,14 +20,14 @@
   --mi-sb: 0px;
   --mi-sl: var(--exo-sal, env(safe-area-inset-left, 0px));
   --mi-sr: var(--exo-sar, env(safe-area-inset-right, 0px));
-  --mi-glass: rgba(6, 10, 16, 0.78);
-  --mi-glass-solid: rgba(6, 10, 16, 0.94);
-  --mi-line: rgba(198, 216, 226, 0.14);
-  --mi-line-strong: rgba(198, 216, 226, 0.26);
-  --mi-ink: #e8f0f4;
-  --mi-mut: #8fa2aa;
-  --mi-cyan: #7ee0ff;
-  --mi-amber: #ffb84d;
+  --mi-glass: rgba(9, 12, 16, 0.92);
+  --mi-glass-solid: rgba(9, 12, 16, 0.92);
+  --mi-line: #26303b;
+  --mi-line-strong: #3a4858;
+  --mi-ink: #e6ebf0;
+  --mi-mut: #8897a6;
+  --mi-cyan: #7eb6d4;
+  --mi-amber: #e5a23c;
 }
 
 /* ---------- page frame: header + pill in flow, stage fills the rest ---------- */
@@ -60,7 +60,7 @@ main#exo-main > #root { position: absolute !important; inset: 0; height: auto !i
 .hud { z-index: 4; }
 
 /* No stars: the skybox is switched off in mission/mission.js; keep the void flat. */
-#globe, .cesium-viewer, .cesium-widget { background: #03060b; }
+#globe, .cesium-viewer, .cesium-widget { background: #07090b; }
 
 /* ---------- shared control language ---------- */
 .hud .btn, .hud .chip, #exo-locate, #exo-traffic .btn {
@@ -70,21 +70,21 @@ main#exo-main > #root { position: absolute !important; inset: 0; height: auto !i
   padding: 0 12px !important;
   margin: 0 !important;
   display: inline-flex; align-items: center; justify-content: center;
-  border-radius: 12px !important;
+  border-radius: 2px !important;
   font: 500 11px/1 "IBM Plex Mono", ui-monospace, monospace !important;
   letter-spacing: 0.1em !important;
   white-space: nowrap;
   color: var(--mi-mut);
   background: var(--mi-glass) !important;
   border: 1px solid var(--mi-line) !important;
-  -webkit-backdrop-filter: blur(14px) saturate(130%);
-  backdrop-filter: blur(14px) saturate(130%);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   box-shadow: none !important;
   transition: color .15s ease, border-color .15s ease, background-color .15s ease;
   -webkit-tap-highlight-color: transparent;
 }
 .hud .btn:hover, #exo-locate:hover { color: var(--mi-ink); border-color: var(--mi-line-strong) !important; }
-.hud .btn.on, #exo-traffic .btn.on { color: var(--mi-cyan) !important; border-color: rgba(126, 224, 255, 0.42) !important; background: rgba(14, 34, 44, 0.82) !important; }
+.hud .btn.on, #exo-traffic .btn.on { color: var(--mi-cyan) !important; border-color: rgba(126, 182, 212, 0.42) !important; background: #1a212a !important; }
 .hud .btn:focus-visible, .hud input:focus-visible, .hud select:focus-visible, #exo-locate:focus-visible { outline: 2px solid var(--mi-cyan); outline-offset: 2px; }
 
 /* Segmented groups: one glass capsule, hairline dividers, no per-button frames. */
@@ -92,9 +92,9 @@ main#exo-main > #root { position: absolute !important; inset: 0; height: auto !i
   display: flex !important; gap: 0 !important; padding: 3px !important;
   background: var(--mi-glass) !important;
   border: 1px solid var(--mi-line) !important;
-  border-radius: 15px !important;
-  -webkit-backdrop-filter: blur(16px) saturate(130%);
-  backdrop-filter: blur(16px) saturate(130%);
+  border-radius: 2px !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35) !important;
   transform: none !important;
   max-width: none !important;
@@ -102,11 +102,11 @@ main#exo-main > #root { position: absolute !important; inset: 0; height: auto !i
   z-index: 8 !important;
 }
 .hud .camstrip .btn, .hud .timebar .btn, .hud .zoom .btn {
-  background: transparent !important; border: 0 !important; border-radius: 11px !important;
+  background: transparent !important; border: 0 !important; border-radius: 2px !important;
   -webkit-backdrop-filter: none; backdrop-filter: none;
   flex: none;
 }
-.hud .camstrip .btn.on, .hud .timebar .btn.on, .hud .zoom .btn.on { background: rgba(126, 224, 255, 0.12) !important; }
+.hud .camstrip .btn.on, .hud .timebar .btn.on, .hud .zoom .btn.on { background: rgba(126, 182, 212, 0.12) !important; }
 /* hairline dividers between neighbours; none beside the lit segment */
 .hud .camstrip .btn + .btn:not(.on), .hud .timebar .btn + .btn:not(.on) {
   background: linear-gradient(var(--mi-line), var(--mi-line)) left center / 1px 18px no-repeat !important;
@@ -140,10 +140,10 @@ main#exo-main > #root { position: absolute !important; inset: 0; height: auto !i
 .hud .search input {
   box-sizing: border-box; width: 100%; height: var(--mi-t); min-height: var(--mi-t);
   padding: 0 14px 0 38px !important;
-  border-radius: 14px !important;
+  border-radius: 2px !important;
   background: var(--mi-glass-solid) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238fa2aa' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") 13px 50% no-repeat !important;
   border: 1px solid var(--mi-line) !important;
-  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
   color: var(--mi-ink) !important;
   font: 500 12px/1 "IBM Plex Mono", ui-monospace, monospace !important; letter-spacing: 0.08em !important;
 }
@@ -159,9 +159,9 @@ main#exo-main > #root { position: absolute !important; inset: 0; height: auto !i
   box-sizing: border-box;
   background: var(--mi-glass-solid) !important;
   border: 1px solid var(--mi-line) !important;
-  border-radius: 18px !important;
-  -webkit-backdrop-filter: blur(18px) saturate(130%);
-  backdrop-filter: blur(18px) saturate(130%);
+  border-radius: 2px !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.4) !important;
   padding: 14px 16px !important;
   overflow: auto; overscroll-behavior: contain;
@@ -179,12 +179,12 @@ main#exo-main > #root { position: absolute !important; inset: 0; height: auto !i
    cover the name and the first facts. */
 .hud .dossier:has(img.lock-photo), .hud .dossier:has(.lock-note) { padding-top: 188px !important; }
 .hud .dossier:has(.empty) { padding: 12px 16px !important; }
-.hud .dossier img.lock-photo { border-radius: 10px !important; }
+.hud .dossier img.lock-photo { border-radius: 2px !important; }
 .hud .dossier button.btn { margin-top: 10px !important; }
 .hud .dossier a.lock-wiki { display: inline-flex !important; align-items: center; min-height: var(--mi-t); padding: 0 2px; color: var(--mi-cyan) !important; font: 500 11px/1 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: 0.1em; text-decoration: none; }
 .hud .dossier a.lock-wiki::after { content: " ↗"; }
 .hud .station .btn { width: 100%; justify-content: flex-start; margin-top: 8px !important; }
-.hud .station .passlist li { min-height: var(--mi-t); padding: 6px 8px !important; border-radius: 10px !important; align-content: center; }
+.hud .station .passlist li { min-height: var(--mi-t); padding: 6px 8px !important; border-radius: 2px !important; align-content: center; }
 
 .hud .layers { display: none !important; }
 .hud .layers.open {
@@ -208,9 +208,9 @@ main#exo-main > #root { position: absolute !important; inset: 0; height: auto !i
 #exo-locate { position: absolute !important; left: auto !important; top: auto !important; z-index: 8 !important; color: var(--mi-ink); }
 #exo-craft, #exo-storm, #exo-avwx, #exo-airsp, #exo-sonde {
   left: var(--mi-g) !important; right: auto !important; z-index: 10 !important;
-  border-radius: 16px !important; border-color: var(--mi-line-strong) !important;
+  border-radius: 2px !important; border-color: var(--mi-line-strong) !important;
   background: var(--mi-glass-solid) !important;
-  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 
 /* Cesium credits: a quiet attribution chip with a real tap target. */
@@ -219,7 +219,7 @@ main#exo-main > #root { position: absolute !important; inset: 0; height: auto !i
   transform: none !important; z-index: 6 !important;
   display: flex !important; align-items: center; gap: 8px; padding: 0 10px;
   height: var(--mi-t); box-sizing: border-box;
-  background: rgba(6, 10, 16, 0.62); border: 1px solid var(--mi-line); border-radius: 12px;
+  background: rgba(9, 12, 16, 0.92); border: 1px solid var(--mi-line); border-radius: 2px;
   contain: paint;
 }
 #globe .cesium-widget-credits { display: flex !important; align-items: center; gap: 8px; position: static !important; }
@@ -229,9 +229,9 @@ main#exo-main > #root { position: absolute !important; inset: 0; height: auto !i
 #globe a.cesium-credit-expand-link { display: inline-flex !important; align-items: center; min-height: var(--mi-t); color: var(--mi-mut) !important; font: 500 10px/1 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .08em; text-decoration: none; pointer-events: auto; }
 
 /* Toast + install: above the thumb stack, never on a control. */
-#exo-toast { position: fixed !important; top: auto !important; bottom: calc(var(--mi-toast, 200px) + var(--mi-sb)) !important; left: 50% !important; transform: translateX(-50%) !important; z-index: 90 !important; border-radius: 999px !important; }
-.hud .toast { top: auto !important; bottom: calc(var(--mi-toast, 200px) + var(--mi-sb)) !important; pointer-events: none !important; border-radius: 999px !important; z-index: 20 !important; }
-#exo-install { right: auto !important; left: 50% !important; transform: translateX(-50%); bottom: calc(var(--mi-toast, 200px) + 52px + var(--mi-sb)) !important; border-radius: 999px !important; padding: 0 16px !important; }
+#exo-toast { position: fixed !important; top: auto !important; bottom: calc(var(--mi-toast, 200px) + var(--mi-sb)) !important; left: 50% !important; transform: translateX(-50%) !important; z-index: 90 !important; border-radius: 2px !important; }
+.hud .toast { top: auto !important; bottom: calc(var(--mi-toast, 200px) + var(--mi-sb)) !important; pointer-events: none !important; border-radius: 2px !important; z-index: 20 !important; }
+#exo-install { right: auto !important; left: 50% !important; transform: translateX(-50%); bottom: calc(var(--mi-toast, 200px) + 52px + var(--mi-sb)) !important; border-radius: 2px !important; padding: 0 16px !important; }
 
 /* =====================================================================
    COMPACT  (everything below desktop: phones, phone landscape, Fold inner, tablets)
@@ -254,34 +254,34 @@ main#exo-main > #root { position: absolute !important; inset: 0; height: auto !i
     position: absolute; z-index: 12;
     height: var(--mi-thumb); box-sizing: border-box; padding: 6px; gap: 6px;
     display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
-    background: var(--mi-glass-solid); border: 1px solid var(--mi-line); border-radius: 18px;
-    -webkit-backdrop-filter: blur(18px) saturate(130%); backdrop-filter: blur(18px) saturate(130%);
+    background: var(--mi-glass-solid); border: 1px solid var(--mi-line); border-radius: 2px;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
     box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
   }
   #mi-thumb button {
     min-width: 0; min-height: var(--mi-t); padding: 0 6px; margin: 0;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-    border: 0; border-radius: 13px; background: transparent; color: var(--mi-ink); cursor: pointer;
+    border: 0; border-radius: 2px; background: transparent; color: var(--mi-ink); cursor: pointer;
     font: 600 11px/1 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: 0.14em;
     -webkit-tap-highlight-color: transparent;
   }
   #mi-thumb button small { font: 500 9.5px/1 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: 0.08em; color: var(--mi-mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-  #mi-thumb button[aria-expanded="true"], #mi-thumb button[aria-pressed="true"] { background: rgba(126, 224, 255, 0.12); color: var(--mi-cyan); }
+  #mi-thumb button[aria-expanded="true"], #mi-thumb button[aria-pressed="true"] { background: rgba(126, 182, 212, 0.12); color: var(--mi-cyan); }
   #mi-thumb button:focus-visible { outline: 2px solid var(--mi-cyan); outline-offset: 2px; }
 
   /* Sheet */
   #mi-sheet {
     position: absolute; z-index: 11; box-sizing: border-box;
     display: flex; flex-direction: column;
-    background: var(--mi-glass-solid); border: 1px solid var(--mi-line); border-radius: 18px;
-    -webkit-backdrop-filter: blur(18px) saturate(130%); backdrop-filter: blur(18px) saturate(130%);
+    background: var(--mi-glass-solid); border: 1px solid var(--mi-line); border-radius: 2px;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
     box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
   }
   #mi-sheet[hidden] { display: none; }
   .mi-sheet-head { display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 16px; flex: none; }
   .mi-sheet-head h2 { flex: 1; margin: 0; font: 600 11px/1.2 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: 0.16em; color: var(--mi-amber); }
   #mi-sheet-close {
-    width: var(--mi-t); height: var(--mi-t); margin: 0; padding: 0; border: 0; border-radius: 12px; background: transparent;
+    width: var(--mi-t); height: var(--mi-t); margin: 0; padding: 0; border: 0; border-radius: 2px; background: transparent;
     color: var(--mi-mut); font: 400 20px/1 "IBM Plex Sans", system-ui, sans-serif; cursor: pointer;
   }
   .mi-sheet-body { overflow: auto; overscroll-behavior: contain; padding: 0 12px 14px; min-height: 0; }
@@ -304,14 +304,14 @@ main#exo-main > #root { position: absolute !important; inset: 0; height: auto !i
   #mi-sheet .camstrip > .btn:nth-child(1), #mi-sheet .camstrip > .btn:nth-child(2) { display: none !important; }
   #mi-sheet .layers .btn, #mi-sheet .camstrip .btn, #mi-sheet #exo-traffic .btn {
     width: auto !important; min-width: 0 !important; padding: 0 6px !important; justify-content: center !important;
-    background: rgba(10, 18, 28, 0.9) !important; border: 1px solid var(--mi-line) !important; border-radius: 12px !important;
+    background: #0d1115 !important; border: 1px solid var(--mi-line) !important; border-radius: 2px !important;
   }
   #mi-sheet .layers .btn.on, #mi-sheet .camstrip .btn.on, #mi-sheet #exo-traffic .btn.on {
-    background: rgba(14, 34, 44, 0.95) !important; border-color: rgba(126, 224, 255, 0.42) !important; color: var(--mi-cyan) !important;
+    background: rgba(14, 34, 44, 0.95) !important; border-color: rgba(126, 182, 212, 0.42) !important; color: var(--mi-cyan) !important;
   }
   #mi-sheet .timebar {
     display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px !important; padding: 3px !important;
-    background: rgba(10, 18, 28, 0.9) !important;
+    background: #0d1115 !important;
   }
   #mi-sheet .timebar .btn { min-width: 0 !important; padding: 0 !important; box-sizing: border-box; }
   #mi-sheet #exo-traffic { display: block !important; }
@@ -439,10 +439,10 @@ body[data-mi-open] #exo-craft, body[data-mi-open] #exo-storm, body[data-mi-open]
   .hud .layers, .hud .layers.open {
     display: flex !important; flex-direction: column !important; gap: 0 !important;
     top: var(--mi-row2) !important; left: var(--mi-g) !important; right: auto !important; width: 132px;
-    padding: 3px !important; background: var(--mi-glass) !important; border: 1px solid var(--mi-line) !important; border-radius: 15px !important;
-    -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+    padding: 3px !important; background: var(--mi-glass) !important; border: 1px solid var(--mi-line) !important; border-radius: 2px !important;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
   }
-  .hud .layers .btn { width: 100% !important; justify-content: flex-start !important; background: transparent !important; border: 0 !important; border-radius: 11px !important; }
+  .hud .layers .btn { width: 100% !important; justify-content: flex-start !important; background: transparent !important; border: 0 !important; border-radius: 2px !important; }
     .hud .layers .btn + .btn:not(.on) { background: linear-gradient(var(--mi-line), var(--mi-line)) 12px top / calc(100% - 24px) 1px no-repeat !important; }
   .hud .station {
     top: var(--mi-row2) !important; bottom: var(--mi-top-of-stack) !important; max-height: none !important;
@@ -480,7 +480,7 @@ body[data-mi-open] #exo-craft, body[data-mi-open] #exo-storm, body[data-mi-open]
   }
 }
 
-.station .mi-nohw { margin: 2px 0 6px; color: var(--mi-mut, #8fa3ad); font: 400 11.5px/1.4 "IBM Plex Sans", system-ui, sans-serif; letter-spacing: 0; text-transform: none; }
+.station .mi-nohw { margin: 2px 0 6px; color: var(--mi-mut, #8897a6); font: 400 11.5px/1.4 "IBM Plex Sans", system-ui, sans-serif; letter-spacing: 0; text-transform: none; }
 .station .mi-nohw + .kv { display: none; }
 /* Wikipedia note: two whole lines, never a half-cut third line. */
 .hud .dossier .lock-note { display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; height: auto !important; max-height: 36px; }
@@ -489,9 +489,9 @@ body[data-mi-open] #exo-craft, body[data-mi-open] #exo-storm, body[data-mi-open]
 .hud .dossier details.lock-more { margin-top: 8px; }
 .hud .dossier details.lock-more > summary {
   display: flex; align-items: center; min-height: 44px; cursor: pointer;
-  color: var(--mi-cyan, #7ee0ff); font: 500 11px/1.2 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--mi-cyan, #7eb6d4); font: 500 11px/1.2 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase;
 }
-.hud .dossier details.lock-more > summary:focus-visible { outline: 2px solid var(--mi-amber, #ffb84d); outline-offset: 2px; }
+.hud .dossier details.lock-more > summary:focus-visible { outline: 2px solid var(--mi-amber, #e5a23c); outline-offset: 2px; }
 .hud .dossier details.lock-more .kv { margin-top: 4px; }
 .hud .station .stmode { text-transform: none; letter-spacing: 0; }
 /* Phones: the lock card is a compact facts card so the locked satellite stays visible on the globe. */
@@ -507,28 +507,28 @@ body[data-mi-open] #exo-craft, body[data-mi-open] #exo-storm, body[data-mi-open]
 
 /* VISIBLE PASS REMINDERS (STATION panel) */
 .hud .station .mi-ics { margin-top: 16px; }
-.hud .station .mi-ics-note { margin: 0 0 8px; font: 12px/1.45 "IBM Plex Sans", system-ui, sans-serif; color: #c9d6dc; }
-.hud .station .mi-ics-label { display: block; font: 600 11px/1.2 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: 0.12em; color: #c9d6dc; margin: 4px 0 4px; }
-.hud .station #mi-ics-sat { width: 100%; min-height: 44px; border-radius: 10px; border: 1px solid rgba(126,224,255,0.35); background: rgba(6,14,20,0.9); color: #e8f0f4; font: 13px "IBM Plex Mono", ui-monospace, monospace; padding: 0 10px; }
+.hud .station .mi-ics-note { margin: 0 0 8px; font: 12px/1.45 "IBM Plex Sans", system-ui, sans-serif; color: #9aa8b6; }
+.hud .station .mi-ics-label { display: block; font: 600 11px/1.2 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: 0.12em; color: #9aa8b6; margin: 4px 0 4px; }
+.hud .station #mi-ics-sat { width: 100%; min-height: 44px; border-radius: 2px; border: 1px solid rgba(126, 182, 212,0.35); background: rgba(6,14,20,0.9); color: #e6ebf0; font: 13px "IBM Plex Mono", ui-monospace, monospace; padding: 0 10px; }
 .hud .station .mi-ics .btn[disabled] { opacity: 0.6; }
 
 /* AIRPORT WX (exo-avwx.js): report card and the status line under the legend. */
-#exo-avwx, #exo-airsp, #exo-sonde { position: absolute; bottom: calc(210px + env(safe-area-inset-bottom)); max-width: min(340px, calc(100vw - 28px)); max-height: min(60vh, 520px); overflow: auto; padding: 10px 12px; border: 1px solid var(--mi-line-strong); color: var(--mi-ink, #e6f0ea); font: 12px/1.4 "IBM Plex Sans", system-ui, sans-serif; }
+#exo-avwx, #exo-airsp, #exo-sonde { position: absolute; bottom: calc(210px + env(safe-area-inset-bottom)); max-width: min(340px, calc(100vw - 28px)); max-height: min(60vh, 520px); overflow: auto; padding: 10px 12px; border: 1px solid var(--mi-line-strong); color: var(--mi-ink, #e6ebf0); font: 12px/1.4 "IBM Plex Sans", system-ui, sans-serif; }
 #exo-avwx[hidden], #exo-airsp[hidden], #exo-sonde[hidden] { display: none !important; }
 #exo-avwx p, #exo-airsp p, #exo-sonde p { margin: 0 0 6px; }
 #exo-avwx .exo-avwx-h, #exo-airsp .exo-avwx-h, #exo-sonde .exo-avwx-h { font-size: 13px; }
 #exo-avwx .exo-avwx-dot, #exo-airsp .exo-avwx-dot, #exo-sonde .exo-avwx-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; outline: 1px solid #000; }
-#exo-avwx .exo-avwx-raw code, #exo-airsp .exo-avwx-raw code, #exo-sonde .exo-avwx-raw code { font: 11px/1.4 "IBM Plex Mono", ui-monospace, monospace; word-break: break-word; color: var(--mi-cyan, #7ee0ff); }
+#exo-avwx .exo-avwx-raw code, #exo-airsp .exo-avwx-raw code, #exo-sonde .exo-avwx-raw code { font: 11px/1.4 "IBM Plex Mono", ui-monospace, monospace; word-break: break-word; color: var(--mi-cyan, #7eb6d4); }
 #exo-avwx .exo-avwx-src, #exo-airsp .exo-avwx-src, #exo-sonde .exo-avwx-src { color: var(--mi-mut, #9fb0a8); font-size: 11px; }
-#exo-avwx-status { margin: 4px 0 0; font: 11px/1.35 "IBM Plex Sans", system-ui, sans-serif; color: var(--mi-cyan, #7ee0ff); text-shadow: 0 1px 2px #000; }
-#exo-airsp-status, #exo-sonde-status { margin: 4px 0 0; font: 11px/1.35 "IBM Plex Sans", system-ui, sans-serif; color: var(--mi-cyan, #7ee0ff); text-shadow: 0 1px 2px #000; }
+#exo-avwx-status { margin: 4px 0 0; font: 11px/1.35 "IBM Plex Sans", system-ui, sans-serif; color: var(--mi-cyan, #7eb6d4); text-shadow: 0 1px 2px #000; }
+#exo-airsp-status, #exo-sonde-status { margin: 4px 0 0; font: 11px/1.35 "IBM Plex Sans", system-ui, sans-serif; color: var(--mi-cyan, #7eb6d4); text-shadow: 0 1px 2px #000; }
 #exo-avwx-status:empty { display: none; }
 #exo-airsp-status:empty, #exo-sonde-status:not(:has(.exo-sonde-line:not(:empty))) { display: none; }
 
 /* No WebGL: Cesium shows its own error panel with an OK button. INSTALL APP steps aside until it is dismissed,
    so the two never sit on top of each other (most visible in short landscape). */
 body:has(.cesium-widget-errorPanel) #exo-install { display: none !important; }
-#exo-airsp a, #exo-sonde a { color: var(--mi-cyan, #7ee0ff); text-decoration: underline; display: inline-block; min-height: 24px; }
+#exo-airsp a, #exo-sonde a { color: var(--mi-cyan, #7eb6d4); text-decoration: underline; display: inline-block; min-height: 24px; }
 
 #exo-sonde-status a { color: inherit; text-decoration: underline; }
 #exo-sonde-status .exo-sonde-credit[hidden] { display: none; }
@@ -550,4 +550,25 @@ body:has(.cesium-widget-errorPanel) #exo-install { display: none !important; }
 @media (min-width: 1100px) and (min-height: 501px) {
   #exo-traffic-row #exo-radar-time { display: inline-block; min-width: 13ch; }
   #exo-traffic-row #exo-radar-live[hidden] { display: inline !important; visibility: hidden; }
+}
+
+/* —— Modern Defense C2 Mission HUD —— */
+.hud .panel,
+.hud .drawer,
+.hud .card,
+.hud .sheet,
+.hud .pop,
+.hud .ctl,
+.hud .bar {
+  background-color: rgba(9, 12, 16, 0.92) !important;
+  background-image: var(--exo-brackets);
+  border-color: var(--exo-line, #26303b) !important;
+  border-radius: 2px !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.hud button,
+.hud .btn {
+  border-radius: 2px !important;
+  font-family: var(--exo-mono, "IBM Plex Mono", ui-monospace, monospace);
 }

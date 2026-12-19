@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#03060b" />
+    <meta name="theme-color" content="#07090b" />
     <meta name="color-scheme" content="dark" />
     <meta name="description" content="EXOpace Mission Control — planetary and orbital ops." />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -44,10 +44,10 @@
     <!-- Cesium.js is a 6 MB classic script. Do not preload it: the splash is
          the first paint, and the globe starts after that paint. -->
     <style>
-      html, body, #root { margin: 0; height: 100%; background: #03060b; overflow: hidden; }
+      html, body, #root { margin: 0; height: 100%; background: #07090b; overflow: hidden; }
       #boot-void {
         position: fixed; inset: 0; z-index: 200;
-        background: #03060b; color: #7ee0ff;
+        background: #07090b; color: #7eb6d4;
         font-family: "IBM Plex Mono", ui-monospace, monospace;
         display: flex; flex-direction: column; align-items: center; justify-content: center;
         letter-spacing: 0.28em; font-size: 11px;
@@ -63,7 +63,7 @@
       .hud .zoom { bottom: calc(96px + env(safe-area-inset-bottom)) !important; gap: 12px !important; z-index: 8 !important; }
       .hud .zoom > .btn { min-width: 44px !important; min-height: 44px !important; }
       #boot-void svg { width: 72px; height: 72px; margin-bottom: 18px; }
-      #boot-void b { color: #ffe08a; font-weight: 600; letter-spacing: 0.34em; font-size: 13px; margin-bottom: 14px; }
+      #boot-void b { color: #e5a23c; font-weight: 600; letter-spacing: 0.34em; font-size: 13px; margin-bottom: 14px; }
       /* Eat taps through the fade. .out used to set pointer-events:none and
          LAYERS-region hits landed on <a href="/radio/">. Hide after transition. */
       #boot-void.out { opacity: 0; }
@@ -75,8 +75,8 @@
         position: fixed; z-index: 201; left: 12px; right: 12px;
         bottom: calc(150px + env(safe-area-inset-bottom));
         margin: 0 auto; max-width: 420px; padding: 12px 16px; box-sizing: border-box;
-        border: 1px solid rgba(126, 224, 255, 0.35); border-radius: 10px;
-        background: rgba(3, 6, 11, 0.9); color: #e6f0ea;
+        border: 1px solid #3a4858; border-radius: 2px;
+        background: rgba(9, 12, 16, 0.94); color: #e6ebf0;
         font: 13px/1.5 "IBM Plex Sans", system-ui, sans-serif; text-align: center;
       }
       #boot-card[hidden] { display: none; }
@@ -95,7 +95,7 @@
       #exo-install {
         position: fixed; z-index: 70; right: 14px;
         bottom: calc(148px + env(safe-area-inset-bottom));
-        background: #070c12cc; border: 1px solid #1c2a33; color: #ffe08a;
+        background: #070c12cc; border: 1px solid #1c2a33; color: #e5a23c;
         font-family: "IBM Plex Mono", ui-monospace, monospace;
         font-size: 10px; letter-spacing: 0.12em; padding: 7px 9px; border-radius: 4px;
         min-height: 44px; cursor: pointer;
@@ -105,7 +105,7 @@
          so React UTC ticks cannot wipe them. Match bundle .toast. */
       #exo-toast {
         position: fixed; left: 50%; top: 56px; transform: translate(-50%, 0);
-        background: #ffe08a; color: #141406;
+        background: #e5a23c; color: #141406;
         font-family: "IBM Plex Mono", ui-monospace, monospace;
         font-size: 11px; font-weight: 700; letter-spacing: 0.12em;
         padding: 7px 12px; border-radius: 4px; z-index: 80;
@@ -144,7 +144,7 @@
         max-height: 57px;
         background: rgba(4, 7, 13, 0.92);
         border-bottom: 1px solid rgba(126, 224, 255, 0.16);
-        backdrop-filter: blur(16px);
+        backdrop-filter: none;
       }
       .exo-pill { flex: none; }
       /* Bundle padding shorthand loads earlier and would let the Wikipedia
@@ -153,24 +153,24 @@
       .dossier img.lock-photo {
         position: absolute; top: 12px; left: 12px; right: 12px;
         display: block; width: auto; height: 112px; margin: 0;
-        object-fit: cover; border-radius: 4px; background: #03060b;
+        object-fit: cover; border-radius: 4px; background: #07090b;
       }
       .dossier .lock-note {
         position: absolute; top: 132px; left: 12px; right: 12px;
         height: 44px; margin: 0; overflow: hidden;
-        font-size: 12px; line-height: 1.45; color: #e6f0ea;
+        font-size: 12px; line-height: 1.45; color: #e6ebf0;
       }
-      .lock-wiki { display: inline-block; margin-top: 8px; color: #7ee0ff; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 11px; letter-spacing: 0.08em; text-decoration: none; }
+      .lock-wiki { display: inline-block; margin-top: 8px; color: #7eb6d4; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 11px; letter-spacing: 0.08em; text-decoration: none; }
       @media (min-width: 821px) {
         .dossier { width: min(380px, 42vw); }
       }
     </style>
     <!-- Shell + Mission CSS load in <head> so the header, status strip and HUD
          do not shift after first paint (desktop CLS). -->
-    <link rel="stylesheet" href="/assets/exo-modern.css?v=18" />
+    <link rel="stylesheet" href="/assets/exo-modern.css?v=19" />
     <link rel="stylesheet" href="/assets/exo-tokens.css" />
-    <link rel="stylesheet" href="/assets/exo-layout.css?v=9" data-exo-layout="1" />
-    <link rel="stylesheet" href="/mission/mission.css?v=19" />
+    <link rel="stylesheet" href="/assets/exo-layout.css?v=10" data-exo-layout="1" />
+    <link rel="stylesheet" href="/mission/mission.css?v=20" />
     <meta property="og:image:type" content="image/png" />
   <meta name="twitter:image:alt" content="EXOpace Mission Control — an Earth limb and orbit track over the void palette." />
 </head>
@@ -178,9 +178,9 @@
     <!-- Outside #root: React createRoot wipes #root and used to kill first-paint. -->
     <div id="boot-void" role="status" aria-live="polite">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" aria-hidden="true">
-        <ellipse cx="64" cy="64" rx="38" ry="14" fill="none" stroke="#7ee0ff" stroke-width="2"/>
-        <circle cx="64" cy="64" r="6" fill="#ffe08a"/>
-        <circle cx="98" cy="58" r="3" fill="#7ee0ff"/>
+        <ellipse cx="64" cy="64" rx="38" ry="14" fill="none" stroke="#7eb6d4" stroke-width="2"/>
+        <circle cx="64" cy="64" r="6" fill="#e5a23c"/>
+        <circle cx="98" cy="58" r="3" fill="#7eb6d4"/>
       </svg>
       <b>EXOpace</b>CHECKING PIPELINE…
     </div>
