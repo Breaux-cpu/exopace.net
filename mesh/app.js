@@ -1362,6 +1362,11 @@ function nearestPeer() {
   });
   return best;
 }
+// Favorite marker: a bookmark, outline when off, filled amber when on. Decorative; the button carries the name.
+function favIcon(on) {
+  return '<svg class="fav-ico' + (on ? " is-on" : "") + '" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">'
+    + '<path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4.2-6.5 4.2v-16a1 1 0 0 1 1-1z" fill="' + (on ? "currentColor" : "none") + '" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+}
 function renderNodes() {
   const ids = Object.keys(S.nodes).sort((a, b) => {
     const sa = S.stars[a] ? 1 : 0, sb = S.stars[b] ? 1 : 0;
@@ -1388,11 +1393,11 @@ function renderNodes() {
         + '<button class="btn" data-nact="share" data-nid="' + i + '" style="width:auto;min-width:52px">SHARE</button>'
         + '<button class="btn" data-nact="info" data-nid="' + i + '" style="width:auto;min-width:52px">INFO</button>'
         + '<button class="btn" data-nact="msg" data-nid="' + i + '" style="width:auto;min-width:52px">MSG</button>'
-        + '<button class="btn" data-nact="star" data-nid="' + i + '" style="width:auto;min-width:52px" aria-pressed="' + (S.stars[i] ? "true" : "false") + '" aria-label="' + (S.stars[i] ? "Unfavorite node" : "Favorite node") + '" title="Favorite this node to keep it at the top">' + (S.stars[i] ? "★" : "☆") + "</button>"
+        + '<button class="btn" data-nact="star" data-nid="' + i + '" style="width:auto;min-width:52px" aria-pressed="' + (S.stars[i] ? "true" : "false") + '" aria-label="' + (S.stars[i] ? "Unfavorite node" : "Favorite node") + '" title="Favorite this node to keep it at the top">' + favIcon(!!S.stars[i]) + "</button>"
         + "</div>"
       : "";
     return '<div class="card node heard-' + hs + '" data-nid="' + i + '" style="flex-wrap:wrap">'
-      + '<div><div class="nm">' + esc(n.name || "?") + (S.stars[i] ? ' <span aria-hidden="true">★</span>' : "") + '</div><div class="id">' + i + " · " + (hs === "gone" ? "off map" : n.lat != null && n.lon != null ? "on map" : "no position yet") + "</div></div>"
+      + '<div><div class="nm">' + esc(n.name || "?") + (S.stars[i] ? ' <span class="fav-mark" aria-hidden="true">' + favIcon(true) + "</span>" : "") + '</div><div class="id">' + i + " · " + (hs === "gone" ? "off map" : n.lat != null && n.lon != null ? "on map" : "no position yet") + "</div></div>"
       + '<div class="st"><span class="hs">' + H.LABEL[hs] + '</span><br><span data-heard="' + i + '">' + H.words(n.last) + "</span><br>" + (n.batt != null ? n.batt + "%" : "") + "</div>" + bars(n.rssi ?? -140)
       + acts + "</div>";
   }).join("") : '<div class="card sub">' + (radioUp() ? "MESH QUIET. Power up a second node — it announces itself." : "NO NODE CONNECTED. Connect yours, then power up a second node — it announces itself.") + "</div>";

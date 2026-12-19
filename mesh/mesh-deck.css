@@ -400,3 +400,10 @@ html body.mx-page #chatText {
 }
 html body.mx-page #chatText::placeholder { color: var(--exo-muted, #9fb0b4); }
 html body.mx-page #chatText:disabled { opacity: 0.7; cursor: not-allowed; }
+
+/* Favorite bookmark icon (replaces the star glyph). Outline = not a favorite, filled amber = favorite. */
+.fav-ico { display: inline-block; vertical-align: middle; width: 20px; height: 20px; color: currentColor; pointer-events: none; }
+.fav-ico.is-on { color: var(--amber, #ffb454); }
+button[data-nact="star"] { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; }
+.nm .fav-mark { display: inline-flex; vertical-align: -3px; margin-left: 2px; }
+.nm .fav-mark .fav-ico { width: 14px; height: 14px; }
