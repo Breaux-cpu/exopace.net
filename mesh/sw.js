@@ -1,4 +1,4 @@
-const CACHE = "exopace-mesh-v88";
+const CACHE = "exopace-mesh-v89";
 // Do not precache index.html — in-place CSS (composer / pathLbl) must not pin.
 const SHELL = ["/assets/exo-modern.css", "/assets/exo-tokens.css", "/assets/exo-tabs.js", "/assets/exo-cmd.js", "/assets/exo-link.js", "/assets/exo-sentinel.js", "/assets/exo-bus.js"];
 const ASSETS = [
@@ -26,6 +26,19 @@ function precacheShell(cache) {
       return cache.put(path, r);
     }),
   ));
+}
+
+// Save the Mesh page itself on install, so a first visit works offline right away. Stored under
+// "/mesh/" and read only when the network fails; online always takes the no-store network answer.
+function precachePage(cache) {
+  return fetch("/mesh/", { cache: "reload" }).then((r) => (r.ok ? cache.put("/mesh/", r) : null)).catch(() => null);
+}
+
+// Offline navigation fallback: the exact request, then the path without ?query, then /mesh/ or /mesh/index.html.
+function matchPage(req, url) {
+  const p = url.pathname;
+  const alt = p.endsWith("/") ? p + "index.html" : p.endsWith("/index.html") ? p.slice(0, -"index.html".length) : p + "/";
+  return caches.match(req, { ignoreSearch: true }).then((m) => m || caches.match(p)).then((m) => m || caches.match(alt));
 }
 
 function noStore(url) {
@@ -59,11 +72,11 @@ function offline() {
 }
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => Promise.all([c.addAll(ASSETS), precacheShell(c)])).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => Promise.all([c.addAll(ASSETS), precacheShell(c), precachePage(c)])).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k.startsWith("exopace-mesh")).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
   );
 });
 self.addEventListener("fetch", (e) => {
@@ -94,7 +107,7 @@ self.addEventListener("fetch", (e) => {
         caches.match(e.request).then((m) => {
           if (m) return m;
           if (shellAsset(url)) return caches.match(url.pathname).then((s) => s || offline());
-          if (isNav(e.request)) return caches.match("./index.html").then((i) => i || offline());
+          if (isNav(e.request)) return matchPage(e.request, url).then((i) => i || caches.match("/mesh/").then((h) => h || caches.match("/mesh/index.html")).then((h) => h || offline()));
           return offline();
         }),
       ),
