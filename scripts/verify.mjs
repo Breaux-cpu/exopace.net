@@ -124,7 +124,7 @@ const meshSw = read("mesh/sw.js");
 assert(mocSw.includes('"/mesh"') && mocSw.includes('"/radio"'), "MOC SW skips /mesh/ and /radio/");
 assert(mocSw.includes("/cesium/"), "MOC SW skips /cesium/");
 assert(mocSw.includes('p === "/env.js"') && !/const ASSETS = \[[^\]]*"\/env\.js"/.test(mocSw), "MOC SW no-stores env.js and does not pin it");
-assert(mocSw.includes("exopace-moc-v147"), "MOC SW cache bumped");
+assert(mocSw.includes("exopace-moc-v148"), "MOC SW cache bumped");
 {
   const lay = read("assets/exo-layout.js"), cam = read("cameras/index.html");
   assert(lay.includes("only rebuild when the markup differs") && !lay.includes('else global.addEventListener("load", centre)'), "Top nav is not rebuilt when it already matches and is centred before window load (no late largest paint on Cameras)");
@@ -173,11 +173,12 @@ assert(read("_headers").includes("Cross-Origin-Opener-Policy: same-origin-allow-
 }
 assert(mocSw.includes('cache: "no-store"') && mocSw.includes("noStore"), "MOC SW fetches HUD overlay without HTTP cache");
 assert(!/const ASSETS = \[[^\]]*"\/moc-phone\.css"/.test(mocSw), "MOC SW does not precache moc-phone.css");
-assert(!/const ASSETS = \[[^\]]*["']\/index\.html["']/.test(mocSw) && !/const ASSETS = \[[^\]]*["']\/["']/.test(mocSw), "MOC SW does not precache index.html or /");
+assert(mocSw.includes("precachePages(c)") && /const PAGES = \[[^\]]*"\/"/.test(mocSw) && mocSw.includes('p === "/"'), "MOC SW saves the home page on install for offline first visits, and still no-stores it online");
 assert(mocSw.includes('p === "/index.html"') && mocSw.includes('p === "/"'), "MOC SW no-stores document so first paint is not a pinned ?v=");
 assert(read("mission/index.html").includes("z-index: 200") && read("mission/index.html").includes("transitionend"), "splash eats taps until fade hides it");
 assert(meshSw.includes("location.origin"), "Radio SW same-origin only");
-assert(meshSw.includes("exopace-mesh-v88"), "Radio SW cache bumped");
+assert(meshSw.includes('k.startsWith("exopace-mesh")') && mocSw.includes('k.startsWith("exopace-moc")'), "Mesh and MOC SWs only delete their own old caches, never Field Maps or DEM caches");
+assert(meshSw.includes("exopace-mesh-v89"), "Radio SW cache bumped");
 {
   const mh = read("mesh/index.html"), ma = read("mesh/app.js");
   assert(mh.includes('src="peertracks.js?v=1"') && ma.includes("ExoPeerTracks.gpx(S.peerTracks") && ma.includes('"peer:" + id'), "Mesh keeps peer position history on this phone and adds it to EXPORT GPX");
@@ -185,7 +186,7 @@ assert(meshSw.includes("exopace-mesh-v88"), "Radio SW cache bumped");
 }
 assert(!read("mesh/index.html").includes('src="three.min.js') && !read("mesh/index.html").includes('src="globe.js') && read("mesh/app.js").includes('loadScript("three.min.js?v=2")') && meshSw.includes('"three.min.js?v=2"'), "Mesh loads three.js + globe.js on first MAP open; SW still precaches three.js for offline");
 const mapsSw = read("maps/sw.js");
-assert(mapsSw.includes("exopace-maps-v76"), "Maps SW cache bumped");
+assert(mapsSw.includes("exopace-maps-v77"), "Maps SW cache bumped");
 assert(read("maps/index.html").includes('id="fm-wx-route"') && read("maps/app.js").includes("routewx.js?v=2") && mapsSw.includes("/maps/routewx.js?v=2"), "Route forecast button, lazy routewx.js and SW precache");
 assert(read("maps/index.html").includes('id="fm-rc-find"') && read("maps/app.js").includes("routecams.js?v=1") && mapsSw.includes("/maps/routecams.js?v=1") && read("maps/style.js").includes('source: "routecams"'), "Cameras along route: button, lazy routecams.js, SW precache, map layer");
 assert(/id="fm-slope-key"[\s\S]*?Not an avalanche forecast\.<\/strong>/.test(read("maps/index.html")), "Slope key says it is not an avalanche forecast");
@@ -417,7 +418,7 @@ assert(/#pathLbl\{[^}]*flex:0 0 auto/.test(meshHtml) && /#pathLbl\{[^}]*width:ma
 assert(meshHtml.includes('id="hMeter" hidden') && /#hMeter\[hidden\]\{[^}]*display:none/.test(meshHtml), "header RF meter starts hidden while LINK DOWN");
 assert(meshApp.includes("function syncHeaderMeter") && meshApp.includes("el.hidden = !up"), "header RF meter stays hidden until the radio is up");
 assert(!meshHtml.includes("unsafely-treat-insecure-origin-as-secure"), "HTTPS Radio SET has no Chrome flags recipe");
-assert(!/const ASSETS = \[[^\]]*"index\.html"/.test(meshSw), "Radio SW does not precache index.html");
+assert(meshSw.includes("precachePage(c)") && meshSw.includes('fetch("/mesh/"'), "Mesh SW saves the Mesh page on install for offline first visits");
 assert(meshApp.includes("if (b.dataset.s === \"map\")") && meshApp.includes("syncGlobe()"), "MAP tab paints quiet empty state before globe");
 assert(meshApp.includes("function isOwnMsg") && meshApp.includes('own ? "YOU"'), "own SOS/TX labels YOU not me");
 assert(!meshApp.includes("…sent") && !meshApp.includes("ackslot"), "chat meta does not invent …sent on local echo");

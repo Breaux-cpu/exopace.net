@@ -270,7 +270,12 @@
             window.dispatchEvent(new Event("exo-cesium"));
           };
           s.onerror = function () {
-            say("The 3D globe did not download. Check your connection, then reload this page.");
+            if (navigator.onLine === false) {
+              say("Offline: the 3D globe is not saved on this device, so Mission cannot draw it. It loads by itself when the connection is back.");
+              window.addEventListener("online", function () { location.reload(); }, { once: true });
+            } else {
+              say("The 3D globe did not download. Check your connection, then reload this page.");
+            }
           };
           document.body.appendChild(s);
         }

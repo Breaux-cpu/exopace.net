@@ -1,4 +1,4 @@
-const CACHE = "exopace-moc-v147";
+const CACHE = "exopace-moc-v148";
 // Icons + manifest only. Never pin in-place HUD (index.html / env / overlay) —
 // a stale SW precache is how guests first-painted ?v=11 after ?v=13 published.
 const ASSETS = [
@@ -25,6 +25,24 @@ function precacheShell(cache) {
       return cache.put(path, r);
     }),
   ));
+}
+
+// Page copies for offline use from the very first visit. They are stored under the folder path and
+// read only when the network fails; online always takes the no-store network answer, so a deploy
+// still lands on the next load. Each page is fetched on its own so one failure does not block install.
+const PAGES = ["/", "/mission/", "/sentinel/", "/cameras/", "/system/", "/signin/"];
+function precachePages(cache) {
+  return Promise.all(PAGES.map((path) =>
+    fetch(path, { cache: "reload" }).then((r) => (r.ok ? cache.put(path, r) : null)).catch(() => null),
+  ));
+}
+
+// Offline navigation fallback: the exact request, then the same path without ?query, then the
+// folder form (/x/ <-> /x/index.html).
+function matchPage(req, url) {
+  const p = url.pathname;
+  const alt = p.endsWith("/") ? p + "index.html" : p.endsWith("/index.html") ? p.slice(0, -"index.html".length) : p + "/";
+  return caches.match(req, { ignoreSearch: true }).then((m) => m || caches.match(p)).then((m) => m || caches.match(alt));
 }
 
 function noStore(url) {
@@ -83,13 +101,13 @@ function offline() {
 
 self.addEventListener("install", (e) => {
   e.waitUntil(
-    caches.open(CACHE).then((c) => Promise.all([c.addAll(ASSETS), precacheShell(c)])).then(() => self.skipWaiting()),
+    caches.open(CACHE).then((c) => Promise.all([c.addAll(ASSETS), precacheShell(c), precachePages(c)])).then(() => self.skipWaiting()),
   );
 });
 
 self.addEventListener("activate", (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && !k.startsWith("exopace-maps")).map((k) => caches.delete(k))))
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k.startsWith("exopace-moc")).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -121,11 +139,15 @@ self.addEventListener("fetch", (e) => {
           if (m) return m;
           if (shellAsset(url)) return caches.match(url.pathname).then((s) => s || offline());
           if (isNav(e.request) || url.pathname.startsWith("/lock/")) {
-            // Mission routes fall back to the last Mission copy; everything else to the home page.
-            const mission = url.pathname.startsWith("/mission") || url.pathname.startsWith("/lock/");
-            const first = mission ? "/mission/" : "/";
-            const second = mission ? "/mission/index.html" : "/index.html";
-            return caches.match(first).then((i) => i || caches.match(second).then((j) => j || offline()));
+            // This page's own saved copy first (/x/, /x/index.html, with or without ?query).
+            return matchPage(e.request, url).then((hit) => {
+              if (hit) return hit;
+              // Mission routes fall back to the last Mission copy; everything else to the home page.
+              const mission = url.pathname.startsWith("/mission") || url.pathname.startsWith("/lock/");
+              const first = mission ? "/mission/" : "/";
+              const second = mission ? "/mission/index.html" : "/index.html";
+              return caches.match(first).then((i) => i || caches.match(second).then((j) => j || offline()));
+            });
           }
           return offline();
         }),

@@ -1,4 +1,4 @@
-const CACHE = "exopace-maps-v76";
+const CACHE = "exopace-maps-v77";
 const SHARED = ["/assets/exo-modern.css", "/assets/exo-tokens.css", "/assets/exo-tabs.js", "/assets/exo-cmd.js", "/assets/exo-link.js", "/assets/exo-bus.js",
   // Also loaded by /maps/ at start; without them an offline reload came up unstyled.
   "/assets/exo-layout.css", "/assets/exo-layout.js", "/assets/exo-dem.js", "/assets/exo-state.js", "/assets/exo-decide.js", "/assets/exo-config.js"];
@@ -25,15 +25,27 @@ const SHELL = [
   "/maps/field.js?v=4",
   "/maps/tracks.js?v=1",
   "/maps/marks.js?v=1",
-  "/maps/app.js?v=44",
+  "/maps/app.js?v=45",
   "/maps/routewx.js?v=2",
   "/maps/routecams.js?v=1",
   "/maps/vendor/maplibre-gl.js?v=1",
+  // Offline map files (saved PMTiles areas / archives) need these on a first-visit offline reload.
+  "/maps/vendor/pmtiles.js?v=1",
+  "/maps/pmvault.js?v=1",
   "/maps/vendor/maplibre-gl.css?v=1",
   "/maps/manifest.webmanifest",
   "/icon.svg",
 "/favicon.svg",
 ];
+
+function mapsPage() {
+  return caches.match("/maps/").then((m) => m || caches.match("/maps/index.html"));
+}
+
+// Never hand respondWith an undefined value: that surfaces as a hard network error.
+function offline() {
+  return new Response("", { status: 504, statusText: "EXOpace offline: not cached" });
+}
 
 function shared(url) {
   return SHARED.indexOf(url.pathname) !== -1;
@@ -83,10 +95,12 @@ self.addEventListener("fetch", (event) => {
         });
       }
       return res;
-    }).catch(() => caches.match(req).then((hit) => {
+    }).catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => {
       if (hit) return hit;
-      if (shared(url)) return caches.match(url.pathname).then((s) => s || caches.match("/maps/index.html"));
-      return caches.match("/maps/index.html");
+      if (shared(url)) return caches.match(url.pathname).then((s) => s || mapsPage());
+      // Same file without ?query, then, for page loads only, the Field Maps page itself (/maps/ or /maps/index.html).
+      // Scripts and data never get the HTML page back (that threw "Unexpected token '<'"); they get a plain 504.
+      return caches.match(url.pathname).then((s) => s || (req.mode === "navigate" ? mapsPage() : undefined)).then((s) => s || offline());
     })),
   );
 });

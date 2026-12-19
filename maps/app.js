@@ -2843,7 +2843,7 @@
     if ("serviceWorker" in navigator && location.protocol !== "file:") {
       navigator.serviceWorker.register("sw.js").catch(function () {});
     }
-    setStatus(state.offline ? "Offline copy" : noSignal && savedAreas.length ? "Offline · relief and contours from saved areas; roads and names need signal" : "Online");
+    setStatus(state.offline ? "Offline copy" : noSignal && savedAreas.length ? "Offline · relief and contours from saved areas; roads and names need signal" : noSignal ? "Offline · tiles not saved on this device will not load until signal returns" : "Online");
     /* The status above is the answer at load. Keep it true when the connection changes afterwards. */
     window.addEventListener("offline", function () { setStatus("Offline · tiles not saved on this device will not load until signal returns"); });
     window.addEventListener("online", function () { setStatus("Back online"); });
