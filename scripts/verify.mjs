@@ -68,7 +68,7 @@ assert(/<div id="root"[^>]*inert/.test(index), "#root is inert in markup before 
 assert(index.includes("/env.js") && index.includes("/cesium/Cesium.js"), "env + Cesium load before app");
 {
   const bootAt = index.indexOf("function boot()"), cesAt = index.indexOf("function cesium()");
-  assert(bootAt > 0 && cesAt > 0 && /m\.onload = function \(\) \{[\s\S]{0,400}setTimeout\(cesium, 0\)/.test(index), "Mission HUD module boots first, Cesium starts after it paints");
+  assert(bootAt > 0 && cesAt > 0 && /m\.onload = function \(\) \{[\s\S]{0,1600}largest-contentful-paint[\s\S]{0,600}requestAnimationFrame/.test(index) && index.includes("function startCesium()"), "Mission HUD module boots first, Cesium starts after the HUD paint");
   assert(index.includes('dispatchEvent(new Event("exo-cesium"))') && read("assets/index-B5yAHF7-.js").includes('addEventListener("exo-cesium"'), "globe effect waits for the exo-cesium event");
   assert(/#boot-void\.exo-hud-up \{ opacity: 0;/.test(index) && index.includes('id="boot-card" role="status"'), "splash fades (no layout shift) and a status card says the globe is loading");
   assert(!index.includes(`classList.add("hud")`), "splash never takes the .hud class mission.js looks up");
@@ -124,7 +124,7 @@ const meshSw = read("mesh/sw.js");
 assert(mocSw.includes('"/mesh"') && mocSw.includes('"/radio"'), "MOC SW skips /mesh/ and /radio/");
 assert(mocSw.includes("/cesium/"), "MOC SW skips /cesium/");
 assert(mocSw.includes('p === "/env.js"') && !/const ASSETS = \[[^\]]*"\/env\.js"/.test(mocSw), "MOC SW no-stores env.js and does not pin it");
-assert(mocSw.includes("exopace-moc-v149"), "MOC SW cache bumped");
+assert(mocSw.includes("exopace-moc-v150"), "MOC SW cache bumped");
 {
   const lay = read("assets/exo-layout.js"), cam = read("cameras/index.html");
   assert(lay.includes("only rebuild when the markup differs") && !lay.includes('else global.addEventListener("load", centre)'), "Top nav is not rebuilt when it already matches and is centred before window load (no late largest paint on Cameras)");

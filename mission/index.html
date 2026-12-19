@@ -126,7 +126,7 @@
         .tl { flex-wrap: nowrap; min-height: 44px; }
       }
     </style>
-    <link rel="modulepreload" crossorigin href="/assets/index-B5yAHF7-.js?v=100">
+    <link rel="modulepreload" crossorigin href="/assets/index-B5yAHF7-.js?v=101">
     <link rel="modulepreload" crossorigin href="/assets/sat-CIpmmEb5.js">
     <link rel="stylesheet" crossorigin href="/assets/index-Cvdw9vO_.css?v=2">
     <style>
@@ -286,13 +286,34 @@
           var m = document.createElement("script");
           m.type = "module";
           m.crossOrigin = "anonymous";
-          m.src = "/assets/index-B5yAHF7-.js?v=100";
+          m.src = "/assets/index-B5yAHF7-.js?v=101";
           m.onload = function () {
             if (v && !v.classList.contains("out")) {
               v.classList.add("exo-hud-up");
               if (card) card.hidden = false;
             }
-            requestAnimationFrame(function () { setTimeout(cesium, 0); });
+            /* Start the 6 MB Cesium download only after the HUD has painted. When the
+               download finished before that paint, Lighthouse's mobile simulation counted
+               the whole Cesium download as part of the largest paint (LCP ~13.7 s). */
+            var started = false;
+            function startCesium() { if (started) return; started = true; cesium(); }
+            function afterPaint() {
+              requestAnimationFrame(function () { setTimeout(startCesium, 0); });
+            }
+            try {
+              var po = new PerformanceObserver(function (list) {
+                var hit = list.getEntries().some(function (e) {
+                  return e.element && e.element.closest && e.element.closest("#root");
+                });
+                if (hit) { po.disconnect(); afterPaint(); }
+              });
+              po.observe({ type: "largest-contentful-paint", buffered: true });
+            } catch (err) { /* fall back to the timer below */ }
+            setTimeout(startCesium, 2500);
+            requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(function () {
+              /* If the browser has no paint timing, start soon after the HUD frame. */
+              if (!("PerformanceObserver" in window)) startCesium();
+            }, 0); }); });
           };
           m.onerror = cesium;
           document.body.appendChild(m);
