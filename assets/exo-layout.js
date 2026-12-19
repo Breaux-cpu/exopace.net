@@ -279,6 +279,67 @@
     return mePending;
   }
 
+  /* Return-to. A link to /signin/ remembers the page it was clicked on (path,
+     query and hash) for this tab, so the Sign in page can offer Back and the
+     Cameras shell can return there once Google sign-in finishes. Only same-site
+     paths are kept. */
+  var NEXT_KEY = "exo-signin-next";
+  var PEND_KEY = "exo-signin-pending";
+  var NEXT_MAX_AGE = 2 * 60 * 60 * 1000;
+
+  function safeNext(value) {
+    if (typeof value !== "string" || !value) return null;
+    if (value.charAt(0) !== "/" || value.charAt(1) === "/" || value.charCodeAt(1) === 92) return null;
+    for (var i = 0; i < value.length; i++) { var c = value.charCodeAt(i); if (c === 92 || c < 32) return null; }
+    if (value.indexOf("://") !== -1) return null;
+    try {
+      var u = new URL(value, location.origin);
+      if (u.origin !== location.origin) return null;
+      if (/^\/signin(\/|$)/.test(u.pathname)) return null;
+      return u.pathname + u.search + u.hash;
+    } catch (e) { return null; }
+  }
+
+  function readNext() {
+    try {
+      var row = JSON.parse(sessionStorage.getItem(NEXT_KEY) || "null");
+      if (!row || Date.now() - row.at > NEXT_MAX_AGE) return null;
+      return safeNext(row.path);
+    } catch (e) { return null; }
+  }
+
+  function writeNext(path) {
+    try {
+      if (path) sessionStorage.setItem(NEXT_KEY, JSON.stringify({ path: path, at: Date.now() }));
+      else sessionStorage.removeItem(NEXT_KEY);
+    } catch (e) {}
+  }
+
+  function herePath() {
+    return (location.pathname || "/") + (location.search || "") + (location.hash || "");
+  }
+
+  function isSigninLink(a) {
+    if (!a || !a.getAttribute) return false;
+    var href = a.getAttribute("href") || "";
+    return /^\/signin\/?([?#].*)?$/.test(href);
+  }
+
+  function rememberFrom(e) {
+    var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+    if (!isSigninLink(a)) return;
+    if (/^\/signin(\/|$)/.test(location.pathname || "")) return;
+    writeNext(safeNext(herePath()));
+    try { sessionStorage.removeItem(PEND_KEY); } catch (err) {}
+  }
+
+  function initReturnTo() {
+    if (initReturnTo._bound) return;
+    initReturnTo._bound = true;
+    document.addEventListener("click", rememberFrom, true);
+    document.addEventListener("auxclick", rememberFrom, true);
+  }
+
   function ensureAccount() {
     var bar = document.querySelector("header.exo-bar");
     if (!bar) return null;
@@ -454,6 +515,7 @@
     ensureStyles();
     ensureSites();
     initAccount();
+    initReturnTo();
     initServiceWorker();
     wrapPill(document);
     observeDock();
@@ -469,6 +531,9 @@
     ensureSites: ensureSites,
     probeMe: probeMe,
     readMe: readMe,
+    safeNext: safeNext,
+    readNext: readNext,
+    writeNext: writeNext,
     paintAccount: paintAccount,
     wrapPill: wrapPill,
     openSheet: openSheet,

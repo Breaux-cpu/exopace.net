@@ -565,3 +565,7 @@ html body .exo-bar > .exo-cmdbtn + .exo-acct { margin-left: 0; }
   html body .exo-bar:has(> .exo-cmdbtn) .exo-sites a { padding-left: 8px; padding-right: 8px; }
 }
 html body .exo-bar > .exo-acct + .exo-cmdbtn { margin-left: 0; }
+/* Desktop chip keeps one width across Account / Sign in / Signed in, so the answer never shifts the bar. */
+@media (min-width: 720px) {
+  html body .exo-bar > a.exo-acct { min-width: 114px; }
+}
