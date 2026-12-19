@@ -407,3 +407,6 @@ html body.mx-page #chatText:disabled { opacity: 0.7; cursor: not-allowed; }
 button[data-nact="star"] { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; }
 .nm .fav-mark { display: inline-flex; vertical-align: -3px; margin-left: 2px; }
 .nm .fav-mark .fav-ico { width: 14px; height: 14px; }
+
+/* Message box is a 44 px touch target (was 41 px). */
+html body.mx-page #chatText { min-height: 44px; box-sizing: border-box; }

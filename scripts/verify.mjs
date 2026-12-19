@@ -124,7 +124,7 @@ const meshSw = read("mesh/sw.js");
 assert(mocSw.includes('"/mesh"') && mocSw.includes('"/radio"'), "MOC SW skips /mesh/ and /radio/");
 assert(mocSw.includes("/cesium/"), "MOC SW skips /cesium/");
 assert(mocSw.includes('p === "/env.js"') && !/const ASSETS = \[[^\]]*"\/env\.js"/.test(mocSw), "MOC SW no-stores env.js and does not pin it");
-assert(mocSw.includes("exopace-moc-v145"), "MOC SW cache bumped");
+assert(mocSw.includes("exopace-moc-v146"), "MOC SW cache bumped");
 {
   const lay = read("assets/exo-layout.js"), cam = read("cameras/index.html");
   assert(lay.includes("only rebuild when the markup differs") && !lay.includes('else global.addEventListener("load", centre)'), "Top nav is not rebuilt when it already matches and is centred before window load (no late largest paint on Cameras)");
@@ -177,7 +177,7 @@ assert(!/const ASSETS = \[[^\]]*["']\/index\.html["']/.test(mocSw) && !/const AS
 assert(mocSw.includes('p === "/index.html"') && mocSw.includes('p === "/"'), "MOC SW no-stores document so first paint is not a pinned ?v=");
 assert(read("mission/index.html").includes("z-index: 200") && read("mission/index.html").includes("transitionend"), "splash eats taps until fade hides it");
 assert(meshSw.includes("location.origin"), "Radio SW same-origin only");
-assert(meshSw.includes("exopace-mesh-v87"), "Radio SW cache bumped");
+assert(meshSw.includes("exopace-mesh-v88"), "Radio SW cache bumped");
 {
   const mh = read("mesh/index.html"), ma = read("mesh/app.js");
   assert(mh.includes('src="peertracks.js?v=1"') && ma.includes("ExoPeerTracks.gpx(S.peerTracks") && ma.includes('"peer:" + id'), "Mesh keeps peer position history on this phone and adds it to EXPORT GPX");
@@ -986,7 +986,7 @@ assert(read("sw.js").includes("/tle/"), "MOC SW skips /tle/ so the snapshot is n
   const feed = read("assets/exo-feed.js"), moc = read("assets/index-B5yAHF7-.js"), wf = read(".github/workflows/tle-refresh.yml");
   assert(feed.includes("ORBIT DATA OUT OF DATE") && feed.includes("good until") && moc.includes('"data-exo-orbit"'), "Orbit data age in plain words with an out-of-date warning, also in the selection card");
   assert(/cron: "\d+ \d+ \* \* [\d,]+"/.test(wf) && wf.includes("scripts/tle-refresh.mjs") && wf.includes("contents: write"), "Scheduled orbit data refresh workflow");
-  assert(read("mission/index.html").includes("exo-feed.js?v=5"), "Mission loads the new orbit age code");
+  assert(read("mission/index.html").includes("exo-feed.js?v=6"), "Mission loads the new orbit age code");
 }
 
 {

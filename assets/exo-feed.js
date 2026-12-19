@@ -1,5 +1,5 @@
 import { epochAgeDays, feedState, LIVE_DAYS } from "./exo-watch.js";
-import "./exo-tle.js";
+import "./exo-tle.js?v=1";
 
 const MARK = " · NOT EXACT";
 

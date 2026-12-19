@@ -532,3 +532,22 @@ body:has(.cesium-widget-errorPanel) #exo-install { display: none !important; }
 
 #exo-sonde-status a { color: inherit; text-decoration: underline; }
 #exo-sonde-status .exo-sonde-credit[hidden] { display: none; }
+
+/* Desktop STATION: keep the ARM button's 52 px (44 px + 8 px margin) reserved from first paint, so
+   NEXT PASSES does not jump down when the button appears with the pass list. */
+@media (min-width: 1100px) and (min-height: 501px) {
+  .hud .station > .stmode { padding-bottom: 52px; }
+  .hud .station > .stmode + button.btn { display: flex !important; width: fit-content; margin-top: -44px !important; }
+}
+/* Desktop STATION: the pass list area keeps its loaded height while the satellite list loads, so
+   RF CHAIN and LOG below it do not jump when the passes arrive. */
+@media (min-width: 1100px) and (min-height: 501px) {
+  .hud .station > .passlist,
+  .hud .station > .empty:has(+ h3) { min-height: 264px; }
+}
+/* Desktop layer bar: the radar time label keeps one width from "Radar paused" to the frame time,
+   so the layer buttons after it do not slide when the first radar frame arrives. */
+@media (min-width: 1100px) and (min-height: 501px) {
+  #exo-traffic-row #exo-radar-time { display: inline-block; min-width: 13ch; }
+  #exo-traffic-row #exo-radar-live[hidden] { display: inline !important; visibility: hidden; }
+}

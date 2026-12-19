@@ -1451,8 +1451,8 @@
     seaCaption.style.letterSpacing = "0.08em";
     const clock = document.createElement("div");
     clock.id = "exo-radar-clock";
-    clock.hidden = true;
-    clock.style.display = "none";
+    clock.hidden = !radarOn;
+    clock.style.display = radarOn ? "inline-flex" : "none";
     clock.setAttribute("aria-label", "Radar frames");
     const prev = clockButton("exo-radar-prev", "PREV");
     const play = clockButton("exo-radar-play", "PLAY");
@@ -1467,6 +1467,9 @@
     live.id = "exo-radar-live";
     live.textContent = "Live";
     live.hidden = true;
+    prev.disabled = true;
+    play.disabled = true;
+    next.disabled = true;
     prev.addEventListener("click", () => stepRadar(-1));
     next.addEventListener("click", () => stepRadar(1));
     play.addEventListener("click", () => {
