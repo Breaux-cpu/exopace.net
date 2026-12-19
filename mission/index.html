@@ -167,9 +167,9 @@
     </style>
     <!-- Shell + Mission CSS load in <head> so the header, status strip and HUD
          do not shift after first paint (desktop CLS). -->
-    <link rel="stylesheet" href="/assets/exo-modern.css?v=14" />
+    <link rel="stylesheet" href="/assets/exo-modern.css?v=18" />
     <link rel="stylesheet" href="/assets/exo-tokens.css" />
-    <link rel="stylesheet" href="/assets/exo-layout.css?v=7" data-exo-layout="1" />
+    <link rel="stylesheet" href="/assets/exo-layout.css?v=9" data-exo-layout="1" />
     <link rel="stylesheet" href="/mission/mission.css?v=19" />
     <meta property="og:image:type" content="image/png" />
   <meta name="twitter:image:alt" content="EXOpace Mission Control — an Earth limb and orbit track over the void palette." />
@@ -200,6 +200,9 @@
     <a href="/sentinel/">Sentinel</a>
     <a href="/system/">System</a>
   </nav>
+    <button type="button" class="exo-cmdbtn" aria-label="Open command palette" aria-keyshortcuts="Meta+K Control+K" aria-haspopup="dialog" aria-expanded="false" title="Jump to a page or command (Ctrl+K)">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5 20.5 20.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
     </header>
     <div class="exo-pill" id="exo-pill" role="region" aria-label="Mission status">
       <div class="exo-pill-status" tabindex="0" role="group" aria-label="Clock, position and locked target">
@@ -694,7 +697,7 @@
   <script src="/assets/exo-mavlink.js"></script>
   <script src="/assets/exo-astro-nav.js"></script>
   <script src="/assets/exo-rotator.js"></script>
-  <script src="/assets/exo-layout.js?v=10" data-exo-layout="1"></script>
-  <script src="/assets/exo-cmd.js?v=3"></script>
+  <script src="/assets/exo-layout.js?v=11" data-exo-layout="1"></script>
+  <script src="/assets/exo-cmd.js?v=4"></script>
 </body>
 </html>

@@ -377,6 +377,26 @@ body:has(#composer) nav.exo-tabs > button {
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
 }
+.exo-cmd__head { display: flex; align-items: stretch; border-bottom: 1px solid rgba(126, 224, 255, 0.28); }
+.exo-cmd__head .exo-cmd__q { border-bottom: 0; flex: 1 1 auto; min-width: 0; }
+.exo-cmd__close {
+  flex: 0 0 auto;
+  width: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 4px 4px 4px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #e7f4ef;
+  cursor: pointer;
+}
+.exo-cmd__close:hover { color: #ffe08a; }
+.exo-cmd__close:focus-visible { outline: 2px solid #ffb547; outline-offset: -2px; }
 .exo-cmd__q {
   width: 100%;
   min-height: 44px;
