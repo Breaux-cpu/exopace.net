@@ -124,7 +124,7 @@ const meshSw = read("mesh/sw.js");
 assert(mocSw.includes('"/mesh"') && mocSw.includes('"/radio"'), "MOC SW skips /mesh/ and /radio/");
 assert(mocSw.includes("/cesium/"), "MOC SW skips /cesium/");
 assert(mocSw.includes('p === "/env.js"') && !/const ASSETS = \[[^\]]*"\/env\.js"/.test(mocSw), "MOC SW no-stores env.js and does not pin it");
-assert(mocSw.includes("exopace-moc-v151"), "MOC SW cache bumped");
+assert(mocSw.includes("exopace-moc-v152"), "MOC SW cache bumped");
 {
   const lay = read("assets/exo-layout.js"), cam = read("cameras/index.html");
   assert(lay.includes("only rebuild when the markup differs") && !lay.includes('else global.addEventListener("load", centre)'), "Top nav is not rebuilt when it already matches and is centred before window load (no late largest paint on Cameras)");
@@ -272,7 +272,8 @@ assert(redir.includes("/maintenance") && redir.includes("/cameras/"), "_redirect
 // --- /cameras/ is the in-place Cameras shell: shared bar + iframe of cams, no top-level bounce ---
 const camPage = read("cameras/index.html");
 assert(camPage.includes('id="cams-frame"') && camPage.includes("https://cams.exopace.net/map?embed=1"), "/cameras/ embeds the cams map");
-assert(!camPage.includes("location.replace"), "/cameras/ does not bounce the top-level page to cams");
+assert(!/location\.(replace|assign|href)\s*[=(]\s*["'`]\s*https?:\/\/cams/.test(camPage) && !/cams\.exopace\.net/.test((camPage.match(/location\.replace\([^)]*\)/g) || []).join(" ")), "/cameras/ does not bounce the top-level page to cams");
+assert((camPage.match(/location\.replace\(/g) || []).length <= 1 && (!camPage.includes("location.replace(") || camPage.includes('location.replace(next || "/signin/")')), "/cameras/ top-level replace only returns to the page sign-in started from (same site)");
 assert(camPage.includes('href="/cameras/" aria-current="page">Cameras'), "/cameras/ marks Cameras current in the shared bar");
 assert(camPage.includes('<h1 id="cams-title" class="cams-visually-hidden">Cameras</h1>') && camPage.includes('aria-labelledby="cams-title"'), "/cameras/ has a visually hidden Cameras heading that names the main landmark");
 assert(camPage.includes('account: { path: "/account", title: "Cameras account" }') && camPage.includes('alerts: { path: "/alerts", title: "Cameras alerts" }'), "/cameras/ shows the cams account and alerts for #view=account and #view=alerts");

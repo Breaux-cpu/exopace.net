@@ -186,6 +186,16 @@
     }
     apply();
     window.addEventListener("hashchange", apply);
+    /* Already signed in when the account view opens from Sign in (for example
+       after a reload): return straight away instead of showing the account. */
+    function settleOnLoad() {
+      if (readPending() && window.EXO_LAYOUT && window.EXO_LAYOUT.probeMe) window.EXO_LAYOUT.probeMe({ fresh: true }).then(settlePending);
+    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", settleOnLoad);
+    else settleOnLoad();
+    window.addEventListener("pageshow", function (e) {
+      if (e.persisted && readPending() && window.EXO_LAYOUT && window.EXO_LAYOUT.probeMe) window.EXO_LAYOUT.probeMe({ fresh: true }).then(settlePending);
+    });
 
     /* If the cameras server cannot be reached (offline, down, blocked), say so and offer a way out: the frame alone
        would show the browser's blank error page. The check is a plain read of the server's public health answer. */
@@ -221,11 +231,32 @@
     /* The framed cams page reports sign-in and sign-out (postMessage, checked
        origin and source). Re-ask cams /api/me so the top bar and the cached
        answer for this browser session match. */
+    function readPending() {
+      var pend = null;
+      try { pend = JSON.parse(sessionStorage.getItem("exo-signin-pending") || "null"); } catch (err) {}
+      if (!pend || Date.now() - pend.at > 30 * 60 * 1000) return null;
+      if (!/view=account/.test(location.hash || "")) return null;
+      return pend;
+    }
+    function settlePending(st) {
+      var pend = readPending();
+      if (!pend) return;
+      var done = (pend.kind === "in" && st === "in") || (pend.kind === "out" && st === "out");
+      if (!done) return;
+      try { sessionStorage.removeItem("exo-signin-pending"); } catch (err) {}
+      var next = pend.kind === "in" && window.EXO_LAYOUT.readNext ? window.EXO_LAYOUT.readNext() : null;
+      if (pend.kind === "in" && window.EXO_LAYOUT.writeNext) window.EXO_LAYOUT.writeNext(null);
+      location.replace(next || "/signin/");
+    }
     window.addEventListener("message", function (e) {
       if (e.origin !== CAMS || e.source !== frame.contentWindow) return;
       var d = e.data;
       if (!d || d.type !== "exopace-session") return;
-      if (window.EXO_LAYOUT && window.EXO_LAYOUT.probeMe) window.EXO_LAYOUT.probeMe({ fresh: true });
+      if (window.EXO_LAYOUT && window.EXO_LAYOUT.probeMe) {
+        window.EXO_LAYOUT.probeMe({ fresh: true }).then(function (st) {
+          settlePending(st);
+        });
+      }
     });
   })();
 </script>
