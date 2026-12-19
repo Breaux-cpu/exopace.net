@@ -368,3 +368,19 @@ body.exo-home > main {
   #hm-st-cams { min-width: 111px; }
   #hm-st-acct { min-width: 126px; }
 }
+
+/* Sign-in: one card, no side copy. */
+.si.si-solo { grid-template-columns: minmax(0, 440px); justify-content: center; }
+.si-solo .si-title { margin-bottom: 18px; }
+.si-solo .si-card { padding-top: 26px; }
+.si-solo .si-state { position: absolute; top: 8px; right: 18px; margin: 0; font-size: 11px; }
+.si-state[data-quiet="true"] { display: none; }
+.si-back { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; padding: 0 4px; color: var(--exo-muted); font: 500 14px/1.2 var(--exo-sans); text-decoration: none; }
+.si-back:hover { color: var(--exo-cyan); }
+.si-back:focus-visible { outline: 2px solid var(--exo-amber); outline-offset: 2px; border-radius: 6px; }
+.si-offline .si-row, .si-err .si-row { margin-bottom: 0; }
+/* Keep every state the same height as the signed-out panel, so the answer never moves the page. */
+.si-solo .si-panel { min-height: 56px; }
+.si-solo .si-row { flex-wrap: nowrap; margin-bottom: 0; }
+.si-solo .si-row .hm-btn, .si-solo .si-row .exo-btn { flex: 1 1 0; min-width: 0; min-height: 56px; }
+.si-solo .si-google { margin: 0; }

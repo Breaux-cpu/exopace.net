@@ -84,6 +84,18 @@
     });
     out.push({ label: "Link profiler", hint: "maps", run: function () { location.assign("/maps/#exo-link"); } });
     out.push({ label: "Lock Hubble 20580", hint: "mission", run: function () { location.assign("/mission/?lock=20580"); } });
+    if (enhanced && !/^\/signin(\/|$)/.test(location.pathname || "")) {
+      var me = window.EXO_LAYOUT && window.EXO_LAYOUT.readMe ? window.EXO_LAYOUT.readMe() : null;
+      out.push({
+        label: me && me.state === "in" ? "Account" : "Sign in",
+        hint: "account",
+        run: function () {
+          var L = window.EXO_LAYOUT;
+          if (L && L.writeNext && L.safeNext) L.writeNext(L.safeNext(location.pathname + location.search + location.hash));
+          location.assign("/signin/");
+        }
+      });
+    }
     out.push({
       label: "Copy page URL",
       hint: "clipboard",
