@@ -6,7 +6,7 @@
   const CAMS = "/api/cameras.geojson";
   const RADAR_CREDIT = "Radar © RainViewer";
   const RADAR_SUFFIX = "/256/{z}/{x}/{y}/2/1_1.png";
-  const LEGEND = "Dots are satellites: search a name or tap a dot to lock and follow it, then ARM points the station at it. Planes are aircraft; amber points are ships (Baltic Sea feed only).";
+  const LEGEND = "Dots: satellites. Planes: aircraft. Amber points: ships (Baltic Sea feed only).";
   let airOn = true;
   let seaOn = true;
   let radarOn = true;
