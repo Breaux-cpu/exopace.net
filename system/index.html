@@ -35,23 +35,21 @@
     }
     .sys-checked { position: relative; z-index: 1; }
     .sys-acts { display: flex; flex-wrap: wrap; gap: 4px 14px; font-family: var(--exo-sans, system-ui, sans-serif); font-size: 13px; }
-    .sys-acts a, .sys-link { display: inline-flex; align-items: center; min-height: 32px; }
+    .sys-acts a, .sys-link { display: inline-flex; align-items: center; min-height: 44px; }
     .sys-copyline { margin: 12px 0 0; color: #8fa3ad; font-family: var(--exo-sans, system-ui, sans-serif); font-size: 13px; }
     .sys-link[hidden] { display: none; }
     .sys-checked { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 12px; color: #8fa3ad; font-size: 13px; }
-    .sys-checked .exo-btn { min-height: 40px; }
+    .sys-checked .exo-btn { min-height: 44px; }
     /* Room for "Last checked 11:32:16 AM CST" from first paint, so Check again does not move. */
     #sys-checked { display: inline-block; min-width: 14.5em; }
     @media (max-width: 719px) {
       body:has(#sys-ble) .exo-slab.sys-row { flex-wrap: wrap; row-gap: 2px; }
       body:has(#sys-ble) .sys-acts { flex-basis: 100%; font-size: 12px; }
-      body:has(#sys-ble) .sys-acts a, body:has(#sys-ble) .sys-link { min-height: 28px; }
       .sys-checked { margin: 0 0 8px; font-size: 12px; }
     }
     /* Narrow phones (folded 344 px): drop the decorative logo so all five rows fit the first screen. */
     @media (max-width: 380px) {
       body:has(#sys-ble) .exo-plinth { display: none; }
-      body:has(#sys-ble) .sys-acts a, body:has(#sys-ble) .sys-link { min-height: 24px; }
     }
   </style>
   <meta name="description" content="What this browser, the cameras server and your account are doing right now, read live." />

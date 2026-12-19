@@ -317,3 +317,6 @@ html body.sn-page .sn-sheet .sn-row button:hover { color: var(--exo-cyan) !impor
 body.sn-page .sn-mod { display: grid; gap: 4px; min-width: 0; }
 body.sn-page .sn-mod > span { color: var(--exo-muted); font: 500 10px/1 var(--exo-mono); letter-spacing: 0.14em; text-transform: uppercase; }
 body.sn-page .sn-sheet .sn-fold { margin-top: 14px; font-size: 0.85rem; }
+
+/* Watch-lane tabs are 44 px tall touch targets again (a later shared rule had shrunk them to 36 px). */
+html body.sn-page:not(:has(#boot-void)) .sn-tabs button { min-height: 44px !important; }

@@ -51,10 +51,13 @@
     return { text: await res.text(), source: "static", detail: "static-snapshot", fetchedAt: "" };
   }
 
-  // -> { text, source: "api" | "static", detail, fetchedAt }. Throws only if both fail.
-  async function fetchGroup(group, opts) {
-    if (GROUPS.indexOf(group) === -1) throw new Error("unknown orbit data group " + group);
-    var o = opts || {};
+  // Startup sharing: Mission asks for "stations" twice within a second (the orbit-age feed, then the
+  // globe). The second caller reuses the first download while it is in flight or for a few seconds after,
+  // so the page fetches it once. Later re-reads (the hourly age refresh) still go to the network.
+  var SHARE_MS = 15000;
+  var shared = {};
+
+  async function loadGroup(group, o) {
     var f = o.fetch || root.fetch.bind(root);
     try {
       return await fromApi(group, f, o.timeoutMs || API_TIMEOUT_MS);
@@ -63,11 +66,28 @@
     }
   }
 
+  // -> { text, source: "api" | "static", detail, fetchedAt }. Throws only if both fail.
+  function fetchGroup(group, opts) {
+    if (GROUPS.indexOf(group) === -1) return Promise.reject(new Error("unknown orbit data group " + group));
+    var o = opts || {};
+    if (o.fetch || o.fresh) return loadGroup(group, o);
+    var hit = shared[group];
+    var now = Date.now();
+    if (hit && (hit.pending || now - hit.at < SHARE_MS)) return hit.promise;
+    var entry = { pending: true, at: now };
+    entry.promise = loadGroup(group, o).then(
+      function (v) { entry.pending = false; entry.at = Date.now(); return v; },
+      function (e) { if (shared[group] === entry) delete shared[group]; throw e; }
+    );
+    shared[group] = entry;
+    return entry.promise;
+  }
+
   // Drop-in for fetch(url) on the three orbit-data URLs (either form). Anything else goes straight to fetch.
   async function fetchUrl(url, init) {
     var group = groupOf(typeof url === "string" ? url : url && url.url);
     if (!group) return root.fetch(url, init);
-    var got = await fetchGroup(group, { fetch: root.fetch.bind(root) });
+    var got = await fetchGroup(group);
     return new Response(got.text, { status: 200, headers: { "content-type": "text/plain; charset=utf-8", "x-tle-source": got.detail } });
   }
 
