@@ -358,3 +358,13 @@ body.exo-home > main {
 @media (max-width: 719px) { .hm-needs { margin: -8px 0 16px; font-size: 0.84rem; } }
 @media (max-height: 500px) { .hm-needs { display: none; } }
 .si-panel[data-wait="true"] { visibility: hidden; }
+
+/* Folded phones (344 px): the status chips start on two lines ("Cams checking…", "Account checking…",
+   "Browser") and settle onto one once the checks answer, which pulled the section below up 30 px.
+   Keep room for both lines from first paint so nothing below moves, and keep the "checking" widths so
+   the chips themselves stay where they started. */
+@media (max-width: 380px) {
+  .hm-status { min-height: 54px; align-content: flex-start; }
+  #hm-st-cams { min-width: 111px; }
+  #hm-st-acct { min-width: 126px; }
+}
