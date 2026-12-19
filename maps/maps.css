@@ -569,3 +569,33 @@ body:has(.fm-body) > main.fm-body {
 .fm-rc li > div { display: grid; gap: 2px; min-width: 0; }
 .fm-rc li strong { overflow-wrap: anywhere; }
 .fm-rc .fm-btn { min-height: 32px; }
+
+/* GB-34: all seven tool tabs stay visible. The strip wraps onto more rows instead of hiding
+   EXPORT and DEVICE past the edge (Fold cover, phones under 430 px, and the side panel). */
+.fm-body .fm-tabs { flex-wrap: wrap !important; overflow-x: visible !important; row-gap: 0 !important; }
+@media (min-width: 720px), (max-height: 500px) {
+  .fm-body .fm-tabs { justify-content: flex-start !important; }
+  .fm-body .fm-tabs button { padding: 0 8px !important; letter-spacing: 0.04em !important; }
+  .fm-body .fm-tabs button[aria-selected="true"]::after { left: 8px !important; right: 8px !important; }
+}
+@media (max-width: 719px) {
+  .fm-body .fm-tabs {
+    padding-right: var(--fm-g) !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
+  .fm-body .fm-tabs::after { content: none !important; display: none !important; }
+  /* Peek grows by the wrapped tab row; on phones too short for the two-row peek it keeps the old one-row strip. */
+  .fm-body .fm-dock[data-state="peek"] { --fm-sheet-h: 176px; }
+  /* The scale line grows from "SHEET" to "SCREEN 1:… · SHEET 1:…" and wraps on phones; keep its
+     two lines from the start so the buttons under it do not jump down. */
+  .fm-readout { width: 100%; }
+  #fm-scale { flex: 1 1 100%; min-height: 2.7em; }
+}
+/* Credits stay a closed "i" button while the map starts (see the guard in index.html). */
+html.fm-attrib-boot #fm-map .maplibregl-ctrl-attrib.maplibregl-compact { width: var(--fm-t) !important; min-width: var(--fm-t) !important; padding: 0 !important; }
+html.fm-attrib-boot #fm-map .maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-inner { display: none !important; }
+@media (max-width: 719px) and (max-height: 720px) {
+  .fm-body .fm-tabs { flex-wrap: nowrap !important; overflow-x: auto !important; }
+  .fm-body .fm-dock[data-state="peek"] { --fm-sheet-h: 132px; }
+}
