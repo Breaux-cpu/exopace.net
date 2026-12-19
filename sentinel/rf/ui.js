@@ -128,7 +128,7 @@ function paintDevices() {
     empty.className = "rf-empty";
     empty.textContent = rows.length
       ? "No detections in this category."
-      : "No detections yet. Nothing is invented: a live row appears only after this device hears a real advertisement or a labeled hardware report.";
+      : "No detections yet.";
     els.devices.append(empty);
     return;
   }
@@ -258,7 +258,7 @@ function paintQuiet() {
   if (!els.quiet) return;
   let text;
   if (!places.length) {
-    text = "No safe places. At home or work, tap Mark this place safe: within " + SAFE_RADIUS_M + " m of it, alerts stay quiet (your own devices stop alarming), and detections are still logged.";
+    text = "No safe places. Mark this place safe to mute alerts within " + SAFE_RADIUS_M + " m of it. Detections are still logged.";
   } else if (geoDenied) {
     text = "Location is off for this page, so safe places cannot quiet alerts. Alerts stay on everywhere.";
   } else if (quietHere) {

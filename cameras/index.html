@@ -138,8 +138,8 @@
   <div class="cams-down" id="cams-down" hidden role="alert">
     <div class="cams-down-card">
       <h2 id="cams-down-h">Cameras is not answering</h2>
-      <p id="cams-down-why">The cameras server did not reply, so the map cannot load. The rest of EXOpace is not affected.</p>
-      <p>Wait a moment and try again. If it keeps failing, System shows whether the server is up.</p>
+      <p id="cams-down-why">The cameras server did not reply, so the map cannot load.</p>
+      <p>Try again in a moment.</p>
       <div class="cams-down-row">
         <button type="button" class="exo-btn" id="cams-down-retry">Try again</button>
         <a class="exo-btn" href="/system/">Check System</a>
@@ -195,8 +195,8 @@
     function showDown(offline) {
       if (!down) return;
       if (why) why.textContent = offline
-        ? "This device is offline, so the cameras map cannot load. Reconnect and it will try again by itself."
-        : "The cameras server did not reply, so the map cannot load. The rest of EXOpace is not affected.";
+        ? "This device is offline, so the cameras map cannot load. It retries when you reconnect."
+        : "The cameras server did not reply, so the map cannot load.";
       down.hidden = false;
     }
     function probe(reload) {

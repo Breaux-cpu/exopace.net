@@ -191,7 +191,7 @@
     var note = station.querySelector(".mi-nohw");
     if (off && !note) {
       note = el("p", { "class": "mi-nohw" });
-      note.textContent = "No ground-station hardware connected. Passes are computed for EXOpace GS (Memphis) and work without it; radio, rotator and mesh need that gear.";
+      note.textContent = "No ground-station hardware connected. Passes still work; radio, rotator and mesh need that gear.";
       head.after(note);
     } else if (!off && note) note.remove();
   }
@@ -206,7 +206,7 @@
     var box = el("div", { "class": "mi-ics" });
     box.innerHTML =
       "<h3>VISIBLE PASS REMINDERS</h3>" +
-      '<p class="mi-ics-note">Passes you can see by eye in the next 7 days: the satellite is in sunlight, your sky is dark, and it climbs above 10°. The calendar file has a 10-minute reminder for each.</p>' +
+      '<p class="mi-ics-note">Visible passes for the next 7 days. The calendar file adds a 10-minute reminder for each.</p>' +
       '<label class="mi-ics-label" for="mi-ics-sat">Satellite</label>' +
       '<select id="mi-ics-sat"><option value="25544">ISS</option><option value="48274">CSS Tiangong (Tianhe)</option></select>' +
       '<button type="button" class="btn" id="mi-ics-here">USE MY LOCATION</button>' +

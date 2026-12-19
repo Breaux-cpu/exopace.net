@@ -59,13 +59,13 @@
   <header class="sn-hero">
     <p class="exo-kicker">RF scan · local signatures</p>
     <h1 class="exo-display" id="rf-title">Sentinel</h1>
-    <p class="exo-lead">Sentinel listens for surveillance and tracking gear near you. It only listens, and detections stay on this device.</p>
+    <p class="exo-lead">Listens for nearby trackers and surveillance gear. Receive only; detections stay on this device.</p>
     <ul class="sn-finds" aria-label="What Sentinel finds">
-      <li><b>Trackers</b> following you: AirTags, Tiles and similar tags away from their owner.</li>
+      <li><b>Trackers</b>: AirTags, Tiles and similar tags away from their owner.</li>
       <li><b>Surveillance gear</b>: police body cams, plate-reader cameras, drones, card skimmers.</li>
       <li><b>Watched targets</b>: a satellite, aircraft or ship you add to the watchlist, or anything entering a geofence.</li>
     </ul>
-    <p class="sn-needs">Bluetooth scanning works in Chrome or Edge (best on Android). WiFi and cell need an ESP32 over USB or the RF Sentinel Android app. Nothing is invented: a row appears only after a real signal.</p>
+    <p class="sn-needs">Bluetooth scanning works in Chrome or Edge (best on Android). WiFi and cell need an ESP32 over USB or the RF Sentinel Android app.</p>
   </header>
 
   <div class="sn-grid">
@@ -82,10 +82,10 @@
       <p class="exo-kicker">Live devices · <span id="rf-count">0</span></p>
     </div>
     <div class="rf-filters" id="rf-filters" role="toolbar" aria-label="Category filters"></div>
-    <div class="rf-devices" id="rf-devices"><p class="rf-empty">No detections yet. Nothing is invented: a live row appears only after this device hears a real advertisement or a labeled hardware report.</p></div>
+    <div class="rf-devices" id="rf-devices"><p class="rf-empty">No detections yet.</p></div>
     <section class="rf-quiet" aria-labelledby="rf-quiet-h">
       <p class="exo-kicker rf-section-kicker" id="rf-quiet-h">Safe places and battery</p>
-      <p class="rf-quiet-note" id="rf-quiet-status" role="status">No safe places. At home or work, tap Mark this place safe: within 150 m of it, alerts stay quiet (your own devices stop alarming), and detections are still logged.</p>
+      <p class="rf-quiet-note" id="rf-quiet-status" role="status">No safe places. Mark this place safe to mute alerts within 150 m of it. Detections are still logged.</p>
       <ul class="rf-safe-list" id="rf-safe-list"></ul>
       <div class="rf-quiet-row">
         <button type="button" id="rf-safe-add" class="rf-ghost">Mark this place safe</button>
@@ -118,7 +118,7 @@
         </article>
         <article class="exo-slab rf-hw">
           <span class="exo-k">Cell towers and GPS jamming</span>
-          <p>IMSI-catcher signs and GNSS jamming checks need phone radios and sensors. This page will not invent those readings. Use the RF Sentinel Android app.</p>
+          <p>IMSI-catcher signs and GNSS jamming checks need phone radios and sensors. Use the RF Sentinel Android app.</p>
         </article>
       </div>
     </div>
@@ -163,7 +163,7 @@
     <input id="sn-value" aria-label="Watch value" placeholder="25544" autocomplete="off" />
     <button type="button" id="sn-add">Add</button>
   </div>
-  <p class="sn-note">Watch a satellite (NORAD number), aircraft (ICAO hex), ship (MMSI), camera ID or radio frequency. ARM adds it to the lanes, on this device only.</p>
+  <p class="sn-note">Saved on this device only.</p>
   <h2>Geofence</h2>
   <div class="sn-row">
     <input id="sn-fname" aria-label="Geofence name" placeholder="name" autocomplete="off" />
@@ -179,10 +179,9 @@
     <button type="button" id="sn-refresh">Check feeds</button>
     <button type="button" id="sn-ble">Pair EXOpace node</button>
   </div>
-  <p class="sn-note">RF Scan above can watch BLE in Chrome or Edge. A browser still cannot scan WiFi or cell on its own. Acks and detections stay on this device. Live watchlist rows come only from a feed that answered.</p>
-  <button type="button" class="sn-fold" aria-expanded="false" aria-controls="sn-fold-mods">Station modules (empty without the EXOpace station)</button>
+    <button type="button" class="sn-fold" aria-expanded="false" aria-controls="sn-fold-mods">Station modules (empty without the EXOpace station)</button>
   <div class="sn-fold-body" id="sn-fold-mods" hidden>
-  <p class="sn-note">These fill only from EXOpace station hardware and operator records. In this browser they stay empty; nothing is invented. Space weather is the live Kp index.</p>
+  <p class="sn-note">Space weather is the live Kp index.</p>
   <div class="sn-waves">
   <div class="sn-mod"><span>Space weather</span><p class="exo-wave" id="exo-prop-sentinel">OFFLINE</p></div>
   <div class="sn-mod"><span>Field notes</span><p class="exo-wave" id="exo-sitrep">NO OBSERVATIONS</p></div>
@@ -219,7 +218,7 @@
     if (body) body.hidden = !open;
   }));
 </script>
-<script type="module" src="rf/ui.js?v=4"></script>
+<script type="module" src="rf/ui.js?v=5"></script>
 <script src="/maps/mgrs.js" defer></script>
 <script src="/assets/exo-bus.js" defer></script>
 <script src="/assets/exo-state.js" defer></script>

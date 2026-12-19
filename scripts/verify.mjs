@@ -124,7 +124,7 @@ const meshSw = read("mesh/sw.js");
 assert(mocSw.includes('"/mesh"') && mocSw.includes('"/radio"'), "MOC SW skips /mesh/ and /radio/");
 assert(mocSw.includes("/cesium/"), "MOC SW skips /cesium/");
 assert(mocSw.includes('p === "/env.js"') && !/const ASSETS = \[[^\]]*"\/env\.js"/.test(mocSw), "MOC SW no-stores env.js and does not pin it");
-assert(mocSw.includes("exopace-moc-v151"), "MOC SW cache bumped");
+assert(mocSw.includes("exopace-moc-v152"), "MOC SW cache bumped");
 {
   const lay = read("assets/exo-layout.js"), cam = read("cameras/index.html");
   assert(lay.includes("only rebuild when the markup differs") && !lay.includes('else global.addEventListener("load", centre)'), "Top nav is not rebuilt when it already matches and is centred before window load (no late largest paint on Cameras)");
@@ -158,7 +158,7 @@ assert(read("_headers").includes("Cross-Origin-Opener-Policy: same-origin-allow-
 }
 {
   const sh = read("sentinel/index.html"), su = read("sentinel/rf/ui.js");
-  assert(sh.includes('id="rf-safe-add"') && sh.includes('id="rf-autostop"') && sh.includes("rf/ui.js?v=4") && su.includes('from "./quiet.js"') && su.includes("if (quietHere) { quietMuted++"), "Sentinel safe places quiet alerts (still logged) and auto-stop is offered");
+  assert(sh.includes('id="rf-safe-add"') && sh.includes('id="rf-autostop"') && sh.includes("rf/ui.js?v=5") && su.includes('from "./quiet.js"') && su.includes("if (quietHere) { quietMuted++"), "Sentinel safe places quiet alerts (still logged) and auto-stop is offered");
   assert(!/<script src="\/(maps|assets)\/[^"]+"><\/script>/.test(sh.split("</header>")[1] || ""), "Sentinel end-of-body helper scripts are deferred (not render-blocking)");
   const sj = read("sentinel/sentinel.js");
   assert(!/^import .*exo-orbit/m.test(sj) && sj.includes('import("../assets/exo-orbit.js")') && sj.includes('addEventListener("load", firstCheck'), "Sentinel loads orbit math on the first check, after paint");
@@ -178,7 +178,7 @@ assert(mocSw.includes('p === "/index.html"') && mocSw.includes('p === "/"'), "MO
 assert(read("mission/index.html").includes("z-index: 200") && read("mission/index.html").includes("transitionend"), "splash eats taps until fade hides it");
 assert(meshSw.includes("location.origin"), "Radio SW same-origin only");
 assert(meshSw.includes('k.startsWith("exopace-mesh")') && mocSw.includes('k.startsWith("exopace-moc")'), "Mesh and MOC SWs only delete their own old caches, never Field Maps or DEM caches");
-assert(meshSw.includes("exopace-mesh-v90"), "Radio SW cache bumped");
+assert(meshSw.includes("exopace-mesh-v91"), "Radio SW cache bumped");
 {
   const mh = read("mesh/index.html"), ma = read("mesh/app.js");
   assert(mh.includes('src="peertracks.js?v=1"') && ma.includes("ExoPeerTracks.gpx(S.peerTracks") && ma.includes('"peer:" + id'), "Mesh keeps peer position history on this phone and adds it to EXPORT GPX");
@@ -186,7 +186,7 @@ assert(meshSw.includes("exopace-mesh-v90"), "Radio SW cache bumped");
 }
 assert(!read("mesh/index.html").includes('src="three.min.js') && !read("mesh/index.html").includes('src="globe.js') && read("mesh/app.js").includes('loadScript("three.min.js?v=2")') && meshSw.includes('"three.min.js?v=2"'), "Mesh loads three.js + globe.js on first MAP open; SW still precaches three.js for offline");
 const mapsSw = read("maps/sw.js");
-assert(mapsSw.includes("exopace-maps-v79"), "Maps SW cache bumped");
+assert(mapsSw.includes("exopace-maps-v80"), "Maps SW cache bumped");
 assert(read("maps/index.html").includes('id="fm-wx-route"') && read("maps/app.js").includes("routewx.js?v=2") && mapsSw.includes("/maps/routewx.js?v=2"), "Route forecast button, lazy routewx.js and SW precache");
 assert(read("maps/index.html").includes('id="fm-rc-find"') && read("maps/app.js").includes("routecams.js?v=1") && mapsSw.includes("/maps/routecams.js?v=1") && read("maps/style.js").includes('source: "routecams"'), "Cameras along route: button, lazy routecams.js, SW precache, map layer");
 assert(/id="fm-slope-key"[\s\S]*?Not an avalanche forecast\.<\/strong>/.test(read("maps/index.html")), "Slope key says it is not an avalanche forecast");
@@ -1020,7 +1020,7 @@ assert(read("sw.js").includes("/tle/"), "MOC SW skips /tle/ so the snapshot is n
 
 {
   const mj = read("mission/mission.js"), mh = read("mission/index.html"), vis = read("assets/exo-visible.js"), pr = read("maps/print.js"), ap = read("maps/app.js"), msw = read("maps/sw.js");
-  assert(mj.includes("VISIBLE PASS REMINDERS") && mj.includes('import("/assets/exo-visible.js?v=1")') && mh.includes("mission.js?v=11"), "Mission STATION offers visible-pass .ics, math loaded on demand");
+  assert(mj.includes("VISIBLE PASS REMINDERS") && mj.includes('import("/assets/exo-visible.js?v=1")') && mh.includes("mission.js?v=12"), "Mission STATION offers visible-pass .ics, math loaded on demand");
   assert(vis.includes("BEGIN:VCALENDAR") && vis.includes("TRIGGER:-PT10M") && vis.includes("SUN_MAX = -6") && vis.includes("function sunlit("), "Visible passes need sunlight, a dark sky, and carry a reminder");
   assert(pr.includes("function routePage(") && pr.includes("ROUTE PROFILE") && ap.includes("routeProfileCanvas()") && ap.includes('print: { file: "print.js?v=8"') && msw.includes('"/maps/print.js?v=8"'), "Field Maps PDF adds the route elevation profile page");
 }
