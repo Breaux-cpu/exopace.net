@@ -79,6 +79,44 @@
     .cams-down-card p { margin: 0 0 12px; }
     .cams-down-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
     .cams-down-row .exo-btn { display: inline-flex; align-items: center; text-decoration: none; }
+    .cams-facade {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: #07090b;
+    }
+    .cams-facade[hidden] { display: none; }
+    .cams-facade-card {
+      max-width: 460px;
+      width: 100%;
+      border: 1px solid #3a4858;
+      border-radius: 2px;
+      padding: 22px;
+      background: #0d1115;
+      background-image: var(--exo-brackets);
+      color: #c8d3de;
+      font: 400 15px/1.5 "IBM Plex Sans", system-ui, sans-serif;
+    }
+    .cams-facade-kicker {
+      margin: 0 0 6px;
+      font: 600 11px/1.2 "IBM Plex Mono", ui-monospace, monospace;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #e5a23c;
+    }
+    .cams-facade-card h2 {
+      margin: 0 0 10px;
+      font: 600 20px/1.25 "IBM Plex Sans", system-ui, sans-serif;
+      color: #e6ebf0;
+    }
+    .cams-facade-card p { margin: 0 0 14px; color: #b4c2d0; }
+    .cams-facade-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    .cams-facade-row .exo-btn { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+    .cams-facade-primary { background: #e5a23c; color: #07090b; border-color: #e5a23c; font-weight: 600; }
     .cams-visually-hidden {
       position: absolute;
       width: 1px;
@@ -131,10 +169,23 @@
     class="cams-frame"
     id="cams-frame"
     title="Cameras"
-    src="https://cams.exopace.net/map?embed=1"
+    data-src="https://cams.exopace.net/map?embed=1"
+    loading="lazy"
     allow="fullscreen; geolocation"
     referrerpolicy="strict-origin-when-cross-origin"
   ></iframe>
+  <div class="cams-facade" id="cams-facade" role="region" aria-label="Launch Cameras">
+    <div class="cams-facade-card">
+      <p class="cams-facade-kicker">CAMS.EXOPACE.NET // LIVE FEED SHELL</p>
+      <h2>Cameras map ready to load</h2>
+      <p>Public traffic, weather, and coastal cameras load on demand to keep navigation responsive. Sign in for private camera feeds.</p>
+      <div class="cams-facade-row">
+        <button type="button" class="exo-btn cams-facade-primary" id="cams-launch">Load Cameras Map</button>
+        <button type="button" class="exo-btn" id="cams-demo">Quick Demo</button>
+        <a class="exo-btn" href="https://cams.exopace.net/map" rel="noopener">Open on cams.exopace.net</a>
+      </div>
+    </div>
+  </div>
   <div class="cams-down" id="cams-down" hidden role="alert">
     <div class="cams-down-card">
       <h2 id="cams-down-h">Cameras is not answering</h2>
@@ -163,7 +214,11 @@
       account: { path: "/account", title: "Cameras account" },
       alerts: { path: "/alerts", title: "Cameras alerts" }
     };
-    function apply() {
+    var facade = document.getElementById("cams-facade");
+    var launchBtn = document.getElementById("cams-launch");
+    var demoBtn = document.getElementById("cams-demo");
+    var mounted = false;
+    function buildDest(forceDemo) {
       var params = new URLSearchParams((location.hash || "").replace(/^#/, ""));
       var view = params.get("view");
       if (!Object.prototype.hasOwnProperty.call(VIEWS, view || "")) view = "map";
@@ -179,11 +234,30 @@
           dest += "&lat=" + encodeURIComponent(lat) + "&lon=" + encodeURIComponent(lon) + "&z=13";
         }
       }
-      if (frame.getAttribute("src") !== dest) frame.setAttribute("src", dest);
-      if (frame.getAttribute("title") !== VIEWS[view].title) frame.setAttribute("title", VIEWS[view].title);
-      var heading = document.getElementById("cams-title");
-      if (heading && heading.textContent !== VIEWS[view].title) heading.textContent = VIEWS[view].title;
+      if (forceDemo || params.get("demo") === "1") dest += "&demo=1";
+      var autoMount = view !== "map" || !!(id && id.trim()) || params.get("demo") === "1";
+      return { dest: dest, title: VIEWS[view].title, autoMount: autoMount };
     }
+    function mountFrame(forceDemo) {
+      var info = buildDest(forceDemo);
+      mounted = true;
+      if (facade) facade.hidden = true;
+      if (frame.getAttribute("src") !== info.dest) frame.setAttribute("src", info.dest);
+      if (frame.getAttribute("title") !== info.title) frame.setAttribute("title", info.title);
+      var heading = document.getElementById("cams-title");
+      if (heading && heading.textContent !== info.title) heading.textContent = info.title;
+    }
+    function apply() {
+      var info = buildDest(false);
+      if (frame.getAttribute("title") !== info.title) frame.setAttribute("title", info.title);
+      var heading = document.getElementById("cams-title");
+      if (heading && heading.textContent !== info.title) heading.textContent = info.title;
+      if (mounted || info.autoMount) {
+        requestAnimationFrame(function () { setTimeout(function () { mountFrame(false); }, 0); });
+      }
+    }
+    if (launchBtn) launchBtn.addEventListener("click", function () { mountFrame(false); });
+    if (demoBtn) demoBtn.addEventListener("click", function () { mountFrame(true); });
     apply();
     window.addEventListener("hashchange", apply);
     /* Already signed in when the account view opens from Sign in (for example
@@ -220,7 +294,7 @@
           if (!res.ok) { showDown(false); return; }
           var was = !down.hidden;
           down.hidden = true;
-          if (reload || was) frame.setAttribute("src", frame.getAttribute("src"));
+          if ((reload || was) && mounted && frame.getAttribute("src")) frame.setAttribute("src", frame.getAttribute("src"));
         }, function () { clearTimeout(timer); showDown(navigator.onLine === false); });
     }
     if (retry) retry.addEventListener("click", function () { probe(true); });
@@ -260,10 +334,10 @@
     });
   })();
 </script>
-<script src="/maps/mgrs.js"></script>
-<script src="/assets/exo-bus.js"></script>
-<script src="/assets/exo-state.js"></script>
-<script src="/assets/exo-layout.js?v=11"></script>
+<script src="/maps/mgrs.js" defer></script>
+<script src="/assets/exo-bus.js" defer></script>
+<script src="/assets/exo-state.js" defer></script>
+<script src="/assets/exo-layout.js?v=11" defer></script>
 <script src="/assets/exo-cmd.js?v=4" defer></script>
 </body>
 </html>

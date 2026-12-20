@@ -269,6 +269,26 @@
               var C = window.Cesium;
               if (C && C.SkyBox && C.SkyBox.prototype) C.SkyBox.prototype.update = function () { return undefined; };
               if (C && C.Moon && C.Moon.prototype) C.Moon.prototype.update = function () { return undefined; };
+              if (C && C.Viewer && !C.__exoPatchedViewer) {
+                var OrigViewer = C.Viewer;
+                var PatchedViewer = function (container, options) {
+                  var opts = Object.assign({}, options || {}, { requestRenderMode: true, maximumRenderTimeChange: Infinity });
+                  var v = new OrigViewer(container, opts);
+                  if (v && v.scene) {
+                    v.scene.requestRenderMode = true;
+                    v.scene.maximumRenderTimeChange = Infinity;
+                    var tickId = setInterval(function () {
+                      if (v.isDestroyed && v.isDestroyed()) { clearInterval(tickId); return; }
+                      if (!document.hidden && v.scene) v.scene.requestRender();
+                    }, 1000);
+                  }
+                  return v;
+                };
+                PatchedViewer.prototype = OrigViewer.prototype;
+                Object.setPrototypeOf(PatchedViewer, OrigViewer);
+                C.Viewer = PatchedViewer;
+                C.__exoPatchedViewer = true;
+              }
             } catch (err) { /* keep the stock globe */ }
             window.dispatchEvent(new Event("exo-cesium"));
           };
@@ -690,15 +710,22 @@
           syncStationClock();
           var root = document.getElementById("root") || document.body;
           if (root) {
+            var clockQueued = false;
             new MutationObserver(function () {
-              bindHeader();
-              syncStationClock();
+              if (clockQueued) return;
+              clockQueued = true;
+              requestAnimationFrame(function () {
+                clockQueued = false;
+                bindHeader();
+                syncStationClock();
+              });
             }).observe(root, { childList: true, subtree: true });
           }
           setInterval(function () {
+            if (document.hidden) return;
             bindHeader();
             syncStationClock();
-          }, 100);
+          }, 1000);
         }
         watchStationClock();
       })();
@@ -712,13 +739,13 @@
     <script src="/exo-traffic.js?v=99" defer></script>
     <script type="module" src="/assets/exo-feed.js?v=6"></script>
   <script src="/mission/mission.js?v=12" defer></script>
-  <script src="/maps/mgrs.js"></script>
-  <script src="/assets/exo-bus.js?v=2"></script>
-  <script src="/assets/exo-state.js?v=4"></script>
-  <script src="/assets/exo-mavlink.js"></script>
-  <script src="/assets/exo-astro-nav.js"></script>
-  <script src="/assets/exo-rotator.js"></script>
-  <script src="/assets/exo-layout.js?v=11" data-exo-layout="1"></script>
-  <script src="/assets/exo-cmd.js?v=4"></script>
+  <script src="/maps/mgrs.js" defer></script>
+  <script src="/assets/exo-bus.js?v=2" defer></script>
+  <script src="/assets/exo-state.js?v=4" defer></script>
+  <script src="/assets/exo-mavlink.js" defer></script>
+  <script src="/assets/exo-astro-nav.js" defer></script>
+  <script src="/assets/exo-rotator.js" defer></script>
+  <script src="/assets/exo-layout.js?v=11" data-exo-layout="1" defer></script>
+  <script src="/assets/exo-cmd.js?v=4" defer></script>
 </body>
 </html>
