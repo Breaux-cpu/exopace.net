@@ -56,13 +56,56 @@
 /tle/weather.txt
   Cache-Control: no-cache
 
-# --- Security baseline (added: no security headers were set) ---
+# --- Security baseline (Phase 8 D-02 hardened) ---
+# HSTS: max-age=31536000 (includeSubDomains deferred pending full DNS audit of subdomains).
+# CSP-Report-Only: 'unsafe-inline' required for existing inline <script>/<style> blocks and
+# Cesium/MapLibre/Leaflet dynamic styles; 'unsafe-eval' required for Cesium/MapLibre workers.
 /*
+  Strict-Transport-Security: max-age=31536000
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Cross-Origin-Opener-Policy: same-origin-allow-popups
   Permissions-Policy: geolocation=(self "https://cams.exopace.net"), serial=(self), camera=(), microphone=(self), payment=(), interest-cohort=()
   Content-Security-Policy: frame-ancestors 'self'
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https: wss: ws://127.0.0.1:* http://127.0.0.1:*; frame-src 'self' https://cams.exopace.net; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'
+
+# Strip Cloudflare Pages default wildcard Access-Control-Allow-Origin: * on HTML and auth routes.
+/
+  ! Access-Control-Allow-Origin
+/index.html
+  ! Access-Control-Allow-Origin
+/404.html
+  ! Access-Control-Allow-Origin
+/signin/*
+  ! Access-Control-Allow-Origin
+/mission/
+  ! Access-Control-Allow-Origin
+/mission/index.html
+  ! Access-Control-Allow-Origin
+/radio/
+  ! Access-Control-Allow-Origin
+/radio/index.html
+  ! Access-Control-Allow-Origin
+/mesh/
+  ! Access-Control-Allow-Origin
+/mesh/index.html
+  ! Access-Control-Allow-Origin
+/maps/
+  ! Access-Control-Allow-Origin
+/maps/index.html
+  ! Access-Control-Allow-Origin
+/cameras/
+  ! Access-Control-Allow-Origin
+/cameras/index.html
+  ! Access-Control-Allow-Origin
+/sentinel/
+  ! Access-Control-Allow-Origin
+/sentinel/index.html
+  ! Access-Control-Allow-Origin
+/system/
+  ! Access-Control-Allow-Origin
+/system/index.html
+  ! Access-Control-Allow-Origin
 
 # Cesium is a pinned vendor drop: never revalidated, ~30 MB of it.
 # Was inheriting the Pages default; repeat visits refetched on every deploy.
