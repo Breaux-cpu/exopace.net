@@ -736,7 +736,7 @@ const api=()=>Promise.resolve({error:RETIRED,ok:false});
 const el=id=>document.getElementById(id);
 const rows=a=>a.map(([k,v])=>`<div class="row"><span class="k">${k}</span><span class="v">${v}</span></div>`).join('')||'<div class="muted">nothing yet</div>';
 const mhz=f=>(f/1e6).toFixed(4)+' MHz';
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc=s=>s==null?'':String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let jobTimer=null,notifOn=localStorage.getItem('sdrnotif')==='1',evSeen='',toastT=null;
 
 function toast(m){const t=el('toast');if(!t)return;t.textContent=m;t.classList.add('show');
@@ -884,8 +884,8 @@ function loadJob(){
    const a=el('jobau');
    if(a){toast(RETIRED);}}
   el('acl').innerHTML=(j.aircraft&&j.aircraft.length)?rows(j.aircraft.map(a=>[
-   `${a.flight||a.hex}<br><span class="muted">${a.hex} · ${a.lat?a.lat.toFixed(3)+','+a.lon.toFixed(3):'no position'}</span>`,
-   `${a.alt!=null?a.alt+' ft':'—'}<br><span class="muted">${a.speed!=null?Math.round(a.speed)+' kt':''} ${a.rssi!=null?a.rssi+' dB':''}</span>`]))
+   `${esc(a.flight||a.hex)}<br><span class="muted">${esc(a.hex)} · ${a.lat?Number(a.lat).toFixed(3)+','+Number(a.lon).toFixed(3):'no position'}</span>`,
+   `${a.alt!=null?esc(a.alt)+' ft':'—'}<br><span class="muted">${a.speed!=null?Math.round(Number(a.speed))+' kt':''} ${a.rssi!=null?esc(a.rssi)+' dB':''}</span>`]))
    :'<div class="muted">no aircraft (start the ADS-B decoder; 1090 MHz needs a short antenna)</div>';
  });
  clearTimeout(jobTimer);
@@ -901,9 +901,9 @@ function smSet(lvl){
 
 function loadStatus(){api('/api/status').then(s=>{
  if(!s||s.error)return;
- el('sub').innerHTML=`${s.host} · agent <span class="${s.agent=='active'?'ok':'bad'}">${s.agent}</span>`
+ el('sub').innerHTML=`${esc(s.host)} · agent <span class="${s.agent=='active'?'ok':'bad'}">${esc(s.agent)}</span>`
   +` · p25 <span class="${s.p25?'ok':'bad'}">${s.p25?'on':'off'}</span>`
-  +` · ${s.counts.sweeps} sweeps · ${s.counts.events} events`;
+  +` · ${esc(s.counts.sweeps)} sweeps · ${esc(s.counts.events)} events`;
  const st=s.stream;
  if(st){
   el('np').textContent=`▶ LIVE ${mhz(st.freq_hz)} (${st.mode}) · ${st.label} · ${Math.round(st.seconds)}s · ${st.listeners} listener(s)`;
@@ -915,25 +915,25 @@ function loadStatus(){api('/api/status').then(s=>{
   } else el('rds').style.display='none';
   const rc=st.rec;
   el('sqst').innerHTML=rc&&rc.armed
-   ?(rc.on?`<span class="ok">● recording — ${rc.name}</span>`:`<span class="warn">armed — waiting for squelch to open</span>`)
+   ?(rc.on?`<span class="ok">● recording — ${esc(rc.name)}</span>`:`<span class="warn">armed — waiting for squelch to open</span>`)
    :'idle — records only while the squelch is open, split into clips as traffic stops.';
   if(rc&&rc.armed){el('sqb').style.display='none';el('sqoff').style.display='';}
  }else{
   el('np').textContent=s.job?`job: ${s.job.label}${s.job.dead?' (process exited '+s.job.exit+')':''}`:'stopped';
   smSet(null);el('rds').style.display='none';}
  el('p25state').innerHTML=rows([['service',`<span class="${s.p25?'ok':'bad'}">${s.p25?'active':'stopped'}</span>`]]);
- el('agentstate').innerHTML=rows([['service',`<span class="${s.agent=='active'?'ok':'bad'}">${s.agent}</span>`],
-  ['sweeps',s.counts.sweeps],['events',s.counts.events],['devices',s.counts.ism_seen],
-  ['clips',s.counts.capture_log],['database',s.db_mb+' MB'],['gain',s.gain],['ppm',s.ppm]]);
+ el('agentstate').innerHTML=rows([['service',`<span class="${s.agent=='active'?'ok':'bad'}">${esc(s.agent)}</span>`],
+  ['sweeps',esc(s.counts.sweeps)],['events',esc(s.counts.events)],['devices',esc(s.counts.ism_seen)],
+  ['clips',esc(s.counts.capture_log)],['database',esc(s.db_mb)+' MB'],['gain',esc(s.gain)],['ppm',esc(s.ppm)]]);
  if(s.scanner)el('scanstate').innerHTML=scannerHTML(s.scanner);
- el('tasks').innerHTML=rows(s.tasks.map(t=>[`${t.name} <span class="pill">${t.interval_min}m</span>`,
-  t.last_min==null?'—':`${t.last_min}m ago ${t.ok?'<span class="ok">ok</span>':'<span class="bad">err</span>'}`]));
+ el('tasks').innerHTML=rows(s.tasks.map(t=>[`${esc(t.name)} <span class="pill">${esc(t.interval_min)}m</span>`,
+  t.last_min==null?'—':`${esc(t.last_min)}m ago ${t.ok?'<span class="ok">ok</span>':'<span class="bad">err</span>'}`]));
  const bands=s.tasks.filter(t=>!t.name.startsWith('decode')&&t.name!='ais');
  const want=bands.map(t=>t.name+(t.enabled?'':' (off)')).join('|');
  if(el('band').dataset.sig!==want){
   const cur=el('band').value;el('band').dataset.sig=want;
   el('band').innerHTML=bands.map(t=>
-   `<option value="${t.name}"${t.enabled?'':' style="color:#66809a"'}>${t.name}${t.enabled?'':' — not monitored'}</option>`).join('');
+   `<option value="${esc(t.name)}"${t.enabled?'':' style="color:#66809a"'}>${esc(t.name)}${t.enabled?'':' — not monitored'}</option>`).join('');
   if(cur)el('band').value=cur;}
 }).catch(()=>{});}
 
@@ -980,8 +980,8 @@ function loadSpec(){const b=el('band').value;if(!b)return;
   drawBars('cv',d.points,d.floor);
   el('sm').textContent=`${mhz(d.f_start)} – ${mhz(d.f_stop)} · floor ${d.floor} dBm · ${d.age_min}m ago`;
   el('peaks').innerHTML=rows(d.peaks.map(p=>[
-   `<span class="f">${mhz(p.f)}</span><br><span class="muted">${p.id}</span>`,
-   `${p.d} dBm<br><button class="pill" onclick="listen('${(p.f/1e6).toFixed(4)}M')">listen</button>`]));});}
+   `<span class="f">${esc(mhz(p.f))}</span><br><span class="muted">${esc(p.id)}</span>`,
+   `${esc(p.d)} dBm<br><button class="pill" onclick="listen('${(Number(p.f)/1e6).toFixed(4)}M')">listen</button>`]));});}
 
 function loadWf(){const b=el('band').value;if(!b)return;
  api('/api/waterfall?band='+b).then(d=>{
@@ -1001,12 +1001,12 @@ function loadWf(){const b=el('band').value;if(!b)return;
 function quickScan(){el('qsout').innerHTML='<div class="muted">sweeping… (about 15s)</div>';
  api('/api/quickscan?a='+encodeURIComponent(el('qs1').value)+'&b='+encodeURIComponent(el('qs2').value),
   {method:'POST'}).then(d=>{
-  if(d.error){el('qsout').innerHTML='<div class="muted">'+d.error+'</div>';return;}
+  if(d.error){el('qsout').innerHTML='<div class="muted">'+esc(d.error)+'</div>';return;}
   drawBars('qcv',d.points||[],d.floor);
-  el('qsout').innerHTML=`<div class="muted" style="margin-bottom:6px">${mhz(d.f_start)} – ${mhz(d.f_stop)} · floor ${d.floor} dBm</div>`
+  el('qsout').innerHTML=`<div class="muted" style="margin-bottom:6px">${esc(mhz(d.f_start))} – ${esc(mhz(d.f_stop))} · floor ${esc(d.floor)} dBm</div>`
    +rows(d.peaks.map(p=>[
-   `<span class="f">${mhz(p.f)}</span><br><span class="muted">${p.id}</span>`,
-   `${p.d} dBm<br><button class="pill" onclick="listen('${(p.f/1e6).toFixed(4)}M')">listen</button>`]));});}
+   `<span class="f">${esc(mhz(p.f))}</span><br><span class="muted">${esc(p.id)}</span>`,
+   `${esc(p.d)} dBm<br><button class="pill" onclick="listen('${(Number(p.f)/1e6).toFixed(4)}M')">listen</button>`]));});}
 
 let wsTimer=null;
 function wide(a,b,bin){
@@ -1035,8 +1035,8 @@ function loadWide(){api('/api/widescan').then(d=>{
  drawWide(d);
  el('wsmeta').textContent=`${mhz(d.f_start)} – ${mhz(d.f_stop)} · ${d.filled}/${d.total} bins (${d.pct}%) · bin ${Math.round(d.bin/1000)}k · ${d.done?'done':'sweeping…'}`;
  el('wspk').innerHTML=(d.peaks&&d.peaks.length?rows(d.peaks.map(p=>[
-  `<span class="f">${mhz(p.f)}</span><br><span class="muted">${Mlabel(p.f)}</span>`,
-  `${p.db} dB<br><button class="pill" onclick="listen('${(p.f/1e6).toFixed(4)}M')">listen</button>`]))
+  `<span class="f">${esc(mhz(p.f))}</span><br><span class="muted">${esc(Mlabel(p.f))}</span>`,
+  `${esc(p.db)} dB<br><button class="pill" onclick="listen('${(Number(p.f)/1e6).toFixed(4)}M')">listen</button>`]))
   :'<div class="muted">discovering…</div>');
  clearTimeout(wsTimer);
  if(d.running&&el('band').classList.contains('on'))wsTimer=setTimeout(loadWide,3000);});}
@@ -1068,8 +1068,8 @@ function loadLiveWf(){
   el('lwfm').textContent=`${mhz(d.f_start)} – ${mhz(d.f_stop)} · ${d.rows.length} rows · live ${Math.round(d.seconds)}s — tap a signal to listen`;
   const peaks=d.peaks||[];
   el('lwfpeaks').innerHTML=peaks.length?rows(peaks.map(p=>[
-   `<span class="f">${mhz(p.f)}</span><br><span class="muted">${p.id}</span>`,
-   `${p.d} dB<br><button class="pill" onclick="listen('${(p.f/1e6).toFixed(4)}M')">listen</button>`]))
+   `<span class="f">${esc(mhz(p.f))}</span><br><span class="muted">${esc(p.id)}</span>`,
+   `${esc(p.d)} dB<br><button class="pill" onclick="listen('${(Number(p.f)/1e6).toFixed(4)}M')">listen</button>`]))
    :'<div class="muted">no strong peaks yet — peaks fill as the scan completes</div>';
   clearTimeout(wfTimer);
   if(el('watch').classList.contains('on'))wfTimer=setTimeout(loadLiveWf,2500);});}
@@ -1125,14 +1125,14 @@ function loadDev(){api('/api/census').then(d=>{
  if(!d||d.error){const msg='<div class="muted">'+RETIRED+'</div>';
   el('devs').innerHTML=msg;el('carriers').innerHTML=msg;el('bands').innerHTML=msg;return;}
  el('devs').innerHTML=d.devices.length?rows(d.devices.map(x=>[
-  `${x.model}<br><span class="muted">id ${x.dev_id} · ${x.band}</span>`,
-  `${x.count} msgs<br><span class="muted">${x.last}</span>`]))
+  `${esc(x.model)}<br><span class="muted">id ${esc(x.dev_id)} · ${esc(x.band)}</span>`,
+  `${esc(x.count)} msgs<br><span class="muted">${esc(x.last)}</span>`]))
   :'<div class="muted">No decodable devices heard yet — the stock antenna is deaf at 433/915 MHz. A tuned quarter-wave changes this.</div>';
  el('carriers').innerHTML=rows(d.carriers.map(x=>[
-  `<span class="f">${mhz(x.freq_hz)}</span><br><span class="muted">${x.id}</span>`,
-  `${x.hits} hits<br><span class="muted">${x.last}</span>`]));
- el('bands').innerHTML=rows(d.bands.map(x=>[`${x.band}<br><span class="muted">${x.peak_id}</span>`,
-  `${x.pct}% active<br><span class="muted">peak ${x.peak_d} dBm</span>`]));});}
+  `<span class="f">${esc(mhz(x.freq_hz))}</span><br><span class="muted">${esc(x.id)}</span>`,
+  `${esc(x.hits)} hits<br><span class="muted">${esc(x.last)}</span>`]));
+ el('bands').innerHTML=rows(d.bands.map(x=>[`${esc(x.band)}<br><span class="muted">${esc(x.peak_id)}</span>`,
+  `${esc(x.pct)}% active<br><span class="muted">peak ${esc(x.peak_d)} dBm</span>`]));});}
 
 function loadEv(){api('/api/events?hours=48').then(e=>{
  const k=e.length?e[0].when+e[0].kind+e[0].id:'';
@@ -1140,8 +1140,8 @@ function loadEv(){api('/api/events?hours=48').then(e=>{
    &&document.hidden){new Notification('EXOpace Radio',{body:'new event: '+e[0].kind+' '+e[0].band});}
  evSeen=k;
  el('evs').innerHTML=e.length?rows(e.map(x=>[
-  `${x.kind==='new-device'?(x.model+' id='+x.dev_id):`<span class="f">${mhz(x.freq_hz)}</span>`}<br><span class="muted">${x.id||x.band}</span>`,
-  `${x.when}<br><span class="muted">${x.dbm!=null?('+'+x.delta_db+' dB'):x.kind}</span>`]))
+  `${x.kind==='new-device'?(esc(x.model)+' id='+esc(x.dev_id)):`<span class="f">${esc(mhz(x.freq_hz))}</span>`}<br><span class="muted">${esc(x.id||x.band)}</span>`,
+  `${esc(x.when)}<br><span class="muted">${x.dbm!=null?('+'+esc(x.delta_db)+' dB'):esc(x.kind)}</span>`]))
   :'<div class="muted">No events yet — each band needs ~8 sweeps before it can flag a change.</div>';});}
 function notifToggle(){
  notifOn=!notifOn;localStorage.setItem('sdrnotif',notifOn?'1':'0');
@@ -1154,12 +1154,12 @@ function loadClips(){api('/api/clips').then(c=>{
  el('clipl').innerHTML=c.length?c.map(x=>
   x.kind==='sat'
   ? `<div class="row" style="display:block">
-  <div style="display:flex;justify-content:space-between"><span class="k f">${x.mhz}</span>
-  <span class="v muted">${x.when} · ${x.kb} KB</span></div>
-  <div class="muted" style="margin-top:8px">${RETIRED}</div></div>`
+  <div style="display:flex;justify-content:space-between"><span class="k f">${esc(x.mhz)}</span>
+  <span class="v muted">${esc(x.when)} · ${esc(x.kb)} KB</span></div>
+  <div class="muted" style="margin-top:8px">${esc(RETIRED)}</div></div>`
   : `<div class="row" style="display:block">
-  <div style="display:flex;justify-content:space-between"><span class="k f">${x.mhz}</span>
-  <span class="v muted">${x.when} · ${x.kb} KB</span></div>
+  <div style="display:flex;justify-content:space-between"><span class="k f">${esc(x.mhz)}</span>
+  <span class="v muted">${esc(x.when)} · ${esc(x.kb)} KB</span></div>
   <div class="muted" style="margin-top:6px">${RETIRED}</div>
   ${x.kind==='sq'
     ?'<div class="muted" style="margin-top:6px"><span class="pill">squelch clip</span> not transcribed</div>'
@@ -1171,7 +1171,7 @@ function loadClips(){api('/api/clips').then(c=>{
 function loadBm(){api('/api/bookmarks').then(p=>{
  if(!Array.isArray(p)){el('bm').innerHTML='<div class="muted">'+RETIRED+'</div>';return;}
  el('bm').innerHTML=p.map(x=>
- `<button onclick="listen('${x.f}')">${x.label}<small>${x.f} · ${x.note||''}</small></button>`).join('');});}
+ `<button data-bm-f="${esc(x.f)}" onclick="listen(this.dataset.bmF)">${esc(x.label)}<small>${esc(x.f)} · ${esc(x.note||'')}</small></button>`).join('');});}
 function addBm(){const n=el('bmname').value.trim();if(!n){toast('Name the frequency first');el('bmname').focus();return;}
  api('/api/bookmarks',{method:'POST',body:JSON.stringify({label:n,f:el('freq').value,note:'saved'})})
   .then(()=>{el('bmname').value='';loadBm();});}
@@ -1189,7 +1189,7 @@ function loadWifi(f,src){
  api('/api/wifi?src='+wifiSrc+'&f='+wifiFilter).then(d=>{
   const sm=d.summary||{};
   el('wifistate').innerHTML=rows([
-   ['vantage point',(d.host||wifiSrc)],
+   ['vantage point',esc(d.host||wifiSrc)],
    ['scanner',d.running?'<span class="ok">fresh</span>':'<span class="bad">stale</span>'],
    ['access points',d.total||0],
    ['drone Remote ID',sm['drone-remoteid']||0],
@@ -1197,30 +1197,32 @@ function loadWifi(f,src){
    ['maybe cameras (OUI only)',sm['surveillance-maybe']||0],
    ['NAN devices',sm['nan']||0],
    ['last scan',d.age_s!=null?d.age_s+'s ago':'—']]);
-  if(d.error){el('wifiaps').innerHTML='<div class="muted">'+d.error+'</div>';return;}
+  if(d.error){el('wifiaps').innerHTML='<div class="muted">'+esc(d.error)+'</div>';return;}
   el('wifiaps').innerHTML=d.aps.length?d.aps.map(a=>{
    const rid=a.remote_id;let extra='';
    if(rid){const b=rid.basic_id||{},L=rid.location||{},op=rid.operator_id||{};
-    extra=`<div class="muted" style="margin-top:4px">DRONE ${b.uas_id||''} `
-     +(L.lat?`· ${L.lat.toFixed(5)},${L.lon.toFixed(5)} · ${L.alt_geo_m}m · ${L.speed_ms}m/s`:'')
-     +(op.operator?` · operator ${op.operator}`:'')+`</div>`;}
-   const tags=(a.tags||[]).map(t=>`<span class="pill">${t}</span>`).join(' ');
+    extra=`<div class="muted" style="margin-top:4px">DRONE ${esc(b.uas_id||'')} `
+     +(L.lat?`· ${Number(L.lat).toFixed(5)},${Number(L.lon).toFixed(5)} · ${esc(L.alt_geo_m)}m · ${esc(L.speed_ms)}m/s`:'')
+     +(op.operator?` · operator ${esc(op.operator)}`:'')+`</div>`;}
+   const tags=(a.tags||[]).map(t=>`<span class="pill">${esc(t)}</span>`).join(' ');
    return `<div class="row" style="display:block">
     <div style="display:flex;justify-content:space-between;gap:8px">
-     <span class="k">${a.ssid||'(hidden)'}<br><span class="muted f">${a.bssid}</span></span>
-     <span class="v">${a.signal_dbm!=null?a.signal_dbm+' dBm':''}<br>
-      <span class="muted">ch ${a.channel!=null?a.channel:'?'}</span></span></div>
+     <span class="k">${esc(a.ssid||'(hidden)')}<br><span class="muted f">${esc(a.bssid)}</span></span>
+     <span class="v">${a.signal_dbm!=null?esc(a.signal_dbm)+' dBm':''}<br>
+      <span class="muted">ch ${a.channel!=null?esc(a.channel):'?'}</span></span></div>
     <div class="tags">${tags}</div>${extra}
-    <div class="muted" style="margin-top:3px">${(a.notes||[]).join(' · ')}</div></div>`;
+    <div class="muted" style="margin-top:3px">${(a.notes||[]).map(esc).join(' · ')}</div></div>`;
   }).join(''):'<div class="muted">nothing matching that filter</div>';
  });
  clearTimeout(wifiTimer);
  if(el('wifi').classList.contains('on'))wifiTimer=setTimeout(()=>loadWifi(),30000);
 }
 
-let camTimer=null,camSource='',camTok=localStorage.getItem('sdrctok')||'';
+try{localStorage.removeItem('sdrctok');}catch(_){}
+let camTimer=null,camSource='',camTok=sessionStorage.getItem('sdrctok')||'';
+function camHeaders(){return camTok?{Authorization:'Bearer '+camTok}:{};}
 function camLocked(){return !camTok;}
-function camUnlock(){const v=el('camcode').value.trim();if(!v)return;camTok=v;localStorage.setItem('sdrctok',v);loadCam();}
+function camUnlock(){const v=el('camcode').value.trim();if(!v)return;camTok=v;sessionStorage.setItem('sdrctok',v);loadCam();}
 function camSrc(s){if(camSource===s)return;camStopView();camSource=s;loadCam();}
 function camView(on){const i=el('camimg');
  if(on){toast(RETIRED);}
@@ -1229,20 +1231,20 @@ function camStopView(){if(el('camimg')&&el('camimg').src)camView(false);clearTim
 function loadCam(){
  if(camLocked()){el('camlock').style.display='';el('camctl').style.display='none';return;}
  el('camlock').style.display='none';el('camctl').style.display='';
- api('/api/camera?src='+camSource+'&cam='+camTok).then(d=>{
-  if(d.error==='camera locked'){camTok='';localStorage.removeItem('sdrctok');el('camlock').style.display='';el('camctl').style.display='none';return;}
+ api('/api/camera?src='+encodeURIComponent(camSource),{headers:camHeaders()}).then(d=>{
+  if(d.error==='camera locked'){camTok='';sessionStorage.removeItem('sdrctok');el('camlock').style.display='';el('camctl').style.display='none';return;}
   el('camstate').innerHTML=rows([
-   ['board',camSource],
+   ['board',esc(camSource)],
    ['camera',d.error?('<span class="bad">'+esc(d.error)+'</span>')
       :d.running?'<span class="ok">live</span>':'<span class="bad">stopped</span>'],
-   ['device',d.device||'—'],['size',d.size?d.size+' @ '+d.fps+' fps':'—'],
-   ['viewers',d.viewers||0],['frames',d.frames||0]]);
+   ['device',esc(d.device||'—')],['size',d.size?esc(d.size)+' @ '+esc(d.fps)+' fps':'—'],
+   ['viewers',esc(d.viewers||0)],['frames',esc(d.frames||0)]]);
   if(d.running&&el('camera').classList.contains('on')&&!el('camimg').src)camView(true);});
  clearTimeout(camTimer);camTimer=setTimeout(()=>{if(el('camera').classList.contains('on'))loadCam();},5000);}
-function camStart(){api('/api/camera/start?src='+camSource+'&cam='+camTok,{method:'POST'}).then(d=>{
- if(d.error){el('camstate').innerHTML='<div class="muted">'+d.error+'</div>';return;}
+function camStart(){api('/api/camera/start?src='+encodeURIComponent(camSource),{method:'POST',headers:camHeaders()}).then(d=>{
+ if(d.error){el('camstate').innerHTML='<div class="muted">'+esc(d.error)+'</div>';return;}
  camView(true);loadCam();});}
-function camStop(){camView(false);api('/api/camera/stop?src='+camSource+'&cam='+camTok,{method:'POST'}).then(()=>loadCam());}
+function camStop(){camView(false);api('/api/camera/stop?src='+encodeURIComponent(camSource),{method:'POST',headers:camHeaders()}).then(()=>loadCam());}
 function camSnap(){toast(RETIRED);}
 
 let voiceTg='all',voiceOff=0;
@@ -1268,7 +1270,7 @@ function loadVoice(tg,append){
      :'<div class="muted" style="margin-top:4px">audio expired — transcript kept</div>'}
     ${c.text===null?'<div class="muted" style="margin-top:6px">transcribing…</div>'
      :c.text?`<div style="margin-top:6px">${esc(c.text)}
-       <span class="muted" style="font-size:11px">· ${c.engine}${c.engine==='vosk'?' (rough)':''}</span></div>`
+       <span class="muted" style="font-size:11px">· ${esc(c.engine)}${c.engine==='vosk'?' (rough)':''}</span></div>`
      :'<div class="muted" style="margin-top:6px">no speech</div>'}</div>`).join('')
    :'<div class="muted">nothing matching</div>';
   if(append)el('voicel').insertAdjacentHTML('beforeend',html);
@@ -1279,10 +1281,10 @@ let weekPick=null;
 function loadWeekly(w){if(w!==undefined)weekPick=w;
  api('/api/weekly'+(weekPick?'?w='+encodeURIComponent(weekPick):'')).then(d=>{
   el('weeksel').innerHTML=(d.weeks||[]).map(n=>
-   `<button class="b alt${n===d.week?' on':''}" onclick="loadWeekly('${n}')">${n}</button>`)
+   `<button class="b alt${n===d.week?' on':''}" data-week="${esc(n)}" onclick="loadWeekly(this.dataset.week)">${esc(n)}</button>`)
    .join('')||'<div class="muted">no reports yet</div>';
   weekPick=d.week;
-  el('weeklog').innerHTML=d.text?md(d.text):('<div class="muted">'+(d.error||'nothing yet')+'</div>');});}
+  el('weeklog').innerHTML=d.text?md(d.text):('<div class="muted">'+esc(d.error||'nothing yet')+'</div>');});}
 function md(t){
  const out=[];let tbl=null;
  for(const raw of t.split('\n')){
@@ -1309,20 +1311,20 @@ function loadBle(f){if(f!==undefined)bleFilter=f;
    ['scanner',d.running?'<span class="ok">running</span>':'<span class="bad">stopped</span>'],
    ['devices heard',d.total||0],['drone Remote ID',sm['drone-remoteid']||0],
    ['possible cameras',sm['surveillance']||0],['trackers',sm['tracker']||0]]);
-  if(d.error){el('bledevs').innerHTML='<div class="muted">'+d.error+'</div>';return;}
+  if(d.error){el('bledevs').innerHTML='<div class="muted">'+esc(d.error)+'</div>';return;}
   el('bledevs').innerHTML=d.devices.length?d.devices.map(x=>{
    const rid=x.remote_id;let extra='';
    if(rid){const b=rid.basic_id||{},L=rid.location||{},op=rid.operator_id||{};
-    extra=`<div class="muted" style="margin-top:4px">DRONE ${b.uas_id||''} `
-     +(L.lat?`· ${L.lat.toFixed(5)},${L.lon.toFixed(5)} · ${L.alt_geo_m}m · ${L.speed_ms}m/s`:'')
-     +(op.operator?` · operator ${op.operator}`:'')+`</div>`;}
-   const tags=(x.tags||[]).map(t=>`<span class="pill">${t}</span>`).join(' ');
+    extra=`<div class="muted" style="margin-top:4px">DRONE ${esc(b.uas_id||'')} `
+     +(L.lat?`· ${Number(L.lat).toFixed(5)},${Number(L.lon).toFixed(5)} · ${esc(L.alt_geo_m)}m · ${esc(L.speed_ms)}m/s`:'')
+     +(op.operator?` · operator ${esc(op.operator)}`:'')+`</div>`;}
+   const tags=(x.tags||[]).map(t=>`<span class="pill">${esc(t)}</span>`).join(' ');
    return `<div class="row" style="display:block">
     <div style="display:flex;justify-content:space-between;gap:8px">
-     <span class="k">${(x.name||'(no name)')}<br><span class="muted f">${x.address}</span></span>
-     <span class="v">${x.rssi!=null?x.rssi+' dBm':''}<br><span class="muted">${x.age_s}s ago</span></span></div>
+     <span class="k">${esc(x.name||'(no name)')}<br><span class="muted f">${esc(x.address)}</span></span>
+     <span class="v">${x.rssi!=null?esc(x.rssi)+' dBm':''}<br><span class="muted">${esc(x.age_s)}s ago</span></span></div>
     <div class="tags">${tags}</div>${extra}
-    <div class="muted" style="margin-top:3px">${(x.notes||[]).join(' · ')}</div></div>`;
+    <div class="muted" style="margin-top:3px">${(x.notes||[]).map(esc).join(' · ')}</div></div>`;
   }).join(''):'<div class="muted">nothing matching that filter</div>';
  });
  clearTimeout(bleTimer);
@@ -1331,7 +1333,7 @@ function loadBle(f){if(f!==undefined)bleFilter=f;
 function loadSentinel(){
  const st=el('sentstat');if(!st)return;
  api('/api/ble').then(d=>{
-  if(d.error){st.innerHTML='<div class="muted">'+d.error+'</div>';return;}
+  if(d.error){st.innerHTML='<div class="muted">'+esc(d.error)+'</div>';return;}
   const sm=d.summary||{};
   const flagged=(sm['drone-remoteid']||0)+(sm['surveillance']||0)+(sm['tracker']||0);
   st.innerHTML=rows([
@@ -1343,20 +1345,20 @@ function loadSentinel(){
 function loadCaps(){api('/api/capabilities').then(c=>{
  if(!Array.isArray(c)){el('caps').innerHTML='<div class="muted">'+RETIRED+'</div>';return;}
  el('caps').innerHTML=rows(c.map(x=>
- [x.does,x.present?'<span class="ok">'+x.tool+'</span>':'<span class="bad">missing</span>']));});}
+ [esc(x.does),x.present?'<span class="ok">'+esc(x.tool)+'</span>':'<span class="bad">missing</span>']));});}
 function loadUsage(){api('/api/usage').then(d=>{
  if(!d||d.error){el('usage').innerHTML='<div class="muted">'+RETIRED+'</div>';return;}
  const last=d.last||[];
  el('usage').innerHTML=rows([
   ['requests (rolling)',d.total],
-  ['last request',(last.length?last[last.length-1].p:'—')],
-  ...(d.per_ip||[]).map(x=>[x.ip,x.n+' reqs'])]);});}
+  ['last request',esc(last.length?last[last.length-1].p:'—')],
+  ...(d.per_ip||[]).map(x=>[esc(x.ip),esc(x.n)+' reqs'])]);});}
 
 let rpData=null;
 function loadReplays(){api('/api/replays').then(list=>{
  el('replist').innerHTML=list.length?list.map(x=>
-  `<div class="row"><span class="k f">${x.mhz}<br><span class="muted">${x.rate/1e6} Msps · ${x.mb} MB · ${x.when}</span></span>
-   <span class="v"><button class="pill" onclick="viewReplay('${x.name}')">view</button></span></div>`).join('')
+  `<div class="row"><span class="k f">${esc(x.mhz)}<br><span class="muted">${Number(x.rate)/1e6} Msps · ${esc(x.mb)} MB · ${esc(x.when)}</span></span>
+   <span class="v"><button class="pill" data-rep="${esc(x.name)}" onclick="viewReplay(this.dataset.rep)">view</button></span></div>`).join('')
   :'<div class="muted">No IQ recordings on this device.</div>';});}
 function viewReplay(n){api('/api/replay?n='+encodeURIComponent(n)).then(d=>{
  if(d.error){toast(d.error);return;}
@@ -1386,7 +1388,7 @@ function renderWfData(cid,d){
   img.data[i+3]=255;}
  x.putImageData(img,0,0);}
 function rpInfo(){if(!rpData)return;
- el('rpinfo').innerHTML=`${mhz(rpData.f_start)} – ${mhz(rpData.f_stop)} · ${rpData.secs}s recorded, ${rpData.secs_shown}s shown`;}
+ el('rpinfo').textContent=`${mhz(rpData.f_start)} – ${mhz(rpData.f_stop)} · ${rpData.secs}s recorded, ${rpData.secs_shown}s shown`;}
 function rpListen(){if(!rpData)return;const f=(rpData.freq_hz);listen(mhz(f));showTab('listen');}
 
 loadBm();loadStatus();loadCaps();setInterval(loadStatus,15000);

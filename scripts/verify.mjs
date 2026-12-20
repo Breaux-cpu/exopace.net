@@ -454,7 +454,7 @@ assert(/<title>[^<]*EXOpace[^<]*Radio/i.test(sdrHtml) || sdrHtml.includes("EXOpa
 assert(!/\.tail[0-9a-f]+\.ts\.net/i.test(sdrHtml), "Radio app has no private Tailscale hostnames");
 assert(!/api_key=[A-Za-z0-9._-]{16,}/i.test(sdrHtml), "Radio app has no hardcoded API keys");
 assert(sdrHtml.includes("No network receiver on this site"), "Radio retired host API returns explicit local-receiver notice");
-assert(sdrHtml.includes('id="camlock"') && sdrHtml.includes("camTok=localStorage.getItem('sdrctok')"), "SDR camera is passcode-locked");
+assert(sdrHtml.includes('id="camlock"') && sdrHtml.includes("sessionStorage.getItem('sdrctok')") && sdrHtml.includes("Authorization:'Bearer '+camTok") && !sdrHtml.includes("&cam="), "SDR camera uses sessionStorage and Authorization Bearer header (no token in URL)");
 assert(sdrHtml.includes("assets/leaflet.min.js") && sdrHtml.includes("assets/leaflet.css"), "SDR leaflet is local");
 assert(!sdrHtml.includes('src="/assets/') && !sdrHtml.includes('href="/assets/'), "SDR app has no absolute /assets/ refs");
 assert(existsSync(join(root, "radio/assets/leaflet.min.js")) && existsSync(join(root, "radio/assets/leaflet.css")), "SDR leaflet assets exist");
