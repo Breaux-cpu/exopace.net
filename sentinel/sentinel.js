@@ -149,6 +149,8 @@ function ackButton(hit) {
     await putRow("acks", { id: id(), hit: hit.title, at: new Date().toISOString(), note: "LOCAL ONLY" });
     btn.textContent = "LOCAL ONLY";
     btn.disabled = true;
+    btn.title = "Acknowledged locally on this device";
+    btn.setAttribute("aria-label", "Acknowledged locally on this device");
   });
   return btn;
 }

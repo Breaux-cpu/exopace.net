@@ -357,11 +357,38 @@ function bindLane() {
   });
 }
 
+function ensureHint(id, text) {
+  let node = document.getElementById(id);
+  if (!node && root) {
+    node = document.createElement("p");
+    node.id = id;
+    node.className = "rf-disabled-hint";
+    node.style.cssText = "position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0";
+    root.appendChild(node);
+  }
+  if (node) node.textContent = text;
+  return id;
+}
+
+function explainDisabled(btn, isDisabled, hintId, reason) {
+  if (!btn) return;
+  btn.disabled = isDisabled;
+  if (isDisabled) {
+    btn.title = reason;
+    btn.setAttribute("aria-describedby", ensureHint(hintId, reason));
+  } else {
+    btn.removeAttribute("title");
+    btn.removeAttribute("aria-describedby");
+  }
+}
+
 function setBusy(busy) {
-  if (els.start) els.start.disabled = busy && report.cap.requestLEScan ? true : !report.cap.requestLEScan && !report.cap.requestDevice ? true : busy;
-  if (els.pick) els.pick.disabled = !report.cap.requestDevice || (busy && !report.cap.requestDevice);
-  if (els.serial) els.serial.disabled = !report.cap.serial;
-  if (els.stop) els.stop.disabled = !busy;
+  const noBtReason = report.cap.ios ? "Web Bluetooth is unavailable in iOS Safari; use desktop Chrome or Android." : "Web Bluetooth is not supported in this browser.";
+  const startDis = busy && report.cap.requestLEScan ? true : !report.cap.requestLEScan && !report.cap.requestDevice ? true : busy;
+  explainDisabled(els.start, startDis, "rf-hint-start", busy ? "Scan already running." : noBtReason);
+  explainDisabled(els.pick, !report.cap.requestDevice || (busy && !report.cap.requestDevice), "rf-hint-pick", noBtReason);
+  explainDisabled(els.serial, !report.cap.serial, "rf-hint-serial", "Web Serial is not supported in this browser (use desktop Chrome or Edge with a USB scanner).");
+  explainDisabled(els.stop, !busy, "rf-hint-stop", "Start a scan before stopping.");
 }
 
 async function onStart() {

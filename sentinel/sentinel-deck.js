@@ -8,6 +8,9 @@
     function sync() {
       proxy.textContent = target.textContent;
       proxy.disabled = !!target.disabled;
+    if (target.title) proxy.title = target.title; else proxy.removeAttribute("title");
+    var desc = target.getAttribute("aria-describedby");
+    if (desc) proxy.setAttribute("aria-describedby", desc); else proxy.removeAttribute("aria-describedby");
       var label = target.getAttribute("aria-label");
       if (label) proxy.setAttribute("aria-label", label); else proxy.removeAttribute("aria-label");
     }
