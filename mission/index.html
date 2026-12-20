@@ -277,10 +277,26 @@
                   if (v && v.scene) {
                     v.scene.requestRenderMode = true;
                     v.scene.maximumRenderTimeChange = Infinity;
+                    var lastInputAt = 0;
+                    var markInput = function () { lastInputAt = Date.now(); };
+                    window.addEventListener("pointerdown", markInput, { passive: true, capture: true });
+                    window.addEventListener("keydown", markInput, { passive: true, capture: true });
                     var tickId = setInterval(function () {
-                      if (v.isDestroyed && v.isDestroyed()) { clearInterval(tickId); return; }
-                      if (!document.hidden && v.scene) v.scene.requestRender();
-                    }, 1000);
+                      if (v.isDestroyed && v.isDestroyed()) {
+                        clearInterval(tickId);
+                        window.removeEventListener("pointerdown", markInput, true);
+                        window.removeEventListener("keydown", markInput, true);
+                        return;
+                      }
+                      if (document.hidden || !v.scene || Date.now() - lastInputAt < 600) return;
+                      if (typeof requestIdleCallback === "function") {
+                        requestIdleCallback(function () {
+                          if (!document.hidden && !(v.isDestroyed && v.isDestroyed()) && Date.now() - lastInputAt >= 600) v.scene.requestRender();
+                        }, { timeout: 1000 });
+                      } else {
+                        v.scene.requestRender();
+                      }
+                    }, 2000);
                   }
                   return v;
                 };

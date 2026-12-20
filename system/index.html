@@ -96,7 +96,7 @@
       <p class="exo-lead">What works in this browser, and the next step.</p>
     </div>
     <div class="exo-plinth" aria-hidden="true">
-      <canvas id="exo-scene" class="exo-scene"></canvas>
+      <div class="exo-scene-fallback" aria-hidden="true"><div class="exo-fallback-body"></div><div class="exo-fallback-ring"></div></div>
     </div>
   </div>
   <p class="sys-checked" aria-live="polite"><span id="sys-checked">Checking…</span> <button type="button" class="exo-btn" id="sys-recheck">Check again</button></p>
@@ -117,7 +117,6 @@
 <script src="/assets/exo-state.js"></script>
 <script src="/assets/exo-layout.js?v=11"></script>
 <script src="/assets/exo-cmd.js?v=4" defer></script>
-<script src="/assets/exo-scene.js?v=4" defer></script>
 <script>
 (function () {
   var ble = document.getElementById("sys-ble");
