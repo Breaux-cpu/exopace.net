@@ -448,17 +448,14 @@ assert(meshHtml.includes("NO NODE CONNECTED. Messages from your mesh show up her
 }
 assert(!/text: "SOS " \+ \(m\.msg/.test(meshApp), "SOS handler does not glue SOS onto a qtx that is already SOS");
 
-// --- SDR web app at /radio/ (dj SDR) ---
+// --- SDR web app at /radio/ (client-side WebUSB receiver) ---
 const sdrHtml = read("radio/index.html");
-assert(sdrHtml.includes("dj SDR"), "SDR app title");
-assert(sdrHtml.includes('const BASE="https://dj.tail0e44f5.ts.net"'), "SDR app points at the host backend over HTTPS");
-assert(sdrHtml.includes("fetch(BASE+p+"), "SDR api() prefixes BASE");
-assert(sdrHtml.includes("const T=new URLSearchParams(location.search).get('t')||'Password'"), "SDR app always uses the host token (no stale localStorage)");
-assert(sdrHtml.includes("camSource='jessy'"), "SDR camera defaults to jessy (dj has no capture device)");
+assert(/<title>[^<]*EXOpace[^<]*Radio/i.test(sdrHtml) || sdrHtml.includes("EXOpace — Radio"), "Radio app title");
+assert(!/\.tail[0-9a-f]+\.ts\.net/i.test(sdrHtml), "Radio app has no private Tailscale hostnames");
+assert(!/api_key=[A-Za-z0-9._-]{16,}/i.test(sdrHtml), "Radio app has no hardcoded API keys");
+assert(sdrHtml.includes("No network receiver on this site"), "Radio retired host API returns explicit local-receiver notice");
 assert(sdrHtml.includes('id="camlock"') && sdrHtml.includes("camTok=localStorage.getItem('sdrctok')"), "SDR camera is passcode-locked");
-assert(sdrHtml.includes("&cam='+camTok"), "SDR camera requests carry the camera passcode");
 assert(sdrHtml.includes("assets/leaflet.min.js") && sdrHtml.includes("assets/leaflet.css"), "SDR leaflet is local");
-assert(sdrHtml.includes("api_key=cb1_3pqj_1_3ae9e10bef10a2dc2ff55371"), "SDR CARTO tiles carry the API key");
 assert(!sdrHtml.includes('src="/assets/') && !sdrHtml.includes('href="/assets/'), "SDR app has no absolute /assets/ refs");
 assert(existsSync(join(root, "radio/assets/leaflet.min.js")) && existsSync(join(root, "radio/assets/leaflet.css")), "SDR leaflet assets exist");
 assert(read("radio/index.html").includes("./?t="), "SDR unlock form on Radio redirects to its own path");
