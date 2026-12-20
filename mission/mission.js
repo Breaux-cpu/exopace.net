@@ -16,6 +16,25 @@
     if (scene.skyBox) scene.skyBox.show = false;
     if (scene.sun) scene.sun.show = false;
     if (scene.moon) scene.moon.show = false;
+    scene.requestRenderMode = true;
+    scene.maximumRenderTimeChange = Infinity;
+    if (!v.__exoIdleHeartbeat) {
+      v.__exoIdleHeartbeat = true;
+      var lastInputAt = 0;
+      var markInput = function () { lastInputAt = Date.now(); };
+      window.addEventListener("pointerdown", markInput, { passive: true, capture: true });
+      window.addEventListener("keydown", markInput, { passive: true, capture: true });
+      var tickId = setInterval(function () {
+        if (v.isDestroyed && v.isDestroyed()) {
+          clearInterval(tickId);
+          window.removeEventListener("pointerdown", markInput, true);
+          window.removeEventListener("keydown", markInput, true);
+          return;
+        }
+        if (document.hidden || !v.scene || Date.now() - lastInputAt < 600) return;
+        v.scene.requestRender();
+      }, 2000);
+    }
     applyCesiumInsets();
   }
 
