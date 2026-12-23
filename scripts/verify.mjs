@@ -271,7 +271,7 @@ assert(redir.includes("/maintenance") && redir.includes("/cameras/"), "_redirect
 
 // --- /cameras/ is the in-place Cameras shell: shared bar + iframe of cams, no top-level bounce ---
 const camPage = read("cameras/index.html");
-assert(camPage.includes('id="cams-frame"') && camPage.includes("https://cams.exopace.net/map?embed=1"), "/cameras/ embeds the cams map");
+assert(camPage.includes('id="cams-frame"') && camPage.includes('src="https://cams.exopace.net/map?embed=1"') && !/cams-facade|cams-launch|Load Cameras Map|data-src="https:\/\/cams/.test(camPage), "/cameras/ auto-loads the cams map on page load with no click-to-load button");
 assert(!/location\.(replace|assign|href)\s*[=(]\s*["'`]\s*https?:\/\/cams/.test(camPage) && !/cams\.exopace\.net/.test((camPage.match(/location\.replace\([^)]*\)/g) || []).join(" ")), "/cameras/ does not bounce the top-level page to cams");
 assert((camPage.match(/location\.replace\(/g) || []).length <= 1 && (!camPage.includes("location.replace(") || camPage.includes('location.replace(next || "/signin/")')), "/cameras/ top-level replace only returns to the page sign-in started from (same site)");
 assert(camPage.includes('href="/cameras/" aria-current="page">Cameras'), "/cameras/ marks Cameras current in the shared bar");
