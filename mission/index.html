@@ -272,11 +272,11 @@
               if (C && C.Viewer && !C.__exoPatchedViewer) {
                 var OrigViewer = C.Viewer;
                 var PatchedViewer = function (container, options) {
-                  var opts = Object.assign({}, options || {}, { requestRenderMode: true, maximumRenderTimeChange: Infinity });
+                  var opts = Object.assign({}, options || {}, { requestRenderMode: true, maximumRenderTimeChange: 0.25 });
                   var v = new OrigViewer(container, opts);
                   if (v && v.scene) {
                     v.scene.requestRenderMode = true;
-                    v.scene.maximumRenderTimeChange = Infinity;
+                    v.scene.maximumRenderTimeChange = 0.25;
                     var lastInputAt = 0;
                     var markInput = function () { lastInputAt = Date.now(); };
                     window.addEventListener("pointerdown", markInput, { passive: true, capture: true });
