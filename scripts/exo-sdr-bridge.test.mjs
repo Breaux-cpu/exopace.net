@@ -4,7 +4,14 @@ import { spawnSync } from "node:child_process";
 import vm from "node:vm";
 import { readFileSync } from "node:fs";
 
-const py = spawnSync("python", ["scripts/sdr-bridge/exo_sdr_bridge.py", "--self-test"], { encoding: "utf8" });
+function findPython() {
+  for (const bin of ["python3", "python"]) {
+    const chk = spawnSync(bin, ["--version"], { encoding: "utf8" });
+    if (chk.status === 0) return bin;
+  }
+  throw new Error("No python3 or python interpreter found on PATH");
+}
+const py = spawnSync(findPython(), ["scripts/sdr-bridge/exo_sdr_bridge.py", "--self-test"], { encoding: "utf8" });
 const report = JSON.parse(py.stdout);
 
 test("fft frame starts with 0x01 and little-endian float32", function () {

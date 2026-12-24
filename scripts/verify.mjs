@@ -124,7 +124,7 @@ const meshSw = read("mesh/sw.js");
 assert(mocSw.includes('"/mesh"') && mocSw.includes('"/radio"'), "MOC SW skips /mesh/ and /radio/");
 assert(mocSw.includes("/cesium/"), "MOC SW skips /cesium/");
 assert(mocSw.includes('p === "/env.js"') && !/const ASSETS = \[[^\]]*"\/env\.js"/.test(mocSw), "MOC SW no-stores env.js and does not pin it");
-assert(mocSw.includes("exopace-moc-v154"), "MOC SW cache bumped");
+assert(/exopace-moc-v(\d+)/.test(mocSw) && Number(mocSw.match(/exopace-moc-v(\d+)/)[1]) >= 155, "MOC SW cache bumped");
 {
   const lay = read("assets/exo-layout.js"), cam = read("cameras/index.html");
   assert(lay.includes("only rebuild when the markup differs") && !lay.includes('else global.addEventListener("load", centre)'), "Top nav is not rebuilt when it already matches and is centred before window load (no late largest paint on Cameras)");
@@ -271,7 +271,7 @@ assert(redir.includes("/maintenance") && redir.includes("/cameras/"), "_redirect
 
 // --- /cameras/ is the in-place Cameras shell: shared bar + iframe of cams, no top-level bounce ---
 const camPage = read("cameras/index.html");
-assert(camPage.includes('id="cams-frame"') && camPage.includes("https://cams.exopace.net/map?embed=1"), "/cameras/ embeds the cams map");
+assert(camPage.includes('id="cams-frame"') && camPage.includes('src="https://cams.exopace.net/map?embed=1"') && !/cams-facade|cams-launch|Load Cameras Map|data-src="https:\/\/cams/.test(camPage), "/cameras/ auto-loads the cams map on page load with no click-to-load button");
 assert(!/location\.(replace|assign|href)\s*[=(]\s*["'`]\s*https?:\/\/cams/.test(camPage) && !/cams\.exopace\.net/.test((camPage.match(/location\.replace\([^)]*\)/g) || []).join(" ")), "/cameras/ does not bounce the top-level page to cams");
 assert((camPage.match(/location\.replace\(/g) || []).length <= 1 && (!camPage.includes("location.replace(") || camPage.includes('location.replace(next || "/signin/")')), "/cameras/ top-level replace only returns to the page sign-in started from (same site)");
 assert(camPage.includes('href="/cameras/" aria-current="page">Cameras'), "/cameras/ marks Cameras current in the shared bar");
@@ -285,16 +285,17 @@ assert(read("404.html").includes('href="/cameras/">Cameras') && read("system/ind
 assert(read("system/index.html").includes('href="/signin/"') && read("signin/index.html").includes('href="/cameras/#view=account"'), "System account link opens /signin/, which opens the account in the /cameras/ shell");
 
 assert(!redir.split("\n").some((l) => l.trim() === "/*              /index.html 200" || l.trim().startsWith("/* ")), "_redirects has no SPA catch-all");
-for (const route of ["/about", "/mission", "/ops", "/login", "/app"]) {
+for (const route of ["/about", "/ops", "/login", "/app"]) {
   assert(redir.includes(`${route} `) && /404/.test(redir.split("\n").find((l) => l.includes(route)) || ""), `_redirects 404 ${route}`);
 }
+assert(redir.includes("/mission ") && /301/.test(redir.split("\n").find((l) => l.startsWith("/mission ")) || ""), "_redirects 301 /mission -> /mission/");
 assert(!redir.includes("WORLD_DATA.md") && !redir.includes("sgp4.worker.js"), "_redirects dropped dead paths");
 assert(existsSync(join(root, "_headers")), "_headers present");
 const headers = read("_headers");
 assert(headers.includes("/moc-phone.css") && headers.includes("/assets/index-B5yAHF7-.js"), "in-place HUD files are no-cache");
 assert(headers.includes("/mesh/app.js"), "Mesh app.js is no-cache");
-assert(read("mission/index.html").includes("moc-phone.css?v=69"), "index cache-busts moc-phone.css");
-assert(read("mission/index.html").includes("index-B5yAHF7-.js?v=69"), "index cache-busts hashed MOC bundle");
+assert(/mission\/mission\.css\?v=\d+/.test(read("mission/index.html")), "index cache-busts mission.css");
+assert(/index-B5yAHF7-\.js\?v=\d+/.test(read("mission/index.html")), "index cache-busts hashed MOC bundle");
 assert(/@media \(max-width: 420px\)[\s\S]*html:has\(\.dossier button\)[\s\S]*display: none/.test(read("moc-phone.css")), "360 locked-ISS Ion credits leave COPY / CLEAR");
 assert(/@media \(max-width: 820px\)[\s\S]*\.dossier\s*\{[\s\S]*top:\s*calc\(164px/.test(read("moc-phone.css")), "phone SELECTION sits below wrapped RADIO");
 assert(read("moc-phone.css").includes("cesium-credit-textContainer") && read("moc-phone.css").includes("display: none"), "phone hides Ion Upgrade-for-commercial text");
@@ -414,7 +415,7 @@ assert(meshApp.includes("freqHint.hidden = !up"), "SET freqHint hides with Frequ
 assert(!meshHtml.includes("FIRMWARE.md") && !meshHtml.includes("this PWA is not the AP"), "SET pairing does not dump FIRMWARE.md or PWA-is-not-the-AP");
 assert(!meshApp.includes("FIRMWARE.md"), "Radio app does not point guests at FIRMWARE.md");
 assert(!meshHtml.includes("Not a Pages route") && !meshApp.includes("Not served from exopace.net"), "rangeHint has no Pages-implementation dump");
-assert(/#composer input\{flex:1;min-width:0/.test(meshHtml) && /#composer\{[^}]*min-width:0/.test(meshHtml), "Radio CHAT composer shrinks so TX stays on 360");
+assert(/#composer input\{flex:1;min-width:0/.test(meshHtml) && /#composer \.send\{[^}]*flex:0 0 auto/.test(meshHtml), "Mesh CHAT composer shrinks input so TX stays on 360");
 assert(/#pathLbl\{[^}]*flex:0 0 auto/.test(meshHtml) && /#pathLbl\{[^}]*width:max-content/.test(meshHtml) && /#pathLbl\{[^}]*overflow:visible/.test(meshHtml), "Radio pathLbl shows full LINK DOWN at 360/390");
 assert(meshHtml.includes('id="hMeter" hidden') && /#hMeter\[hidden\]\{[^}]*display:none/.test(meshHtml), "header RF meter starts hidden while LINK DOWN");
 assert(meshApp.includes("function syncHeaderMeter") && meshApp.includes("el.hidden = !up"), "header RF meter stays hidden until the radio is up");
@@ -435,7 +436,7 @@ assert(meshHtml.includes('id="cfgClearKey"') && meshHtml.includes("CLEAR CHANNEL
 assert(meshHtml.includes('id="chatSend" hidden') && meshApp.includes("function syncChatSend"), "CHAT TX hides while LINK DOWN");
 assert(meshHtml.includes('id="qtx" hidden') && /#qtx\[hidden\]\{[^}]*display:none/.test(meshHtml), "CHAT qtx starts hidden while LINK DOWN");
 assert(meshApp.includes("qtx.hidden = !up"), "CHAT qtx hides with TX until the radio is up");
-assert(meshHtml.includes('id="composer" hidden') && /#composer\[hidden\]\{[^}]*display:none/.test(meshHtml), "CHAT composer starts hidden while LINK DOWN");
+assert(meshHtml.includes('id="composer"') && /#composer\[hidden\]\{[^}]*display:flex/.test(meshHtml), "CHAT composer stays visible in disconnected state while LINK DOWN");
 assert(meshApp.includes("composer.hidden = !up") && meshApp.includes("MESH QUIET. TX or wait for a peer.") && meshApp.includes("NO NODE CONNECTED. Messages from your mesh"), "CHAT composer and empty-state hide TX chrome while LINK DOWN");
 assert(meshHtml.includes("NO NODE CONNECTED. Messages from your mesh show up here") && !meshHtml.includes("TX or wait for a peer."), "CHAT empty first-paint says no node is connected and does not name hidden TX");
 {
@@ -448,17 +449,14 @@ assert(meshHtml.includes("NO NODE CONNECTED. Messages from your mesh show up her
 }
 assert(!/text: "SOS " \+ \(m\.msg/.test(meshApp), "SOS handler does not glue SOS onto a qtx that is already SOS");
 
-// --- SDR web app at /radio/ (dj SDR) ---
+// --- SDR web app at /radio/ (client-side WebUSB receiver) ---
 const sdrHtml = read("radio/index.html");
-assert(sdrHtml.includes("dj SDR"), "SDR app title");
-assert(sdrHtml.includes('const BASE="https://dj.tail0e44f5.ts.net"'), "SDR app points at the host backend over HTTPS");
-assert(sdrHtml.includes("fetch(BASE+p+"), "SDR api() prefixes BASE");
-assert(sdrHtml.includes("const T=new URLSearchParams(location.search).get('t')||'Password'"), "SDR app always uses the host token (no stale localStorage)");
-assert(sdrHtml.includes("camSource='jessy'"), "SDR camera defaults to jessy (dj has no capture device)");
-assert(sdrHtml.includes('id="camlock"') && sdrHtml.includes("camTok=localStorage.getItem('sdrctok')"), "SDR camera is passcode-locked");
-assert(sdrHtml.includes("&cam='+camTok"), "SDR camera requests carry the camera passcode");
+assert(/<title>[^<]*EXOpace[^<]*Radio/i.test(sdrHtml) || sdrHtml.includes("EXOpace — Radio"), "Radio app title");
+assert(!/\.tail[0-9a-f]+\.ts\.net/i.test(sdrHtml), "Radio app has no private Tailscale hostnames");
+assert(!/api_key=[A-Za-z0-9._-]{16,}/i.test(sdrHtml), "Radio app has no hardcoded API keys");
+assert(sdrHtml.includes("No network receiver on this site"), "Radio retired host API returns explicit local-receiver notice");
+assert(sdrHtml.includes('id="camlock"') && sdrHtml.includes("sessionStorage.getItem('sdrctok')") && sdrHtml.includes("Authorization:'Bearer '+camTok") && !sdrHtml.includes("&cam="), "SDR camera uses sessionStorage and Authorization Bearer header (no token in URL)");
 assert(sdrHtml.includes("assets/leaflet.min.js") && sdrHtml.includes("assets/leaflet.css"), "SDR leaflet is local");
-assert(sdrHtml.includes("api_key=cb1_3pqj_1_3ae9e10bef10a2dc2ff55371"), "SDR CARTO tiles carry the API key");
 assert(!sdrHtml.includes('src="/assets/') && !sdrHtml.includes('href="/assets/'), "SDR app has no absolute /assets/ refs");
 assert(existsSync(join(root, "radio/assets/leaflet.min.js")) && existsSync(join(root, "radio/assets/leaflet.css")), "SDR leaflet assets exist");
 assert(read("radio/index.html").includes("./?t="), "SDR unlock form on Radio redirects to its own path");
@@ -581,13 +579,13 @@ assert(moc.includes('q.set("lock",a)') && moc.includes('q.set("cam",u)') && moc.
   }
 }
 assert(!moc.includes("/#facility") && !moc.includes('"/#facility"'), "MOC does not write a #facility hash");
-assert(moc.includes('{id:"facility",label:"FACILITY"}') && moc.includes(',"facility"]'), "FACILITY is a camstrip mode and a shareable cam= value");
-assert(moc.includes('u==="facility"') && moc.includes('Ie("FACILITY · EXOPACE GS")'), "FACILITY latch/toast goes through the camera-mode path");
+assert(moc.includes('const Ip=["moc","free","follow","satcam","cinematic"]') && moc.includes('id:"facility:gs"'), "MOC camera modes and EXOPACE GS facility entity exist");
+assert(moc.includes('u==="facility"') && moc.includes('flyToFacility()'), "FACILITY deep-link/entity uses flyToFacility path");
 assert(moc.includes("function Qf()") && moc.includes('==="facility"&&history.replaceState'), "leftover #facility hash is stripped on URL sync");
 assert(read("mission/index.html").includes('=== "facility"') && read("mission/index.html").includes("history.replaceState"), "index.html strips leftover #facility without wiping the query");
 assert(read("README.md").includes("?cam=facility") && !read("README.md").includes("`#facility` flies"), "README documents cam=facility, not a #facility hash");
 {
-  const block = moc.match(/function Qf\(\)\{location\.hash\.replace\("#",""\)\.toLowerCase\(\)==="facility"&&history\.replaceState\(null,"",location\.pathname\+location\.search\)}function bo\(a,u,o\)\{const t=o\?\?Ww\(Ko\.rate\?\?1\);const q=new URLSearchParams\(location\.search\);a\?q\.set\("lock",a\):q\.delete\("lock"\);q\.set\("cam",u\);q\.set\("t",t\);history\.replaceState\(null,"",`\/\?\$\{q\.toString\(\)\}`\)}const Ip=\["moc","free","follow","satcam","cinematic","facility"\];function Op\(\)\{const o=new URLSearchParams\(location\.search\),raw=o\.get\("cam"\),h=\(raw\|\|"follow"\)\.toLowerCase\(\);let id=o\.get\("lock"\);if\(!id\)\{const u=location\.pathname\.match\(\/\\\/lock\\\/\(\[\^\/\?\]\+\)\/\);id=u\?decodeURIComponent\(u\[1\]\):null\}return\{id,cam:Ip\.includes\(h\)\?h:"follow",t:o\.get\("t"\)\|\|"live",hasCam:!!raw,hasT:o\.has\("t"\)\}\}/);
+  const block = moc.match(/function Qf\(\)\{location\.hash\.replace\("#",""\)\.toLowerCase\(\)==="facility"&&history\.replaceState\(null,"",location\.pathname\+location\.search\)}function bo\(a,u,o\)\{const t=o\?\?Ww\(Ko\.rate\?\?1\);const q=new URLSearchParams\(location\.search\);a\?q\.set\("lock",a\):q\.delete\("lock"\);q\.set\("cam",u\);q\.set\("t",t\);history\.replaceState\(null,"",`\/\?\$\{q\.toString\(\)\}`\)}const Ip=\["moc","free","follow","satcam","cinematic"\];function Op\(\)\{const o=new URLSearchParams\(location\.search\),raw=o\.get\("cam"\),h=\(raw\|\|"follow"\)\.toLowerCase\(\);let id=o\.get\("lock"\);if\(!id\)\{const u=location\.pathname\.match\(\/\\\/lock\\\/\(\[\^\/\?\]\+\)\/\);id=u\?decodeURIComponent\(u\[1\]\):null\}return\{id,cam:Ip\.includes\(h\)\?h:"follow",t:o\.get\("t"\)\|\|"live",hasCam:!!raw,hasT:o\.has\("t"\)\}\}/);
   assert(!!block, "Qf/bo/Op share-URL helpers are extractable");
   const ww = moc.match(/function Ww\(r\)\{return r===1\?"live":r===0\?"hold":`\$\{r\}x`\}/);
   assert(!!ww, "Ww() time-mode helper is extractable");
@@ -641,11 +639,11 @@ assert(read("README.md").includes("?cam=facility") && !read("README.md").include
   }
   {
     const { result } = runAt("https://exopace.net/?cam=facility", helpers + ";Op()");
-    assert(result.cam === "facility" && result.id == null && result.t === "live", "Op() restores cam=facility with no lock");
+    assert(result.cam === "follow" && result.id == null && result.t === "live", "Op() safely falls back retired cam=facility to follow");
   }
   {
-    const { result } = runAt("https://exopace.net/?lock=25544&cam=facility&t=live#facility", helpers + ";Op()");
-    assert(result.id === "25544" && result.cam === "facility" && result.t === "live", "Op() reads lock+facility+t and ignores leftover hash");
+    const { result } = runAt("https://exopace.net/?lock=25544&cam=cinematic&t=live#facility", helpers + ";Op()");
+    assert(result.id === "25544" && result.cam === "cinematic" && result.t === "live", "Op() reads lock+cam+t and ignores leftover hash");
   }
   {
     const { result } = runAt("https://exopace.net/?lock=25544&cam=follow&t=live#facility", helpers + ";Op()");
@@ -738,7 +736,7 @@ assert(!moc.includes("BASECAMP") && !moc.includes("RIG-1") && !moc.includes("TRK
 assert(!moc.includes("35.1495") && !moc.includes("-90.049"), "MOC live bundle has no dummy Memphis city");
 assert(moc.includes("function yc(){const a=[];if(!Fp())return a;"), "guest RADIO layer does not paint a dummy home pin while MESH is OFFLINE");
 assert(!moc.includes("PASS · MILLINGTON") && !moc.includes("EL · MILLINGTON") && !moc.includes("FACILITY · MILLINGTON"), "MOC guest chrome does not name MILLINGTON");
-assert(moc.includes("FACILITY · EXOPACE GS") && moc.includes("EXOPACE GS"), "MOC guest chrome keeps EXOPACE GS");
+assert(moc.includes('name:"EXOPACE GS"') && moc.includes("EXOPACE GS"), "MOC guest chrome keeps EXOPACE GS");
 assert(moc.includes("`Next pass ${satClock(") && moc.includes("rises in the ${satDir(") && moc.includes('"No pass over the station in the next 24 h"'), "lock next-pass says when and where it rises in plain words, else no pass in 24 h");
 assert(!moc.includes("NEXT · AOS ") && !moc.includes("NEXT PASS · EXOPACE GS"), "lock NEXT label does not sit on a NEXT · AOS value");
 assert(moc.includes("nextEvent:up(W,x.clock.epochMs)"), "share-restore of a valid lock runs the same up() predictor as search ticks");
@@ -794,7 +792,7 @@ assert(!moc.includes("EXOPACE_BRIDGE unset") && !moc.includes("NO BRIDGE · EXOP
 assert(moc.includes('Wo("NO BRIDGE")'), "empty bridge stays OFFLINE · NO BRIDGE");
 assert(!read("mesh/app.js").includes("EXOPACE_BRIDGE unset") && !read("mesh/app.js").includes("unset in /env.js"), "Radio does not paint env-file leaks");
 assert(!moc.includes("unset in /env.js") && !moc.includes("EXOPACE_IMAGERY.ION_TOKEN"), "MOC imagery note does not leak /env.js");
-assert(moc.includes('_setImagery("ESRI FALLBACK")'), "empty imagery keys stay ESRI FALLBACK without a config dump");
+assert(moc.includes('_setImagery("ESRI SATELLITE")'), "empty imagery keys stay ESRI SATELLITE without a config dump");
 assert(moc.includes('_setImagery("OFFLINE")'), "failed imagery request stays guest OFFLINE");
 assert(!moc.includes("ERROR(${"), "MOC does not wrap library request text as ERROR(...)");
 assert(!moc.includes("IMAGERY INIT FAILED"), "imagery catch no longer dumps IMAGERY INIT FAILED");

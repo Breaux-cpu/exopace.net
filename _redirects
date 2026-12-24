@@ -39,6 +39,8 @@
 /login          /404.html 404
 /app            /404.html 404
 /maps           /maps/ 301
+/cams           /cameras/ 301
+/cams/          /cameras/ 301
 /cameras        /cameras/ 301
 /signin         /signin/ 301
 # Apex stays on Pages and serves the EXOpace home (index.html). Do not send / at a tunnel.
