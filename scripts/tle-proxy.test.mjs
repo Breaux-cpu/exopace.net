@@ -251,3 +251,90 @@ test("/tle/<group>.txt is answered from the live copy, and the committed file is
   const down = serve({ request: new Request("https://exopace.net/tle/weather.txt"), env: { ASSETS: { fetch: async () => { throw new Error("boom"); } } }, cache: { match: async () => { throw new Error("cache down"); }, put: async () => {} }, fetchImpl: async () => { throw new Error("net"); }, now: r.clock.now, next: async () => new Response("STATIC", { status: 200 }) });
   assert.equal(await (await down).text(), "STATIC");
 });
+
+// ---- KV copies written by the exopace-tle-cron Worker ----
+function fakeKV(entries, opts = {}) {
+  return {
+    async get(k, type) {
+      if (opts.throws) throw new Error("kv down");
+      if (opts.hangs) return new Promise(() => {});
+      const v = entries[k];
+      if (v == null) return null;
+      return type === "json" ? JSON.parse(v) : v;
+    },
+  };
+}
+const kvEntries = (g, text, fetchedAtMs) => ({
+  ["tle:" + g]: text,
+  ["tle:" + g + ":meta"]: JSON.stringify({ group: g, fetchedAt: new Date(fetchedAtMs).toISOString(), count: 1, source: "celestrak" }),
+});
+
+test("KV hit: a recent cron copy is served without calling Celestrak, even while the location is in back-off", async () => {
+  const r = rig(() => { throw new Error("The operation was aborted due to timeout"); });
+  await r.get(); // upstream fails -> back-off stored
+  const before = r.calls.length;
+  const kvText = withEpoch(snap("stations"), NEWER);
+  r.env.TLE_KV = fakeKV(kvEntries("stations", kvText, r.clock.now - 3600 * 1000));
+  const res = await r.get();
+  assert.equal(res.status, 200);
+  assert.equal(r.calls.length, before, "no upstream fetch");
+  assert.equal(res.headers.get("x-tle-source"), "kv-cron");
+  assert.equal(res.headers.get("x-tle-cache"), "HIT");
+  assert.equal(res.headers.get("x-tle-error"), null);
+  assert.equal(res.headers.get("x-tle-fetched-at"), new Date(r.clock.now - 3600 * 1000).toISOString());
+  assert.equal(res.headers.get("x-tle-newest-epoch"), new Date(newestEpochMs(kvText)).toISOString());
+  assert.equal(res.headers.get("cache-control"), "public, max-age=" + CLIENT_MAX_AGE);
+  assert.equal(await res.text(), validateGroup("stations", kvText, null));
+});
+
+test("KV hit also covers /tle/<group>.txt", async () => {
+  const r = rig(() => ok(snap("visual")));
+  r.env.TLE_KV = fakeKV(kvEntries("visual", withEpoch(snap("visual"), NEWER), r.clock.now - 60 * 1000));
+  const res = await serve({ request: new Request("https://exopace.net/tle/visual.txt"), env: r.env, cache: r.cache, fetchImpl: async (u, i) => { r.calls.push({ url: String(u), init: i }); return ok(snap("visual")); }, now: r.clock.now, next: async () => new Response("static") });
+  assert.equal(res.headers.get("x-tle-source"), "kv-cron");
+});
+
+test("KV miss falls back to the existing flow", async () => {
+  const r = rig(() => ok(withEpoch(snap("stations"), NEWER)));
+  r.env.TLE_KV = fakeKV({});
+  const res = await r.get();
+  assert.equal(res.headers.get("x-tle-source"), "celestrak");
+  assert.equal(res.headers.get("x-tle-cache"), "MISS");
+  assert.equal(r.calls.length, 1);
+});
+
+test("invalid, empty or truncated KV copies are ignored", async () => {
+  for (const bad of ["", "<html>oops</html>", snap("stations").split("\n").slice(0, 4).join("\n") + "\n", snap("stations").replace("9993", "9990")]) {
+    const r = rig(() => ok(withEpoch(snap("stations"), NEWER)));
+    r.env.TLE_KV = fakeKV(kvEntries("stations", bad, r.clock.now - 60 * 1000));
+    const res = await r.get();
+    assert.equal(res.headers.get("x-tle-source"), "celestrak", JSON.stringify(bad.slice(0, 20)));
+  }
+  // stations without the ISS
+  const r = rig(() => ok(withEpoch(snap("stations"), NEWER)));
+  const lines = snap("stations").replace(/\r/g, "").trimEnd().split("\n");
+  const noIss = [];
+  for (let i = 0; i < lines.length; i += 3) if (lines[i + 1].slice(2, 7) !== "25544") noIss.push(lines[i], lines[i + 1], lines[i + 2]);
+  r.env.TLE_KV = fakeKV(kvEntries("stations", noIss.join("\n") + "\n", r.clock.now - 60 * 1000));
+  assert.equal((await r.get()).headers.get("x-tle-source"), "celestrak");
+});
+
+test("a KV copy older than 24 h is not served as fresh, but can win the stale fallback when its orbit data is newest", async () => {
+  const r = rig(() => { throw new Error("The operation was aborted due to timeout"); });
+  const kvText = withEpoch(snap("stations"), NEWER);
+  r.env.TLE_KV = fakeKV(kvEntries("stations", kvText, r.clock.now - 25 * 3600 * 1000));
+  const res = await r.get();
+  assert.equal(r.calls.length, 1, "existing flow still tries Celestrak");
+  assert.equal(res.headers.get("x-tle-source"), "kv-cron-stale");
+  assert.equal(res.headers.get("x-tle-cache"), "STALE");
+});
+
+test("KV errors or hangs never break the endpoint", async () => {
+  for (const opts of [{ throws: true }, { hangs: true }]) {
+    const r = rig(() => ok(withEpoch(snap("stations"), NEWER)));
+    r.env.TLE_KV = fakeKV({}, opts);
+    const res = await r.get();
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get("x-tle-source"), "celestrak");
+  }
+});
