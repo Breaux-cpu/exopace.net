@@ -4,7 +4,14 @@
 // So: one upstream fetch per group per FRESH_SECONDS per Cloudflare location (Cache API), a descriptive
 // User-Agent, and a back-off after any failure so a blocked or down Celestrak is not hammered.
 //
-// Order of answers: fresh cache -> Celestrak (validated with the same rules as scripts/tle-refresh.mjs)
+// KV first: the exopace-tle-cron Worker refreshes each group from Celestrak every 3 hours and stores the checked
+// copy in KV (binding TLE_KV, keys tle:<group> and tle:<group>:meta). When that copy was fetched within
+// KV_MAX_AGE_SECONDS it is served straight away, so a Celestrak timeout or back-off in this location can no
+// longer make /api/tle serve day-old orbit data. Without the binding, or when the KV copy is missing, invalid or
+// older than that, the original order below applies unchanged, except that an older valid KV copy can still win
+// the stale fallback if its orbit data is newer than the other copies.
+//
+// Order of answers: fresh KV -> fresh cache -> Celestrak (validated with the same rules as scripts/tle-refresh.mjs)
 // -> last good copy (up to 7 days) -> the committed /tle/<group>.txt snapshot. The headers say which one you got.
 import { GROUPS, validateGroup, newestEpochMs } from "../../_lib/tle.js";
 
@@ -24,6 +31,8 @@ export const BACKOFF_SECONDS = 2 * 3600; // any other non-200, a timeout or a ne
 export const BACKOFF_BLOCKED_SECONDS = 6 * 3600; // 403 or 429: blocked or rate limited
 export const CLIENT_MAX_AGE = 900;
 const UPSTREAM_TIMEOUT_MS = 12000;
+export const KV_MAX_AGE_SECONDS = 24 * 3600; // cron runs every 3 h; 24 h tolerates several missed runs
+const KV_READ_TIMEOUT_MS = 3000;
 
 const key = (origin, kind, group) => new Request(`${origin}/__tle-cache/${kind}/${group}`);
 
@@ -72,6 +81,32 @@ async function store(cache, origin, kind, group, text, meta, seconds) {
   }));
 }
 
+function withTimeout(promise, ms) {
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("kv read timeout")), ms); }),
+  ]).finally(() => clearTimeout(timer));
+}
+
+// The cron Worker's copy for this group, or null. Never throws: any KV problem means "no KV copy".
+async function readKv(env, group) {
+  if (!env || !env.TLE_KV || typeof env.TLE_KV.get !== "function") return null;
+  try {
+    const [raw, meta] = await withTimeout(Promise.all([
+      env.TLE_KV.get("tle:" + group, "text"),
+      env.TLE_KV.get("tle:" + group + ":meta", "json"),
+    ]), KV_READ_TIMEOUT_MS);
+    if (!raw || !meta || typeof meta.fetchedAt !== "string") return null;
+    const fetchedAt = Date.parse(meta.fetchedAt);
+    if (!Number.isFinite(fetchedAt)) return null;
+    const text = validateGroup(group, raw, null); // same checks as a Celestrak download; throws on bad data
+    return { text, meta: { source: "kv-cron", fetchedAt } };
+  } catch {
+    return null;
+  }
+}
+
 async function readStatic(env, origin, group, fetchImpl) {
   const target = `${origin}/tle/${group}.txt`;
   try {
@@ -112,6 +147,11 @@ export async function handle({ request, env, cache, fetchImpl, now }) {
   const origin = url.origin;
   const simulate = url.searchParams.get("simulate") === "error";
 
+  const kvCopy = await readKv(env, group);
+  if (kvCopy && now - kvCopy.meta.fetchedAt <= KV_MAX_AGE_SECONDS * 1000 && kvCopy.meta.fetchedAt - now <= 3600 * 1000) {
+    return answer(kvCopy.text, kvCopy.meta, "HIT", now);
+  }
+
   if (!simulate) {
     const fresh = await readStored(cache, origin, "fresh", group);
     if (fresh) return answer(fresh.text, fresh.meta, "HIT", now);
@@ -146,11 +186,13 @@ export async function handle({ request, env, cache, fetchImpl, now }) {
   // Serve whichever good copy has the newest orbit data: the last one Celestrak gave us, or the committed snapshot.
   const candidates = [];
   if (lastGood) candidates.push({ text: lastGood.text, meta: lastGood.meta, state: "STALE", epoch: newestEpochMs(lastGood.text) });
+  if (kvCopy) candidates.push({ text: kvCopy.text, meta: kvCopy.meta, state: "STALE", epoch: newestEpochMs(kvCopy.text) });
   if (snapshot) candidates.push({ text: snapshot, meta: { source: "static-snapshot", fetchedAt: null }, state: "FALLBACK", epoch: newestEpochMs(snapshot) });
   candidates.sort((a, b) => (b.epoch ?? -1) - (a.epoch ?? -1));
   if (!candidates.length) return plain(503, { error: "no orbit data available", reason });
   const pick = candidates[0];
-  const source = pick.state === "STALE" ? "edge-cache-stale" : "static-snapshot";
+  const source = pick.state === "STALE" ? (pick.meta.source === "kv-cron" ? "kv-cron-stale" : "edge-cache-stale") : "static-snapshot";
+  // The stale answer keeps saying why Celestrak was not used (back-off, timeout); the source header names the copy.
   return answer(pick.text, { ...pick.meta, source }, pick.state, now, reason);
 }
 
