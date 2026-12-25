@@ -12,8 +12,14 @@ export function haversineMeters(a, b) {
 export const LIVE_DAYS = 7;
 
 export function epochAgeDays(line, now = Date.now()) {
-  const yy = Number(String(line).slice(18, 20));
-  const day = Number(String(line).slice(20, 32));
+  const s = String(line || "").trim();
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(s)) {
+    const iso = /(?:Z|[+-]\d{2}:?\d{2})$/.test(s) ? s : s + "Z";
+    const ms = Date.parse(iso);
+    return Number.isFinite(ms) ? (now - ms) / 86400000 : null;
+  }
+  const yy = Number(s.slice(18, 20));
+  const day = Number(s.slice(20, 32));
   if (!Number.isFinite(yy) || !Number.isFinite(day)) return null;
   const year = yy >= 57 ? 1900 + yy : 2000 + yy;
   const epoch = Date.UTC(year, 0, 1) + (day - 1) * 86400000;
@@ -45,7 +51,7 @@ export function findBird(birds, norad) {
 export function catalogNote(birds, norad, now = Date.now()) {
   const bird = findBird(birds, norad);
   if (!bird) return "ERROR";
-  return feedState(epochAgeDays(bird.l1, now));
+  return feedState(epochAgeDays(bird.omm ? bird.omm.EPOCH : bird.l1, now));
 }
 
 export function findAircraft(list, hex) {

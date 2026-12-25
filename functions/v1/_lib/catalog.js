@@ -1,3 +1,4 @@
+const GROUPS = ["stations", "weather", "visual"];
 const FILES = ["stations.txt", "weather.txt", "visual.txt"];
 
 function round(value, places = 4) {
@@ -23,12 +24,56 @@ export function epochToIso(yearText, dayText) {
   return date.toISOString().replace(/\.\d{3}Z$/, "Z");
 }
 
+function gpEpochToIso(epochStr) {
+  if (typeof epochStr !== "string") return "";
+  const s = epochStr.trim();
+  const iso = /(?:Z|[+-]\d{2}:?\d{2})$/.test(s) ? s : s + "Z";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toISOString().replace(/\.\d{3}Z$/, "Z");
+}
+
 export function altitudeFromMotion(meanMotion) {
   if (!Number.isFinite(meanMotion) || meanMotion <= 0) return Number.NaN;
   const mu = 398600.4418;
   const seconds = 86400 / meanMotion;
   const axis = Math.cbrt((mu * seconds * seconds) / (4 * Math.PI * Math.PI));
   return axis - 6378.137;
+}
+
+export function parseGpCatalog(jsonRows) {
+  if (!Array.isArray(jsonRows)) return [];
+  const rows = [];
+  const seen = new Set();
+  for (const r of jsonRows) {
+    if (!r || typeof r !== "object") continue;
+    const noradId = Number(r.NORAD_CAT_ID);
+    const name = typeof r.OBJECT_NAME === "string" ? r.OBJECT_NAME.trim() : "";
+    const inclination = Number(r.INCLINATION);
+    const eccentricity = Number(r.ECCENTRICITY);
+    const meanMotion = Number(r.MEAN_MOTION);
+    const altitudeKm = altitudeFromMotion(meanMotion);
+    const tleUpdatedAt = gpEpochToIso(r.EPOCH);
+    if (!Number.isInteger(noradId) || noradId < 1 || noradId > 999999999 || !name) continue;
+    if (seen.has(noradId)) continue;
+    if (![inclination, eccentricity, altitudeKm].every(Number.isFinite) || !tleUpdatedAt) continue;
+    seen.add(noradId);
+    rows.push({
+      schemaVersion: "1.0.0",
+      id: `sat-${noradId}`,
+      noradId,
+      name: name.slice(0, 200),
+      type: objectType(name),
+      status: altitudeKm > 80 ? "operational" : "offline",
+      tleUpdatedAt,
+      orbitalParameters: {
+        inclination: round(inclination),
+        altitudeKm: round(Math.max(0, Math.min(200000, altitudeKm))),
+        eccentricity: round(Math.max(0, Math.min(0.999, eccentricity)), 7),
+      },
+    });
+  }
+  return rows;
 }
 
 export function parseCatalog(text) {
@@ -79,6 +124,18 @@ export function findSatellite(rows, noradId) {
 
 export async function loadCatalog(context) {
   if (context && typeof context.catalogText === "string") return parseCatalog(context.catalogText);
+  if (context && Array.isArray(context.catalogGp)) return parseGpCatalog(context.catalogGp);
+  // Prefer GP JSON from KV when bound (includes 6-digit NORAD IDs 100000+).
+  if (context && context.env && context.env.TLE_KV && typeof context.env.TLE_KV.get === "function") {
+    try {
+      const chunks = await Promise.all(GROUPS.map((g) => context.env.TLE_KV.get("gp:" + g, "json").catch(() => null)));
+      const merged = chunks.flatMap((c) => (Array.isArray(c) ? c : []));
+      const parsed = parseGpCatalog(merged);
+      if (parsed.length > 0) return parsed;
+    } catch {
+      // fall through to static TLE snapshot
+    }
+  }
   if (context && context.env && context.env.ASSETS && context.request) {
     const parts = [];
     for (const name of FILES) {
