@@ -47,6 +47,18 @@
       body:has(#sys-ble) .sys-acts { flex-basis: 100%; font-size: 12px; }
       .sys-checked { margin: 0 0 8px; font-size: 12px; }
     }
+    .sys-orbit .sys-v { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .sys-orbit-lines { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+    .sys-orbit [data-level="fresh"] { color: #5ec985; }
+    .sys-orbit [data-level="stale"], .sys-orbit [data-level="unknown"] { color: #e5a23c; }
+    .sys-orbit [data-level="down"] { color: #f06860; }
+    .sys-orbit-line { color: #e6ebf0; overflow-wrap: anywhere; }
+    .sys-orbit-alert { color: #e5a23c; font-family: var(--exo-sans, system-ui, sans-serif); font-size: 13px; }
+    .sys-orbit-alert[hidden] { display: none; }
+    @media (max-width: 719px) {
+      .sys-orbit.sys-row { flex-wrap: wrap; }
+      .sys-orbit .sys-v { flex-basis: 100%; }
+    }
     /* Narrow phones (folded 344 px): drop the decorative logo so all five rows fit the first screen. */
     @media (max-width: 380px) {
       body:has(#sys-ble) .exo-plinth { display: none; }
@@ -104,6 +116,7 @@
     <p class="sys-row exo-slab"><span class="sys-k">EXOpace hardware (Bluetooth)</span><span class="sys-v" id="sys-ble">CHECKING · can this browser pair an EXOpace node?</span><span class="sys-acts"><a href="/mesh/">Pair a node on Mesh</a><a href="/sentinel/">Scan on Sentinel</a></span></p>
     <p class="sys-row exo-slab"><span class="sys-k">Offline storage</span><span class="sys-v" id="sys-cache">CHECKING · looking for what this browser saved offline</span><span class="sys-acts"><a href="/maps/">Import offline maps in Field Maps</a><button type="button" class="sys-link" id="sys-keep" hidden>Keep offline data</button></span></p>
     <p class="sys-row exo-slab"><span class="sys-k">Cameras server</span><span class="sys-v" id="sys-health">CHECKING · asking the cameras server, one moment…</span><span class="sys-acts"><a href="/cameras/">Open Cameras</a></span></p>
+    <p class="sys-row exo-slab sys-orbit"><span class="sys-k">Orbit data</span><span class="sys-v" id="sys-orbit"><span class="sys-orbit-sum" id="sys-orbit-sum">CHECKING · reading orbit feed status</span><span class="sys-orbit-lines" id="sys-orbit-lines"><span class="sys-orbit-line" data-group="stations">Stations · checking</span><span class="sys-orbit-line" data-group="visual">Visual · checking</span><span class="sys-orbit-line" data-group="weather">Weather · checking</span></span><span class="sys-orbit-alert" id="sys-orbit-alert" role="status" hidden></span></span><span class="sys-acts"><a href="/mission/">Open Mission</a></span></p>
     <p class="sys-row exo-slab"><span class="sys-k">Tracked target</span><span class="sys-v" id="sys-target">Nothing locked</span><span class="sys-acts"><a href="/mission/">Pick one on Mission</a></span></p>
     <p class="sys-row exo-slab"><span class="sys-k" id="sys-account-k">Account</span><span class="sys-v" id="sys-account-v">CHECKING · asking the sign-in server</span><a class="exo-btn" id="sys-account" href="/signin/">Sign in</a></p>
   </div>
@@ -113,6 +126,7 @@
   <p>EXOpace · field radio and mission control</p>
 </footer>
 <script src="/maps/mgrs.js"></script>
+<script src="/assets/exo-orbit-status.js?v=1"></script>
 <script src="/assets/exo-bus.js"></script>
 <script src="/assets/exo-state.js"></script>
 <script src="/assets/exo-layout.js?v=11"></script>
@@ -195,6 +209,42 @@
         : "PARTLY DOWN · the server answered but reported a problem";
     }).catch(function () { health.textContent = "NOT REACHABLE · cameras may not load; try again soon"; })
       .then(function () { if (timer) clearTimeout(timer); }));
+    /* Orbit feed status: HEAD each /api/tle group and read only the x-tle-* headers (no TLE text downloaded). */
+    var orbitSum = document.getElementById("sys-orbit-sum");
+    var orbitAlert = document.getElementById("sys-orbit-alert");
+    function orbitHead(group) {
+      var OS = window.EXO_ORBIT_STATUS;
+      var ctl = window.AbortController ? new AbortController() : null;
+      var timer = ctl ? setTimeout(function () { ctl.abort(); }, 8000) : null;
+      var opts = { method: "HEAD", cache: "no-store", signal: ctl ? ctl.signal : undefined };
+      return fetch("/api/tle/" + group, opts).then(function (res) {
+        /* If a proxy ever drops the status headers from HEAD, ask once with GET. */
+        if (res.ok && !res.headers.get("x-tle-source") && !res.headers.get("x-tle-cache")) {
+          return fetch("/api/tle/" + group, { cache: "no-store", signal: ctl ? ctl.signal : undefined });
+        }
+        return res;
+      }).then(function (res) {
+        return OS.classify({ group: group, ok: res.ok, status: res.status, headers: res.headers }, Date.now());
+      }).catch(function () {
+        return OS.classify({ group: group, networkError: true }, Date.now());
+      }).then(function (rec) { if (timer) clearTimeout(timer); return rec; });
+    }
+    function checkOrbit() {
+      var OS = window.EXO_ORBIT_STATUS;
+      if (!OS || !orbitSum) return Promise.resolve();
+      orbitSum.textContent = "CHECKING · reading orbit feed status";
+      return Promise.all(OS.GROUPS.map(function (g) { return orbitHead(g.id); })).then(function (recs) {
+        var out = OS.summarize(recs);
+        orbitSum.textContent = out.summary;
+        orbitSum.setAttribute("data-level", out.level);
+        recs.forEach(function (rec, i) {
+          var el = document.querySelector('#sys-orbit-lines [data-group="' + rec.group + '"]');
+          if (el) { el.textContent = out.lines[i]; el.setAttribute("data-level", rec.level); }
+        });
+        if (orbitAlert) { orbitAlert.textContent = out.alert; orbitAlert.hidden = !out.alert; }
+      });
+    }
+    pending.push(checkOrbit());
     Promise.all(pending).then(function () {
       checked.textContent = "Last checked " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit", timeZoneName: "short" });
       recheck.disabled = false;
