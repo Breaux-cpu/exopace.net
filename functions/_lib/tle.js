@@ -1,7 +1,20 @@
-// TLE parsing and validation shared by scripts/tle-refresh.mjs and the /api/tle/<group> Pages Function.
-// Pure: no Node or Worker APIs, so both can import it. Change a rule here and both change.
+// TLE and GP JSON (OMM) parsing and validation shared by scripts/tle-refresh.mjs,
+// the /api/tle/<group> Pages Function, and the exopace-tle-cron Worker.
+// Pure: no Node or Worker APIs, so all three can import it. Change a rule here and all change.
 
 export const GROUPS = ["stations", "visual", "weather"];
+
+export const GP_NUMERIC_FIELDS = [
+  "MEAN_MOTION",
+  "ECCENTRICITY",
+  "INCLINATION",
+  "RA_OF_ASC_NODE",
+  "ARG_OF_PERICENTER",
+  "MEAN_ANOMALY",
+  "BSTAR",
+  "MEAN_MOTION_DOT",
+  "MEAN_MOTION_DDOT",
+];
 
 export function checksumOk(line) {
   let sum = 0;
@@ -59,4 +72,85 @@ export function newestEpochMs(text) {
     if (e != null && (best == null || e > best)) best = e;
   }
   return best;
+}
+
+// Parse an OMM EPOCH string (e.g. "2026-12-25T16:51:43.133184") as UTC ms since 1970, or null.
+export function gpEpochMs(epochStr) {
+  if (typeof epochStr !== "string") return null;
+  const s = epochStr.trim();
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?$/.test(s)) return null;
+  const iso = /(?:Z|[+-]\d{2}:?\d{2})$/.test(s) ? s : s + "Z";
+  const ms = Date.parse(iso);
+  return Number.isFinite(ms) ? ms : null;
+}
+
+// Parse Celestrak GP JSON (OMM) text into an array of validated objects, throwing on any malformed row.
+export function parseGpJson(text) {
+  let rows;
+  try {
+    rows = typeof text === "string" ? JSON.parse(text) : text;
+  } catch {
+    throw new Error("invalid gp json");
+  }
+  if (!Array.isArray(rows)) throw new Error("gp json is not an array");
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    if (!r || typeof r !== "object" || Array.isArray(r)) throw new Error("bad gp row at " + i);
+    if (typeof r.OBJECT_NAME !== "string" || !r.OBJECT_NAME.trim()) throw new Error("missing OBJECT_NAME at " + i);
+    const id = r.NORAD_CAT_ID;
+    if (typeof id !== "number" || !Number.isInteger(id) || id < 1 || id > 999999999) {
+      throw new Error("bad NORAD_CAT_ID near " + r.OBJECT_NAME);
+    }
+    if (gpEpochMs(r.EPOCH) == null) throw new Error("bad EPOCH near " + r.OBJECT_NAME);
+    for (const field of GP_NUMERIC_FIELDS) {
+      if (typeof r[field] !== "number" || !Number.isFinite(r[field])) {
+        throw new Error("bad " + field + " near " + r.OBJECT_NAME);
+      }
+    }
+  }
+  return rows;
+}
+
+// Newest OMM epoch in a GP JSON catalog (string or parsed array), or null. Lenient: never throws.
+export function newestGpEpochMs(textOrRows) {
+  let rows;
+  try {
+    rows = typeof textOrRows === "string" ? JSON.parse(textOrRows) : textOrRows;
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(rows)) return null;
+  let best = null;
+  for (const r of rows) {
+    if (!r || typeof r !== "object") continue;
+    const e = gpEpochMs(r.EPOCH);
+    if (e != null && (best == null || e > best)) best = e;
+  }
+  return best;
+}
+
+// Validate a GP JSON catalog. Returns canonical JSON string, or throws.
+// Optional tleText: when provided, verifies every 5-digit catalog ID in the TLE copy is present in the JSON copy.
+export function validateGpJson(group, text, previousText, tleText) {
+  const rows = parseGpJson(text);
+  if (!rows.length) throw new Error(group + ": empty gp json");
+  if (group === "stations" && !rows.some((r) => r.NORAD_CAT_ID === 25544)) {
+    throw new Error("stations: ISS missing");
+  }
+  if (previousText) {
+    const before = parseGpJson(previousText).length;
+    if (rows.length < Math.floor(before * 0.8)) {
+      throw new Error(`${group}: ${rows.length} gp objects, was ${before}`);
+    }
+  }
+  if (tleText) {
+    const jsonIds = new Set(rows.map((r) => r.NORAD_CAT_ID));
+    for (const t of parseTle(tleText)) {
+      const id = parseInt(t.l1.slice(2, 7), 10);
+      if (Number.isFinite(id) && !jsonIds.has(id)) {
+        throw new Error(`${group}: gp json missing TLE object ${id}`);
+      }
+    }
+  }
+  return JSON.stringify(rows);
 }

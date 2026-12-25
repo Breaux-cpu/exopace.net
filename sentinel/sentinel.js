@@ -92,7 +92,7 @@ let orbitLib = null;
 function loadOrbit() {
   if (!orbitLib) {
     orbitLib = Promise.all([import("../assets/exo-orbit.js"), import("../assets/satellite/io.js"), import("../assets/exo-tle.js")])
-      .then(([orbit, io]) => ({ observe: orbit.observe, parseTle: orbit.parseTle, twoline2satrec: io.twoline2satrec }))
+      .then(([orbit, io]) => ({ observe: orbit.observe, parseTle: orbit.parseTle, twoline2satrec: io.twoline2satrec, json2satrec: io.json2satrec }))
       .catch((err) => { orbitLib = null; throw err; });
   }
   return orbitLib;
@@ -108,7 +108,17 @@ async function loadTle() {
     try {
       // /api/tle first, the committed snapshot if that fails (assets/exo-tle.js). Ages come from the epochs in the text.
       const group = globalThis.EXO_TLE && globalThis.EXO_TLE.groupOf(path);
-      if (group) { birds.push(...parseTle((await globalThis.EXO_TLE.fetchGroup(group)).text)); continue; }
+      if (group) {
+        if (globalThis.EXO_TLE.fetchGroupJson) {
+          try {
+            const got = await globalThis.EXO_TLE.fetchGroupJson(group);
+            birds.push(...globalThis.EXO_TLE.rowsFromGpJson(got.rows));
+            continue;
+          } catch {}
+        }
+        birds.push(...parseTle((await globalThis.EXO_TLE.fetchGroup(group)).text));
+        continue;
+      }
       const res = await fetch(path, { cache: "no-store" });
       if (!res.ok) { notes.push("Unavailable"); continue; }
       birds.push(...parseTle(await res.text()));
@@ -119,7 +129,7 @@ async function loadTle() {
   // The three lists share a few satellites; count each NORAD id once (Mission does too).
   const seen = new Set();
   const unique = birds.filter((bird) => {
-    const norad = String(bird.l1 || "").slice(2, 7).trim();
+    const norad = bird.norad || String(bird.l1 || "").slice(2, 7).trim();
     if (!norad || seen.has(norad)) return !norad;
     seen.add(norad);
     return true;
@@ -193,7 +203,7 @@ async function evaluate() {
   else if (sea.error) notes.push({ lane: "sea", title: "Sea", body: "Ship feed did not load. Press Check feeds to try again." });
   else notes.push({ lane: "sea", title: "Sea", body: ships.length ? ships.length + " ships" + (sea.data.region ? " · " + String(sea.data.region) + " sea only · Finnish Digitraffic AIS" : "") : "No ships in the feed right now" });
 
-  const ages = tle.birds.map((bird) => epochAgeDays(bird.l1)).filter((age) => age != null);
+  const ages = tle.birds.map((bird) => epochAgeDays(bird.omm ? bird.omm.EPOCH : bird.l1)).filter((age) => age != null);
   const catalogAge = ages.length ? Math.min(...ages) : null;
   const catalogState = tle.notes.length && !tle.birds.length ? "ERROR" : feedState(catalogAge);
   if (!tle.birds.length) notes.push({ lane: "orbital", title: "Orbit", body: catalogState === "ERROR" ? "Satellite catalog did not load. Refresh the page." : catalogState });
@@ -230,14 +240,14 @@ async function evaluate() {
         notes.push({ lane: "orbital", title: "NORAD " + watch.value, body: "Not in the satellite catalog" });
         return;
       }
-      const age = epochAgeDays(bird.l1);
+      const age = epochAgeDays(bird.omm ? bird.omm.EPOCH : bird.l1);
       const ageText = agePlain(age);
       if (!fix) {
         notes.push({ lane: "orbital", title: bird.name, body: ageText + " · press Use my location for pass times" });
         return;
       }
       try {
-        const satrec = tle.orbit.twoline2satrec(bird.l1, bird.l2);
+        const satrec = bird.omm && tle.orbit.json2satrec ? tle.orbit.json2satrec(bird.omm) : tle.orbit.twoline2satrec(bird.l1, bird.l2);
         const now = tle.orbit.observe(satrec, new Date(), fix);
         if (!now) notes.push({ lane: "orbital", title: bird.name, body: "Could not compute this pass" });
         else if (now.el > 0) hits.push({ lane: "orbital", title: bird.name, body: now.el.toFixed(1) + "° above the horizon · " + ageText });
