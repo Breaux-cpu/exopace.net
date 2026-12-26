@@ -116,6 +116,7 @@
       var f = feed.features[i];
       if (!f || typeof f !== "object" || !f.properties || typeof f.properties !== "object") continue;
       var p = f.properties;
+      if (String(p.iscurrent == null ? "" : p.iscurrent).trim().toLowerCase() !== "true") continue;
       var lvl = String(p.alertlevel || "").trim().toLowerCase();
       if (lvl !== "red" && lvl !== "orange") continue;
       var et = cleanText(p.eventtype || "ALERT", 16).toUpperCase();

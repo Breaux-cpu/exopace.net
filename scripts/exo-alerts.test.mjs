@@ -14,7 +14,7 @@ const NOW = Date.parse("2026-12-26T02:00:00Z");
 const GDACS_URL = "https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=EQ;TC;FL;VO;DR;WF&alertlevel=Orange;Red";
 const NWS_URL = "https://api.weather.gov/alerts/active?severity=Extreme,Severe";
 
-const gdacsFeat = (id, level, type, name, country, date, geom) => ({
+const gdacsFeat = (id, level, type, name, country, date, geom, iscurrent = "true") => ({
   type: "Feature",
   geometry: geom === undefined ? { type: "Point", coordinates: [-79.547, 9.161] } : geom,
   properties: {
@@ -22,6 +22,7 @@ const gdacsFeat = (id, level, type, name, country, date, geom) => ({
     episodeid: 1,
     eventtype: type,
     alertlevel: level,
+    iscurrent,
     name,
     country,
     datemodified: date,
@@ -227,7 +228,7 @@ test("Pages Function: returns HTTP 200 unavailable with no-store when both upstr
   }
 });
 
-test("Mission, System, and Service Worker wire ALRT cleanly and bump cache to exopace-moc-v179", () => {
+test("Mission, System, and Service Worker wire ALRT cleanly and bump cache to exopace-moc-v180", () => {
   const mission = fs.readFileSync(path.join(ROOT, "mission/index.html"), "utf8");
   const system = fs.readFileSync(path.join(ROOT, "system/index.html"), "utf8");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
@@ -239,8 +240,35 @@ test("Mission, System, and Service Worker wire ALRT cleanly and bump cache to ex
   assert.match(system, /id="sys-alrt"/);
   assert.match(system, /Active alerts/);
   assert.ok(system.includes("/assets/exo-alerts.js"));
-  assert.match(sw, /const CACHE = "exopace-moc-v179";/);
+  assert.match(sw, /const CACHE = "exopace-moc-v180";/);
   assert.ok(sw.includes('p.startsWith("/api/alerts")'));
   assert.match(ui, /PointPrimitiveCollection/);
   assert.doesNotMatch(ui, /#9333ea|#a855f7|purple/i);
+});
+
+test("drops stale GDACS events where iscurrent is false, empty, or missing (Wave 13 bugfix)", () => {
+  const mixed = {
+    type: "FeatureCollection",
+    features: [
+      gdacsFeat(201, "Red", "EQ", "Old July Quake", "Peru", "2026-07-10T10:00:00", undefined, "false"),
+      gdacsFeat(202, "Orange", "DR", "Old Nov Drought", "Kenya", "2026-11-20T10:00:00", undefined, false),
+      gdacsFeat(203, "Red", "TC", "Missing Current Flag", "Fiji", "2026-10-01T10:00:00", undefined, null),
+      gdacsFeat(204, "Red", "VO", "Empty Current Flag", "Italy", "2026-10-02T10:00:00", undefined, ""),
+      gdacsFeat(205, "Red", "TC", "Active Cyclone Now", "Guam", "2026-12-25T23:00:00", undefined, "true"),
+      gdacsFeat(206, "Orange", "FL", "Active Flood Bool", "Brazil", "2026-12-25T22:00:00", undefined, true),
+    ],
+  };
+  const parsed = A.fromGdacs(mixed);
+  assert.deepEqual(parsed.map((a) => a.id), ["gdacs:TC:205", "gdacs:FL:206"]);
+
+  // When GDACS returns only historical iscurrent:"false" alerts, live NWS alerts must surface at top with gdacsCount 0
+  const onlyStale = {
+    type: "FeatureCollection",
+    features: [gdacsFeat(301, "Red", "EQ", "Stale Red", "Chile", "2026-08-01T00:00:00", undefined, "false")],
+  };
+  const out = A.normalize({ feed: onlyStale }, { feed: NWS_JSON }, NOW);
+  assert.equal(out.status, "live");
+  assert.equal(out.gdacsCount, 0);
+  assert.equal(out.nwsCount, 2);
+  assert.equal(out.alerts[0].source, "NWS");
 });

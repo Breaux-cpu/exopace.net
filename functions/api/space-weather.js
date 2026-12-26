@@ -9,13 +9,15 @@
    GET|HEAD /api/space-weather */
 
 import SpaceWeather from "../../assets/exo-space-weather.js";
-const { normalize } = SpaceWeather;
+const { normalize, parseProtons } = SpaceWeather;
 
 const SCALES = "https://services.swpc.noaa.gov/products/noaa-scales.json";
 const KP = "https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json";
 const FLARES = "https://services.swpc.noaa.gov/json/goes/primary/xray-flares-latest.json";
 const KP_FORECAST = "https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json";
 const SOLAR_WIND = "https://services.swpc.noaa.gov/products/geospace/propagated-solar-wind-1-hour.json";
+const PROTONS_PRIMARY = "https://services.swpc.noaa.gov/json/goes/primary/integral-protons-plot-6-hour.json";
+const PROTONS_SECONDARY = "https://services.swpc.noaa.gov/json/goes/secondary/integral-protons-plot-6-hour.json";
 const TTL = 300;
 const TIMEOUT_MS = 5000;
 const EXTENDED_TIMEOUT_MS = 8000;
@@ -71,13 +73,24 @@ export async function onRequest(ctx) {
     getJson(FLARES, EXTENDED_TIMEOUT_MS),
     getJson(KP_FORECAST, EXTENDED_TIMEOUT_MS),
     getJson(SOLAR_WIND, EXTENDED_TIMEOUT_MS),
+    getJson(PROTONS_PRIMARY, EXTENDED_TIMEOUT_MS),
   ]);
   const scales = settled[0].status === "fulfilled" ? settled[0].value : null;
   const kp = settled[1].status === "fulfilled" ? settled[1].value : null;
   const flares = settled[2].status === "fulfilled" ? settled[2].value : null;
   const kpForecast = settled[3].status === "fulfilled" ? settled[3].value : null;
   const solarWind = settled[4].status === "fulfilled" ? settled[4].value : null;
-  const body = normalize(scales, kp, Date.now(), flares, kpForecast, solarWind);
+  let protons = settled[5].status === "fulfilled" ? settled[5].value : null;
+  const now = Date.now();
+  const parsedPrimary = parseProtons(protons, now);
+  if (!parsedPrimary || parsedPrimary.stale) {
+    const secondary = await getJson(PROTONS_SECONDARY, EXTENDED_TIMEOUT_MS);
+    const parsedSecondary = parseProtons(secondary, now);
+    if (parsedSecondary && (!parsedPrimary || !parsedSecondary.stale)) {
+      protons = secondary;
+    }
+  }
+  const body = normalize(scales, kp, now, flares, kpForecast, solarWind, protons);
   if (body.status === "unavailable") {
     return reply(body, method, { "cache-control": "no-store", "x-swpc-source": "unavailable", "x-swpc-age-s": "0" });
   }
