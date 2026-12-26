@@ -82,6 +82,14 @@
       .sys-swx.sys-row { flex-wrap: wrap; }
       .sys-swx .sys-v { flex-basis: 100%; }
     }
+    .sys-haz .sys-v { overflow-wrap: anywhere; min-width: 0; }
+    .sys-haz [data-level="active"] { color: #e6ebf0; }
+    .sys-haz [data-level="quiet"] { color: #5ec985; }
+    .sys-haz [data-level="stale"], .sys-haz [data-level="unavailable"] { color: #e5a23c; }
+    @media (max-width: 719px) {
+      .sys-haz.sys-row { flex-wrap: wrap; }
+      .sys-haz .sys-v { flex-basis: 100%; }
+    }
     /* Narrow phones (folded 344 px): drop the decorative logo so all five rows fit the first screen. */
     @media (max-width: 380px) {
       body:has(#sys-ble) .exo-plinth { display: none; }
@@ -142,6 +150,7 @@
     <p class="sys-row exo-slab sys-orbit"><span class="sys-k">Orbit data</span><span class="sys-v" id="sys-orbit"><span class="sys-orbit-sum" id="sys-orbit-sum">CHECKING · reading orbit feed status</span><span class="sys-orbit-lines" id="sys-orbit-lines"><span class="sys-orbit-line" data-group="stations">Stations · checking</span><span class="sys-orbit-line" data-group="visual">Visual · checking</span><span class="sys-orbit-line" data-group="weather">Weather · checking</span></span><span class="sys-orbit-alert" id="sys-orbit-alert" role="status" hidden></span></span><span class="sys-acts"><a href="/mission/">Open Mission</a></span></p>
     <p class="sys-row exo-slab sys-swx"><span class="sys-k">Space weather</span><span class="sys-v" id="sys-swx">CHECKING · reading NOAA SWPC space weather</span><span class="sys-acts"><a href="/mission/">See it on Mission</a></span></p>
     <p class="sys-row exo-slab sys-seis"><span class="sys-k">Seismic feed</span><span class="sys-v" id="sys-seis">CHECKING · reading USGS M4.5+ earthquakes</span><span class="sys-acts"><a href="/mission/">See it on Mission</a></span></p>
+    <p class="sys-row exo-slab sys-haz"><span class="sys-k">Natural hazards</span><span class="sys-v" id="sys-haz">CHECKING · reading NASA EONET natural hazards</span><span class="sys-acts"><a href="/mission/">See it on Mission</a></span></p>
     <p class="sys-row exo-slab sys-conj"><span class="sys-k">Conjunctions</span><span class="sys-v" id="sys-conj">CHECKING · reading CelesTrak SOCRATES conjunctions</span><span class="sys-acts"><a href="/mission/">See it on Mission</a></span></p>
     <p class="sys-row exo-slab"><span class="sys-k">Tracked target</span><span class="sys-v" id="sys-target">Nothing locked</span><span class="sys-acts"><a href="/mission/">Pick one on Mission</a></span></p>
     <p class="sys-row exo-slab"><span class="sys-k" id="sys-account-k">Account</span><span class="sys-v" id="sys-account-v">CHECKING · asking the sign-in server</span><a class="exo-btn" id="sys-account" href="/signin/">Sign in</a></p>
@@ -159,6 +168,8 @@
 <script src="/assets/exo-seismic-ui.js?v=2" defer></script>
 <script src="/assets/exo-conjunctions.js?v=1" defer></script>
 <script src="/assets/exo-conjunctions-ui.js?v=1" defer></script>
+<script src="/assets/exo-hazards.js?v=1" defer></script>
+<script src="/assets/exo-hazards-ui.js?v=1" defer></script>
 <script src="/assets/exo-bus.js"></script>
 <script src="/assets/exo-state.js"></script>
 <script src="/assets/exo-layout.js?v=11"></script>
