@@ -204,7 +204,7 @@
     panel.style.maxHeight = Math.max(160, Math.round(window.innerHeight - r.bottom - 12)) + "px";
   }
   function closeOthers() {
-    [["exo-swx-panel", "exo-swx"], ["exo-seis-panel", "exo-seis"], ["exo-conj-panel", "exo-conj"]].forEach(function (pair) {
+    [["exo-swx-panel", "exo-swx"], ["exo-seis-panel", "exo-seis"], ["exo-conj-panel", "exo-conj"], ["exo-alrt-panel", "exo-alrt"]].forEach(function (pair) {
       var p = document.getElementById(pair[0]);
       if (p && !p.hidden) {
         p.hidden = true;
@@ -242,7 +242,7 @@
         }
       }
     });
-    ["exo-swx", "exo-seis", "exo-conj"].forEach(function (id) {
+    ["exo-swx", "exo-seis", "exo-conj", "exo-alrt"].forEach(function (id) {
       var other = document.getElementById(id);
       if (other) other.addEventListener("click", function () { if (!panel.hidden) openPanel(false); });
     });

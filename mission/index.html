@@ -287,6 +287,47 @@
       .exo-haz-meta { color: #9aa8b6; font-size: 11px; overflow-wrap: anywhere; }
       .exo-haz-link { flex: none; align-self: center; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 6px; color: #7eb6d4; }
       .exo-haz-empty { padding: 8px 0; color: #9aa8b6; }
+      /* Narrow phones / folded cover (<= 480 px): wrap the 6 status-strip action buttons into two 44 px rows
+         so clock, lock status, ALRT and COPY stay fully visible with zero horizontal overflow and zero CLS. */
+      @media (max-width: 480px) {
+        body:has(.exo-pill) { --exo-pill-h: 128px; }
+        .exo-pill { align-content: center; row-gap: 4px; padding: 4px 8px; }
+        .exo-pill-actions { flex-wrap: wrap; gap: 4px; }
+        .exo-pill-actions .exo-btn { padding: 0 8px; }
+      }
+      /* Alerts: ALRT button in the status strip; GDACS + NWS list floats over the globe (no layout shift). */
+      #exo-alrt .exo-alrt-short { display: none; }
+      @media (max-width: 719px) { #exo-alrt .exo-alrt-full { display: none; } #exo-alrt .exo-alrt-short { display: inline; } }
+      #exo-alrt { white-space: nowrap; }
+      #exo-alrt[data-level="critical"] { color: #f06860 !important; }
+      #exo-alrt[data-level="stale"], #exo-alrt[data-level="unavailable"] { color: #e5a23c !important; }
+      #exo-alrt[aria-expanded="true"] { border-color: #F97316; }
+      .exo-alrt-panel { position: fixed; right: 8px; z-index: 92; width: min(440px, calc(100vw - 16px)); box-sizing: border-box; padding: 10px 12px; background: rgba(9, 12, 16, 0.97); border: 1px solid rgba(249, 115, 22, 0.45); border-radius: 2px; color: #e6ebf0; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; line-height: 1.45; display: flex; flex-direction: column; }
+      .exo-alrt-panel[hidden] { display: none; }
+      .exo-alrt-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; color: #F97316; letter-spacing: 0.08em; }
+      .exo-alrt-head > span:first-child { white-space: nowrap; }
+      .exo-alrt-tools { display: flex; gap: 6px; margin-left: auto; }
+      .exo-alrt-close, .exo-alrt-layer { min-height: 44px; min-width: 44px; padding: 0 10px; white-space: nowrap; background: #0d1115; border: 1px solid rgba(126, 182, 212, 0.35); color: #7eb6d4; font: inherit; letter-spacing: 0.08em; cursor: pointer; }
+      .exo-alrt-layer[aria-pressed="true"] { color: #F97316; border-color: rgba(249, 115, 22, 0.6); }
+      .exo-alrt-sum { margin: 6px 0; color: #9aa8b6; overflow-wrap: anywhere; }
+      .exo-alrt-counts { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 6px; padding: 0; color: #e6ebf0; font-size: 11px; }
+      .exo-alrt-counts:empty { display: none; }
+      .exo-alrt-stat { display: inline-flex; align-items: center; gap: 6px; }
+      .exo-alrt-dot { width: 9px; height: 9px; border-radius: 50%; background: #F97316; display: inline-block; }
+      .exo-alrt-stat[data-sev="RED"] .exo-alrt-dot { background: #EF4444; }
+      .exo-alrt-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; min-height: 0; }
+      .exo-alrt-item { display: flex; align-items: stretch; gap: 6px; border-top: 1px solid #1a222b; }
+      .exo-alrt-go, .exo-alrt-static { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 4px; background: transparent; border: 0; color: inherit; font: inherit; text-align: left; }
+      .exo-alrt-go { cursor: pointer; }
+      .exo-alrt-go:hover, .exo-alrt-go.is-sel { background: rgba(249, 115, 22, 0.1); }
+      .exo-alrt-go:focus-visible, .exo-alrt-link:focus-visible, .exo-alrt-close:focus-visible, .exo-alrt-layer:focus-visible { outline: 2px solid #e5a23c; outline-offset: -2px; }
+      .exo-alrt-badge { flex: none; min-width: 48px; padding: 4px 6px; text-align: center; font-weight: 600; font-size: 11px; letter-spacing: 0.06em; color: #07090b; background: #F97316; border-radius: 2px; }
+      .exo-alrt-item[data-sev="RED"] .exo-alrt-badge { background: #EF4444; }
+      .exo-alrt-text { display: flex; flex-direction: column; min-width: 0; }
+      .exo-alrt-title { overflow-wrap: anywhere; }
+      .exo-alrt-meta { color: #9aa8b6; font-size: 11px; overflow-wrap: anywhere; }
+      .exo-alrt-link { flex: none; align-self: center; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 6px; color: #7eb6d4; }
+      .exo-alrt-empty { padding: 8px 0; color: #9aa8b6; }
 </style>
     <meta property="og:image:type" content="image/png" />
   <meta name="twitter:image:alt" content="EXOpace Mission Control — an Earth limb and orbit track over the void palette." />
@@ -332,6 +373,7 @@
         <button type="button" class="exo-btn" id="exo-seis" aria-pressed="false" aria-expanded="false" aria-controls="exo-seis-panel" aria-label="SEISMIC — EQ — · Seismic: loading USGS M4.5+ earthquakes. Show earthquake list and globe layer" title="USGS M4.5+ earthquakes, past 24 h"><span class="exo-seis-full">SEISMIC —</span><span class="exo-seis-short" aria-hidden="true">EQ —</span></button>
         <button type="button" class="exo-btn" id="exo-conj" aria-expanded="false" aria-controls="exo-conj-panel" aria-label="CONJ — · Conjunctions: loading CelesTrak SOCRATES. Show close-approach watchlist" title="CelesTrak SOCRATES close approaches"><span class="exo-conj-full">CONJ —</span><span class="exo-conj-short" aria-hidden="true">CONJ —</span></button>
         <button type="button" class="exo-btn" id="exo-haz" aria-expanded="false" aria-controls="exo-haz-panel" aria-label="HAZ — · Natural hazards: loading NASA EONET. Show hazards list" title="NASA EONET open natural hazards"><span class="exo-haz-full">HAZ —</span><span class="exo-haz-short" aria-hidden="true">HAZ —</span></button>
+        <button type="button" class="exo-btn" id="exo-alrt" aria-expanded="false" aria-controls="exo-alrt-panel" aria-label="ALRT — · Active alerts: loading GDACS and NWS. Show alerts list" title="GDACS Orange/Red and NWS Extreme/Severe alerts"><span class="exo-alrt-full">ALRT —</span><span class="exo-alrt-short" aria-hidden="true">ALRT —</span></button>
         <button type="button" class="exo-btn" id="exo-pill-copy" title="Copy the clock, position and locked target as text" aria-label="Copy the clock, position and locked target as text">COPY</button>
       </div>
     </div>
@@ -916,5 +958,13 @@
   </div>
   <script src="/assets/exo-hazards.js?v=1" defer></script>
   <script src="/assets/exo-hazards-ui.js?v=1" defer></script>
+  <div id="exo-alrt-panel" class="exo-alrt-panel" role="region" aria-label="GDACS and NWS active emergency alerts" hidden>
+    <div class="exo-alrt-head"><span>ALERTS · GDACS + NWS</span><span class="exo-alrt-tools"><button type="button" class="exo-alrt-layer" aria-pressed="true">HIDE ON GLOBE</button><button type="button" class="exo-alrt-close" aria-label="CLOSE alerts list">CLOSE</button></span></div>
+    <p class="exo-alrt-sum">Loading GDACS and NWS emergency alerts…</p>
+    <ul class="exo-alrt-counts" aria-label="Alerts by severity"></ul>
+    <ol class="exo-alrt-list" tabindex="0" aria-label="Active emergency alerts"></ol>
+  </div>
+  <script src="/assets/exo-alerts.js?v=1" defer></script>
+  <script src="/assets/exo-alerts-ui.js?v=1" defer></script>
 </body>
 </html>
