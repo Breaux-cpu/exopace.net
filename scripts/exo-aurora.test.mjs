@@ -128,7 +128,7 @@ test("Pages Function /api/aurora handles GET, HEAD, 405, and upstream failure", 
   }
 });
 
-test("Mission, System, and Service Worker wire Aurora cleanly and bump cache to exopace-moc-v181", () => {
+test("Mission, System, and Service Worker wire Aurora cleanly and bump cache to exopace-moc-v182", () => {
   const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
   const mission = fs.readFileSync(path.join(root, "mission/index.html"), "utf8");
   const sys = fs.readFileSync(path.join(root, "system/index.html"), "utf8");
@@ -139,6 +139,6 @@ test("Mission, System, and Service Worker wire Aurora cleanly and bump cache to 
   assert.match(mission, /assets\/exo-aurora-ui\.js/);
   assert.match(sys, /id="sys-aurora"/);
   assert.match(sys, /Aurora forecast/);
-  assert.match(sw, /const CACHE = "exopace-moc-v181";/);
+  assert.match(sw, /const CACHE = "exopace-moc-v182";/);
   assert.match(sw, /p\.startsWith\("\/api\/aurora"\)/);
 });
