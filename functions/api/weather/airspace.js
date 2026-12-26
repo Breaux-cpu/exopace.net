@@ -1,10 +1,12 @@
-/* Airspace hazards for the Mission globe, from two US government sources with no key:
-   - SIGMETs and AIRMETs: NOAA Aviation Weather Center Data API (aviationweather.gov/api/data/airsigmet)
+/* Airspace hazards for the Mission globe, from US government sources with no key:
+   - US SIGMETs and AIRMETs: NOAA Aviation Weather Center (aviationweather.gov/api/data/airsigmet)
+   - International SIGMETs (incl. Volcanic Ash): NOAA Aviation Weather Center (aviationweather.gov/api/data/isigmet)
    - Temporary flight restrictions: FAA tfr.faa.gov (current TFR list + its GeoServer shapes)
-   Neither sends a CORS header, so the browser asks this same-origin function. Edge copy: 5 minutes.
+   None send a CORS header, so the browser asks this same-origin function. Edge copy: 5 minutes.
    GET /api/weather/airspace */
 
 const SIG = "https://aviationweather.gov/api/data/airsigmet?format=json";
+const ISIG = "https://aviationweather.gov/api/data/isigmet?format=geojson";
 const TFR_LIST = "https://tfr.faa.gov/tfrapi/exportTfrList";
 const TFR_SHAPES = "https://tfr.faa.gov/geoserver/TFR/ows?service=WFS&version=1.1.0&request=GetFeature&typeName=TFR:V_TFR_LOC&maxFeatures=1000&outputFormat=application/json&srsname=EPSG:4326";
 const TTL = 300;
@@ -17,35 +19,107 @@ function json(body, status, extra) {
   });
 }
 
-function ring(points) {
-  const out = [];
+export function normalizeLon(lon) {
+  let x = lon;
+  while (x > 180) x -= 360;
+  while (x < -180) x += 360;
+  return x;
+}
+
+function ring(points, wrapAntimeridian) {
+  const raw = [];
+  let hasOver180 = false;
+  let hasUnderNeg180 = false;
   for (const p of Array.isArray(points) ? points : []) {
     const lon = Number(Array.isArray(p) ? p[0] : p && p.lon);
     const lat = Number(Array.isArray(p) ? p[1] : p && p.lat);
-    if (Number.isFinite(lon) && Number.isFinite(lat) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) out.push([Math.round(lon * 1e4) / 1e4, Math.round(lat * 1e4) / 1e4]);
+    if (!Number.isFinite(lon) || !Number.isFinite(lat) || Math.abs(lat) > 90) continue;
+    if (!wrapAntimeridian && Math.abs(lon) > 180) continue;
+    if (wrapAntimeridian && Math.abs(lon) > 540) continue;
+    if (lon > 180) hasOver180 = true;
+    if (lon < -180) hasUnderNeg180 = true;
+    raw.push([lon, lat]);
+  }
+  const out = [];
+  for (const [lonRaw, lat] of raw) {
+    let lon = lonRaw;
+    if (wrapAntimeridian) {
+      if (hasOver180 && lon === 180) lon = -180;
+      else if (hasUnderNeg180 && lon === -180) lon = 180;
+      else lon = normalizeLon(lon);
+    }
+    out.push([Math.round(lon * 1e4) / 1e4, Math.round(lat * 1e4) / 1e4]);
   }
   return out.length >= 3 ? out : null;
+}
+
+function epochSec(v) {
+  if (v == null || v === "") return 0;
+  if (typeof v === "number") return Number.isFinite(v) ? Math.floor(v) : 0;
+  const n = Number(v);
+  if (Number.isFinite(n)) return Math.floor(n);
+  const ms = Date.parse(String(v));
+  return Number.isFinite(ms) ? Math.floor(ms / 1000) : 0;
 }
 
 /* SIGMET/AIRMET rows -> {id, kind, hazard, from, to, lo, hi, raw, ring}; drops rows already expired at nowSec. */
 export function trimSigmets(rows, nowSec) {
   const out = [];
   for (const s of Array.isArray(rows) ? rows : []) {
-    const r = ring(s && s.coords);
+    const r = ring(s && s.coords, false);
     if (!r) continue;
-    const to = Number(s.validTimeTo) || 0;
+    const to = epochSec(s.validTimeTo);
     if (to && nowSec && to < nowSec) continue;
     out.push({
       id: "s" + out.length,
       kind: /AIRMET/i.test(s.airSigmetType) ? "AIRMET" : "SIGMET",
       hazard: String(s.hazard || "").toUpperCase(),
       series: s.seriesId ? String(s.seriesId) : "",
-      from: Number(s.validTimeFrom) || 0,
+      from: epochSec(s.validTimeFrom),
       to,
       lo: s.altitudeLow1 == null ? null : Number(s.altitudeLow1),
       hi: s.altitudeHi1 == null ? null : Number(s.altitudeHi1),
       raw: s.rawAirSigmet ? String(s.rawAirSigmet).slice(0, 1200) : "",
       ring: r,
+    });
+  }
+  return out;
+}
+
+/* International SIGMET GeoJSON FeatureCollection -> normalized advisories (Polygon + MultiPolygon, antimeridian-safe). */
+export function trimIsigmets(geojson, nowSec) {
+  const feats = geojson && Array.isArray(geojson.features) ? geojson.features : [];
+  const out = [];
+  for (const f of feats) {
+    const p = (f && f.properties) || {};
+    const g = (f && f.geometry) || {};
+    const to = epochSec(p.validTimeTo);
+    if (to && nowSec && to < nowSec) continue;
+    const polys = g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : [];
+    const rings = [];
+    for (const poly of polys) {
+      const r = ring(poly && poly[0], true);
+      if (r) rings.push(r);
+    }
+    if (!rings.length) continue;
+    const lo = p.base == null || p.base === "" ? null : Number(p.base);
+    const hi = p.top == null || p.top === "" ? null : Number(p.top);
+    out.push({
+      id: "i" + out.length,
+      kind: "ISIGMET",
+      scope: "intl",
+      hazard: String(p.hazard || "").toUpperCase(),
+      qualifier: p.qualifier ? String(p.qualifier) : "",
+      firId: p.firId ? String(p.firId) : "",
+      firName: p.firName ? String(p.firName) : "",
+      series: p.seriesId ? String(p.seriesId) : "",
+      from: epochSec(p.validTimeFrom),
+      to,
+      lo: Number.isFinite(lo) ? lo : null,
+      hi: Number.isFinite(hi) ? hi : null,
+      raw: p.rawSigmet ? String(p.rawSigmet).slice(0, 600) : "",
+      ring: rings[0],
+      rings,
     });
   }
   return out;
@@ -65,8 +139,8 @@ export function trimTfrs(list, shapes) {
     if (!meta) continue;
     const g = f.geometry || {};
     const polys = g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : [];
-    polys.forEach((poly, i) => {
-      const r = ring(poly && poly[0]);
+    polys.forEach((poly) => {
+      const r = ring(poly && poly[0], false);
       if (!r) return;
       out.push({
         id: "t" + out.length,
@@ -100,24 +174,51 @@ async function get(url, ms) {
 
 export async function onRequest(ctx) {
   const key = new Request("https://exopace.net/api/weather/airspace");
-  const cache = typeof caches !== "undefined" ? caches.default : null;
+  const cache = typeof caches !== "undefined" && caches.default ? caches.default : null;
   if (cache) {
     const hit = await cache.match(key);
     if (hit) return hit;
   }
-  const [sig, list, shapes] = await Promise.all([get(SIG), get(TFR_LIST), get(TFR_SHAPES, 12000)]);
+  const settled = await Promise.allSettled([
+    get(SIG, 9000),
+    get(ISIG, 8000),
+    get(TFR_LIST, 9000),
+    get(TFR_SHAPES, 12000),
+  ]);
+  const sig = settled[0].status === "fulfilled" ? settled[0].value : { ok: false, why: "failed" };
+  const isig = settled[1].status === "fulfilled" ? settled[1].value : { ok: false, why: "failed" };
+  const list = settled[2].status === "fulfilled" ? settled[2].value : { ok: false, why: "failed" };
+  const shapes = settled[3].status === "fulfilled" ? settled[3].value : { ok: false, why: "failed" };
+
   const errors = {};
   if (!sig.ok) errors.sigmet = "Aviation Weather Center " + sig.why + ".";
+  if (!isig.ok) errors.isigmet = "Aviation Weather Center international SIGMETs " + isig.why + ".";
   if (!list.ok || !shapes.ok) errors.tfr = "FAA TFR service " + (!list.ok ? list.why : shapes.why) + ".";
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  const sigmets = sig.ok ? trimSigmets(sig.body, nowSec) : [];
+  const isigmets = isig.ok ? trimIsigmets(isig.body, nowSec) : [];
+  const tfrs = list.ok && shapes.ok ? trimTfrs(list.body, shapes.body) : [];
+  const tfrNotams = new Set(tfrs.map((t) => t.notam));
+  const tfrListed = list.ok && Array.isArray(list.body) ? list.body.length : null;
+
   const body = {
     fetched: Date.now(),
-    sources: { sigmet: "NOAA Aviation Weather Center", tfr: "FAA tfr.faa.gov" },
-    sigmets: sig.ok ? trimSigmets(sig.body, Math.floor(Date.now() / 1000)) : [],
-    tfrs: list.ok && shapes.ok ? trimTfrs(list.body, shapes.body) : [],
-    tfrListed: list.ok && Array.isArray(list.body) ? list.body.length : null,
+    sources: {
+      sigmet: "NOAA Aviation Weather Center",
+      isigmet: "NOAA Aviation Weather Center (International)",
+      tfr: "FAA tfr.faa.gov",
+    },
+    sigmets,
+    isigmets,
+    tfrs,
+    usSigmetCount: sigmets.length,
+    isigmetCount: isigmets.length,
+    tfrCount: tfrNotams.size,
+    tfrListed,
     errors,
   };
-  const bad = errors.sigmet && errors.tfr;
+  const bad = errors.sigmet && errors.isigmet && errors.tfr;
   const res = json(body, bad ? 502 : 200, Object.keys(errors).length ? { "cache-control": "public, max-age=60" } : undefined);
   if (cache && ctx.waitUntil && !Object.keys(errors).length) ctx.waitUntil(cache.put(key, res.clone()));
   return res;

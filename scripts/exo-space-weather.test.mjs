@@ -159,7 +159,7 @@ test("Pages Function serves the edge copy when present", async () => {
     assert.equal((await first.json()).gScale, 1);
     const second = await onRequest({ request: new Request("https://exopace.net/api/space-weather"), waitUntil() {} });
     assert.equal(second.headers.get("x-swpc-source"), "edge-cache");
-    assert.equal(calls, 2);
+    assert.equal(calls, 4);
     assert.equal((await second.json()).kp, 5);
   } finally {
     globalThis.fetch = real;
@@ -170,11 +170,70 @@ test("Pages Function serves the edge copy when present", async () => {
 test("service worker is v170 and never stores /api/space-weather", async () => {
   const fs = await import("node:fs");
   const sw = fs.readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.match(sw, /exopace-moc-v173/);
+  assert.match(sw, /exopace-moc-v174/);
   assert.match(sw, /p\.startsWith\("\/api\/space-weather"\)\) return true/);
   for (const page of ["mission/index.html", "system/index.html"]) {
     const html = fs.readFileSync(new URL("../" + page, import.meta.url), "utf8");
     assert.match(html, /exo-space-weather\.js/);
     assert.doesNotMatch(html, /font-family:[^;]*Inter|purple/i);
   }
+});
+
+test("GOES X-ray flare parser extracts class, max, time, and severity tiers", () => {
+  assert.equal(WX.flareTier("A9.9"), "QUIET");
+  assert.equal(WX.flareTier("B5.1"), "QUIET");
+  assert.equal(WX.flareTier("C2.4"), "MINOR");
+  assert.equal(WX.flareTier("M1.8"), "MODERATE");
+  assert.equal(WX.flareTier("X4.2"), "SEVERE");
+  assert.equal(WX.flareTier("invalid"), null);
+
+  const fl = WX.parseFlare([{
+    time_tag: "2026-12-26T02:52:00Z",
+    current_class: "B5.1",
+    max_class: "B7.2",
+    max_time: "2026-12-25T21:39:00Z",
+  }]);
+  assert.equal(fl.currentClass, "B5.1");
+  assert.equal(fl.maxClass, "B7.2");
+  assert.equal(fl.maxTime, "2026-12-25T21:39:00.000Z");
+  assert.equal(fl.severity, "QUIET");
+});
+
+test("3-day planetary Kp forecast extracts 72h predicted/estimated peak and derives G-scale", () => {
+  const now = Date.parse("2026-12-26T03:00:00Z");
+  const rows = [
+    { time_tag: "2026-12-24T00:00:00", kp: 6.0, observed: "observed", noaa_scale: "G2" },
+    { time_tag: "2026-12-26T00:00:00", kp: 4.0, observed: "estimated", noaa_scale: null },
+    { time_tag: "2026-12-27T06:00:00", kp: 5.33, observed: "predicted", noaa_scale: null },
+    { time_tag: "2026-12-28T18:00:00", kp: 3.67, observed: "predicted", noaa_scale: null },
+    { time_tag: "2026-12-30T12:00:00", kp: 8.0, observed: "predicted", noaa_scale: "G4" },
+  ];
+  const fc = WX.parseKpForecast(rows, now);
+  assert.equal(fc.forecastPeakKp, 5.33);
+  assert.equal(fc.forecastPeakTime, "2026-12-27T06:00:00.000Z");
+  assert.equal(fc.forecastPeakG, "G1");
+  assert.equal(fc.rows, 3);
+});
+
+test("normalize and describe include GOES X-ray flare and 72h Kp forecast in Mission detail and System line", () => {
+  const now = Date.parse("2026-12-26T03:00:00Z");
+  const norm = WX.normalize(
+    scales(0, 0, 0),
+    kpRows(3.0),
+    now,
+    [{ time_tag: "2026-12-26T02:52:00Z", current_class: "B5.1", max_class: "B7.2", max_time: "2026-12-25T21:39:00Z" }],
+    [
+      { time_tag: "2026-12-26T06:00:00", kp: 4.0, observed: "estimated", noaa_scale: null },
+      { time_tag: "2026-12-27T00:00:00", kp: 3.67, observed: "predicted", noaa_scale: null },
+    ]
+  );
+  assert.equal(norm.status, "live");
+  assert.equal(norm.flare.currentClass, "B5.1");
+  assert.equal(norm.forecast.forecastPeakKp, 4.0);
+  assert.equal(norm.forecast.forecastPeakG, "G0");
+  const view = WX.describe(norm, now);
+  assert.ok(view.detail.some((d) => d.includes("GOES X-Ray: B5.1 (24h max B7.2)")));
+  assert.ok(view.detail.some((d) => d.includes("72h Forecast: Peak Kp 4.0 (G0)")));
+  assert.ok(view.line.includes("GOES X-Ray: B5.1 (24h max B7.2)"));
+  assert.ok(view.line.includes("72h Forecast: Peak Kp 4.0 (G0)"));
 });

@@ -80,6 +80,101 @@
     return kp == null ? "—" : (Math.round(kp * 10) / 10).toFixed(1);
   }
 
+  /* GOES X-ray flare severity tier: QUIET (< C), MINOR (C), MODERATE (M), SEVERE (X). */
+  function flareTier(cls) {
+    if (!cls) return null;
+    var m = String(cls).trim().toUpperCase().match(/^([ABCMX])/);
+    if (!m) return null;
+    var letter = m[1];
+    if (letter === "X") return "SEVERE";
+    if (letter === "M") return "MODERATE";
+    if (letter === "C") return "MINOR";
+    return "QUIET";
+  }
+
+  function cleanClass(v) {
+    if (!v) return null;
+    var s = String(v).trim().toUpperCase();
+    return /^[ABCMX]\d+(?:\.\d+)?$/.test(s) ? s : null;
+  }
+
+  /* xray-flares-latest.json: [{time_tag, current_class, max_class, max_time, ...}] */
+  function parseFlare(payload) {
+    var row = Array.isArray(payload) ? payload[payload.length - 1] : payload;
+    if (!row || typeof row !== "object") return null;
+    var currentClass = cleanClass(row.current_class || row.currentClass);
+    var maxClass = cleanClass(row.max_class || row.maxClass);
+    var maxTime = utc(row.max_time || row.maxTime);
+    var timeTag = utc(row.time_tag || row.timeTag);
+    if (!currentClass && !maxClass) return null;
+    return {
+      currentClass: currentClass,
+      maxClass: maxClass,
+      maxTime: maxTime,
+      timeTag: timeTag,
+      severity: flareTier(currentClass || maxClass),
+    };
+  }
+
+  /* noaa-planetary-k-index-forecast.json: [{time_tag, kp, observed, noaa_scale}] (or array of arrays).
+     Extracts future estimated/predicted rows over the next 72 hours and derives peak Kp + G-scale. */
+  function parseKpForecast(payload, nowMs) {
+    if (!Array.isArray(payload) || !payload.length) return null;
+    var now = nowMs || Date.now();
+    var minMs = now - 3 * 3600 * 1000;
+    var maxMs = now + 72 * 3600 * 1000;
+    var rows = [];
+    if (Array.isArray(payload[0])) {
+      var head = payload[0].map(String);
+      var ti = head.indexOf("time_tag");
+      var ki = head.indexOf("kp") >= 0 ? head.indexOf("kp") : head.indexOf("Kp");
+      var oi = head.indexOf("observed");
+      var si = head.indexOf("noaa_scale");
+      if (ki < 0 || ti < 0) return null;
+      for (var j = 1; j < payload.length; j++) {
+        var r = payload[j];
+        if (!Array.isArray(r)) continue;
+        rows.push({ time_tag: r[ti], kp: r[ki], observed: oi >= 0 ? r[oi] : null, noaa_scale: si >= 0 ? r[si] : null });
+      }
+    } else {
+      rows = payload;
+    }
+    var peakKp = null;
+    var peakTime = null;
+    var peakScale = null;
+    var count = 0;
+    for (var i = 0; i < rows.length; i++) {
+      var item = rows[i];
+      if (!item || typeof item !== "object") continue;
+      var obs = String(item.observed || "").trim().toLowerCase();
+      if (obs !== "predicted" && obs !== "estimated") continue;
+      var iso = utc(item.time_tag);
+      if (!iso) continue;
+      var t = Date.parse(iso);
+      if (!(t >= minMs && t <= maxMs)) continue;
+      var kp = num(item.kp != null ? item.kp : item.Kp);
+      if (kp == null) continue;
+      count++;
+      if (peakKp == null || kp > peakKp) {
+        peakKp = kp;
+        peakTime = iso;
+        var ns = item.noaa_scale ? String(item.noaa_scale).trim().toUpperCase() : "";
+        peakScale = /^G[0-5]$/.test(ns) ? ns : null;
+      }
+    }
+    if (peakKp == null) return null;
+    var peakG = peakScale || ("G" + gFromKp(peakKp));
+    return {
+      forecastPeakKp: peakKp,
+      forecastPeakTime: peakTime,
+      forecastPeakG: peakG,
+      peakKp: peakKp,
+      peakTime: peakTime,
+      peakG: peakG,
+      rows: count,
+    };
+  }
+
   function impactFor(g, r, s, kp) {
     var parts = [];
     if (g >= 3) parts.push("Strong geomagnetic storm: high LEO drag and orbit-prediction error, HF blackouts at high latitudes, GNSS errors, aurora far south");
@@ -102,15 +197,18 @@
     return "QUIET";
   }
 
-  /* Build the normalized payload the API returns. scales/kp may be null independently. */
-  function normalize(scalesPayload, kpPayload, nowMs) {
+  /* Build the normalized payload the API returns. scales/kp/flare/forecast may be null independently. */
+  function normalize(scalesPayload, kpPayload, nowMs, flarePayload, forecastPayload) {
     var sc = parseScales(scalesPayload);
     var k = parseKp(kpPayload);
     var now = nowMs || Date.now();
+    var flare = parseFlare(flarePayload);
+    var forecast = parseKpForecast(forecastPayload, now);
     if (!sc && !k) {
       return {
         status: "unavailable", kp: null, kpTime: null, gScale: null, rScale: null, sScale: null,
         gText: null, rText: null, sText: null,
+        flare: flare, forecast: forecast,
         summary: "UNAVAILABLE · NOAA SWPC did not return space weather",
         impact: "Space weather is unknown right now. Orbit tracking still works; try again in a few minutes.",
         updatedAt: new Date(now).toISOString(), source: "NOAA SWPC",
@@ -134,6 +232,8 @@
       rText: sc ? sc.rText : null,
       sText: sc ? sc.sText : null,
       level: level,
+      flare: flare,
+      forecast: forecast,
       summary: head + " · " + scales + " — " + impact,
       impact: impact,
       scalesIssuedAt: sc ? sc.issuedAt : null,
@@ -150,6 +250,21 @@
     var h = Math.round(m / 60);
     if (h < 48) return h + " h ago";
     return Math.round(h / 24) + " d ago";
+  }
+
+  function flareLine(flare) {
+    if (!flare || (!flare.currentClass && !flare.maxClass)) return "";
+    var cur = flare.currentClass || flare.maxClass;
+    var maxPart = flare.maxClass ? " (24h max " + flare.maxClass + ")" : "";
+    return "GOES X-Ray: " + cur + maxPart + (flare.severity ? " · " + flare.severity : "");
+  }
+
+  function forecastLine(fc) {
+    if (!fc) return "";
+    var kp = fc.forecastPeakKp != null ? fc.forecastPeakKp : fc.peakKp;
+    var g = fc.forecastPeakG || fc.peakG || (kp != null ? "G" + gFromKp(kp) : null);
+    if (kp == null) return "";
+    return "72h Forecast: Peak Kp " + fmtKp(kp) + (g ? " (" + g + ")" : "");
   }
 
   /* Client view of an API answer: {level, pill, line, detail[], age, stale}. */
@@ -173,12 +288,19 @@
     var level = data.level || levelFor(g, r, s, data.kp);
     var age = ageS == null ? "" : "updated " + ageWords(ageS);
     var pill = "SWX " + level + " · Kp " + fmtKp(data.kp);
-    var line = (stale ? "STALE · " : "") + (data.summary || level) + (age ? " · " + age : "") + " · NOAA SWPC";
+    var flText = flareLine(data.flare);
+    var fcText = forecastLine(data.forecast);
+    var extras = [];
+    if (flText) extras.push(flText);
+    if (fcText) extras.push(fcText);
+    var line = (stale ? "STALE · " : "") + (data.summary || level) + (extras.length ? " · " + extras.join(" · ") : "") + (age ? " · " + age : "") + " · NOAA SWPC";
     var detail = [
       level + " · planetary Kp " + fmtKp(data.kp) + (data.kpTime ? " (3-hour period starting " + data.kpTime.slice(11, 16) + " UTC)" : ""),
       "Geomagnetic G" + (g == null ? "–" : g) + " · Radio blackout R" + (r == null ? "–" : r) + " · Solar radiation S" + (s == null ? "–" : s),
-      data.impact || impactFor(g || 0, r || 0, s || 0, data.kp),
     ];
+    if (flText) detail.push(flText);
+    if (fcText) detail.push(fcText);
+    detail.push(data.impact || impactFor(g || 0, r || 0, s || 0, data.kp));
     if (data.status === "partial") detail.push(!data.kp && data.kp !== 0 ? "Kp did not load; scales are from NOAA." : "NOAA scales did not load; G is estimated from Kp.");
     if (stale) detail.push("This reading is old. NOAA SWPC may be delayed; it refreshes automatically.");
     detail.push("NOAA SWPC" + (age ? " · " + age : ""));
@@ -186,7 +308,9 @@
   }
 
   return {
-    STALE_AFTER_S: STALE_AFTER_S, parseScales: parseScales, parseKp: parseKp, gFromKp: gFromKp,
-    levelFor: levelFor, impactFor: impactFor, normalize: normalize, describe: describe, ageWords: ageWords, fmtKp: fmtKp,
+    STALE_AFTER_S: STALE_AFTER_S, parseScales: parseScales, parseKp: parseKp,
+    parseFlare: parseFlare, parseKpForecast: parseKpForecast, flareTier: flareTier,
+    gFromKp: gFromKp, levelFor: levelFor, impactFor: impactFor,
+    normalize: normalize, describe: describe, ageWords: ageWords, fmtKp: fmtKp,
   };
 });
