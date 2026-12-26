@@ -329,7 +329,7 @@
       push("NHC-GEOM-" + (sf + 1), "NHC_STORM",
         (sp.stormName || sp.STORMNAME || "NHC") + " " + (sp.kind || sg2.type),
         ["NOAA NHC " + (sp.kind || sg2.type), sp.stormName || sp.STORMNAME || ""].filter(Boolean).join(" · "),
-        sc.lat, sc.lon, { kind: sp.kind || sg2.type }, sg2);
+        sc.lat, sc.lon, { geomKind: sp.kind || sg2.type }, sg2);
     }
 
     // 13. Wave 15: NWS Marine Warnings (top 15)
@@ -421,7 +421,7 @@
       gaCount++;
       push("GAIR-" + (gi.id || gaCount), "GAIRMET", "G-AIRMET " + (gi.label || gi.hazard || ""),
         ["NOAA AWC G-AIRMET", gi.name || gi.hazard || "", gi.levels || "", gi.dueTo || ""].filter(Boolean).join(" · "),
-        gaCenter.lat, gaCenter.lon, { hazard: gi.hazard || "", kind: gi.kind || "area", levels: gi.levels || "" }, gaGeom);
+        gaCenter.lat, gaCenter.lon, { hazard: gi.hazard || "", geomKind: gi.kind || "area", levels: gi.levels || "" }, gaGeom);
     }
 
     // 19. Wave 18: TAF Forecasts (top 15)
@@ -477,12 +477,12 @@
           type: "Feature",
           id: it.id,
           geometry: it.geometry || { type: "Point", coordinates: [it.lon, it.lat] },
-          properties: Object.assign({
+          properties: Object.assign({}, it.props, {
             id: it.id,
             kind: it.kind,
             name: it.name,
             description: it.description,
-          }, it.props),
+          }),
         };
       }),
     };
