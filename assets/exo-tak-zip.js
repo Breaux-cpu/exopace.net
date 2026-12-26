@@ -193,6 +193,7 @@
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
       '<MissionPackageManifest version="2">',
       '  <Configuration>',
+      '  <Configuration>',
       '    <Parameter name="uid" value="' + escapeXml(uid) + '" />',
       '    <Parameter name="name" value="' + escapeXml(name) + '" />',
       '    <Parameter name="onReceiveImport" value="true" />',
@@ -206,6 +207,40 @@
     lines.push('  </Contents>');
     lines.push('</MissionPackageManifest>');
     return lines.join("\n") + "\n";
+  }
+
+  function quakeImpactParts(eq) {
+    if (!eq || typeof eq !== "object") return [];
+    var parts = [];
+    if (eq.pager) parts.push("PAGER " + String(eq.pager).toUpperCase());
+    if (eq.mmi != null && Number.isFinite(Number(eq.mmi))) parts.push("MMI " + Number(eq.mmi).toFixed(1));
+    if (eq.felt != null && Number(eq.felt) > 0) parts.push(Number(eq.felt) + " felt");
+    if (eq.depthKm != null && Number.isFinite(Number(eq.depthKm))) parts.push("depth " + Number(eq.depthKm).toFixed(1) + " km");
+    if (eq.tsunami) parts.push("USGS tsunami flag — check Tsunami.gov");
+    return parts;
+  }
+
+  function navwarnPriority(w) {
+    var cat = String((w && w.category) || "").toUpperCase();
+    if (cat === "ROCKET/SPACE" || cat === "ROCKET") return 0;
+    if (cat === "MINES/USV" || cat === "MINES") return 1;
+    if (cat === "SECURITY") return 2;
+    if (cat === "GNSS/AIS" || cat === "GNSS") return 3;
+    return 4;
+  }
+
+  function gairmetCenter(it) {
+    if (!it) return null;
+    if (validLatLon(it)) return { lat: Number(it.lat), lon: Number(it.lon) };
+    if (Array.isArray(it.rings) && it.rings.length && Array.isArray(it.rings[0])) return ringCentroid(it.rings[0]);
+    if (Array.isArray(it.lines) && it.lines.length && Array.isArray(it.lines[0]) && it.lines[0].length) {
+      var ln = it.lines[0];
+      var mid = ln[Math.floor(ln.length / 2)];
+      if (Array.isArray(mid) && mid.length >= 2 && Number.isFinite(Number(mid[0])) && Number.isFinite(Number(mid[1]))) {
+        return { lat: Number(mid[1]), lon: Number(mid[0]) };
+      }
+    }
+    return null;
   }
 
   function buildTakPackage(state) {
@@ -268,19 +303,20 @@
       }));
     }
 
-    // 5. Top 5 earthquakes
-    var quakes = Array.isArray(state.quakes) ? state.quakes : [];
+    // 5. Top 5 earthquakes (with PAGER/MMI/felt/honest tsunami flag)
+    var quakes = Array.isArray(state.quakes) ? state.quakes : (Array.isArray(state.events) ? state.events : []);
     for (var q = 0; q < Math.min(5, quakes.length); q++) {
       var eq = quakes[q];
       if (!validLatLon(eq)) continue;
       var eqTitle = eq.mag != null ? ("M" + Number(eq.mag).toFixed(1) + " " + (eq.place || eq.title || "Earthquake")) : (eq.title || "Earthquake");
+      var eqRemarks = ["USGS M4.5+ earthquake", eqTitle].concat(quakeImpactParts(eq)).filter(Boolean).join(" · ");
       addCot(cotApi.forSpot({
         kind: "EQ",
         id: eq.id || ("Q" + (q + 1)),
         title: eqTitle,
         lat: eq.lat,
         lon: eq.lon,
-        remarks: "USGS M4.5+ earthquake · " + eqTitle,
+        remarks: eqRemarks,
         now: nowMs,
       }));
     }
@@ -378,6 +414,165 @@
       }));
     }
 
+    // 11. Wave 14: Top 5 FAA TFRs
+    var tfrs = Array.isArray(state.tfrs) ? state.tfrs : [];
+    var tfrCount = 0;
+    for (var tf = 0; tf < tfrs.length && tfrCount < 5; tf++) {
+      var tr = tfrs[tf];
+      var tc = (tr && Array.isArray(tr.ring)) ? ringCentroid(tr.ring) : (validLatLon(tr) ? { lat: Number(tr.lat), lon: Number(tr.lon) } : null);
+      if (!tc) continue;
+      tfrCount++;
+      addCot(cotApi.forSpot({
+        kind: "TFR",
+        id: tr.notam || tr.id || ("TFR" + tfrCount),
+        title: "TFR " + (tr.notam || tr.type || tfrCount),
+        lat: tc.lat,
+        lon: tc.lon,
+        remarks: ["FAA TFR", tr.notam || "", tr.type || "", tr.state || "", tr.description ? String(tr.description).slice(0, 120) : ""].filter(Boolean).join(" · "),
+        now: nowMs,
+      }));
+    }
+
+    // 12. Wave 14: Active NHC Tropical Cyclones
+    var storms = Array.isArray(state.storms) ? state.storms : [];
+    for (var st = 0; st < Math.min(5, storms.length); st++) {
+      var stm = storms[st];
+      if (!validLatLon(stm)) continue;
+      addCot(cotApi.forSpot({
+        kind: "NHC",
+        id: stm.id || stm.binNumber || ("NHC" + (st + 1)),
+        title: (stm.classificationLabel || stm.classification || "Cyclone") + " " + (stm.name || ""),
+        lat: stm.lat,
+        lon: stm.lon,
+        remarks: ["NOAA NHC", stm.name || "", stm.intensityKt != null ? (stm.intensityKt + " kt") : "", stm.pressureMb != null ? (stm.pressureMb + " mb") : ""].filter(Boolean).join(" · "),
+        now: nowMs,
+      }));
+    }
+
+    // 13. Wave 15: Top 5 NWS Marine Warnings
+    var marine = Array.isArray(state.marineWarnings) ? state.marineWarnings : [];
+    var marCount = 0;
+    for (var mr = 0; mr < marine.length && marCount < 5; mr++) {
+      var mw = marine[mr];
+      if (!validLatLon(mw)) continue;
+      marCount++;
+      addCot(cotApi.forSpot({
+        kind: "MARINE",
+        id: mw.id || ("MAR" + marCount),
+        title: mw.event || "Marine Warning",
+        lat: mw.lat,
+        lon: mw.lon,
+        remarks: ["NWS Marine Warning", mw.severity || "", mw.event || "", mw.areaDesc ? String(mw.areaDesc).slice(0, 100) : ""].filter(Boolean).join(" · "),
+        now: nowMs,
+      }));
+    }
+
+    // 14. Wave 15: Washington VAAC Volcanic Ash Advisories
+    var vaacList = Array.isArray(state.vaac) ? state.vaac : [];
+    for (var va = 0; va < Math.min(5, vaacList.length); va++) {
+      var vad = vaacList[va];
+      if (!validLatLon(vad)) continue;
+      addCot(cotApi.forSpot({
+        kind: "VAAC",
+        id: vad.id || vad.volcanoNumber || ("VAAC" + (va + 1)),
+        title: "VAAC " + (vad.volcanoName || "Volcanic Ash"),
+        lat: vad.lat,
+        lon: vad.lon,
+        remarks: ["Washington VAAC Ash", vad.volcanoName || "", vad.advisoryNumber ? ("Adv " + vad.advisoryNumber) : "", vad.maxFl || ""].filter(Boolean).join(" · "),
+        now: nowMs,
+      }));
+    }
+
+    // 15. Wave 16: Top 5 Priority NGA NAVWARNs
+    var navwarns = Array.isArray(state.navwarn) ? state.navwarn.slice() : [];
+    navwarns.sort(function (x, y) { return navwarnPriority(x) - navwarnPriority(y); });
+    var navCount = 0;
+    for (var nw = 0; nw < navwarns.length && navCount < 5; nw++) {
+      var nwi = navwarns[nw];
+      if (!validLatLon(nwi)) continue;
+      navCount++;
+      addCot(cotApi.forSpot({
+        kind: "NAVWARN",
+        id: nwi.id || nwi.msgNumber || ("NAV" + navCount),
+        title: (nwi.category || "NAVWARN") + " " + (nwi.msgNumber || nwi.navArea || ""),
+        lat: nwi.lat,
+        lon: nwi.lon,
+        remarks: ["NGA NAVWARN", nwi.category || "", nwi.navArea || "", nwi.summary ? String(nwi.summary).slice(0, 120) : ""].filter(Boolean).join(" · "),
+        now: nowMs,
+      }));
+    }
+
+    // 16. Wave 16: Top 5 Environment Canada Alerts
+    var caAlerts = Array.isArray(state.caAlerts) ? state.caAlerts : [];
+    var caCount = 0;
+    for (var ca = 0; ca < caAlerts.length && caCount < 5; ca++) {
+      var cal = caAlerts[ca];
+      if (!validLatLon(cal)) continue;
+      caCount++;
+      addCot(cotApi.forSpot({
+        kind: "CAALRT",
+        id: cal.id || ("CA" + caCount),
+        title: cal.title || cal.alertName || "ECCC Alert",
+        lat: cal.lat,
+        lon: cal.lon,
+        remarks: ["Environment Canada", cal.severityLabel || cal.alertType || "", cal.province || "", cal.title || ""].filter(Boolean).join(" · "),
+        now: nowMs,
+      }));
+    }
+
+    // 17. Wave 17: Active NOAA Tsunami.gov Bulletins
+    var tsuList = (state.tsunami && Array.isArray(state.tsunami.active)) ? state.tsunami.active
+      : (Array.isArray(state.tsunami) ? state.tsunami : []);
+    for (var ts = 0; ts < Math.min(5, tsuList.length); ts++) {
+      var tb = tsuList[ts];
+      if (!validLatLon(tb)) continue;
+      addCot(cotApi.forSpot({
+        kind: "TSUNAMI",
+        id: tb.id || tb.center || ("TSU" + (ts + 1)),
+        title: "TSUNAMI " + (tb.category || tb.event || "BULLETIN"),
+        lat: tb.lat,
+        lon: tb.lon,
+        remarks: ["NOAA Tsunami.gov", tb.center || "", tb.category || "", tb.headline || tb.title || ""].filter(Boolean).join(" · "),
+        now: nowMs,
+      }));
+    }
+
+    // 18. Wave 18: Top 5 G-AIRMETs & TAFs
+    var gairmets = Array.isArray(state.gairmets) ? state.gairmets : [];
+    var gaCount = 0;
+    for (var ga = 0; ga < gairmets.length && gaCount < 5; ga++) {
+      var gi = gairmets[ga];
+      var gc = gairmetCenter(gi);
+      if (!gc) continue;
+      gaCount++;
+      addCot(cotApi.forSpot({
+        kind: "GAIRMET",
+        id: gi.id || ("GA" + gaCount),
+        title: "G-AIRMET " + (gi.label || gi.hazard || ""),
+        lat: gc.lat,
+        lon: gc.lon,
+        remarks: ["NOAA AWC G-AIRMET", gi.name || gi.hazard || "", gi.levels || "", gi.dueTo || ""].filter(Boolean).join(" · "),
+        now: nowMs,
+      }));
+    }
+
+    var tafs = Array.isArray(state.tafs) ? state.tafs : [];
+    var tafCount = 0;
+    for (var ta = 0; ta < tafs.length && tafCount < 5; ta++) {
+      var ti = tafs[ta];
+      if (!validLatLon(ti)) continue;
+      tafCount++;
+      addCot(cotApi.forSpot({
+        kind: "TAF",
+        id: ti.id || ("TAF" + tafCount),
+        title: "TAF " + (ti.id || "") + (ti.cat ? (" " + ti.cat) : ""),
+        lat: ti.lat,
+        lon: ti.lon,
+        remarks: ["NOAA AWC TAF", ti.id || "", ti.cat || "", ti.groups ? (ti.groups + " periods") : "", ti.raw ? String(ti.raw).slice(0, 110) : ""].filter(Boolean).join(" · "),
+        now: nowMs,
+      }));
+    }
+
     var pkgUid = "EXOPACE-TAK-PKG-" + stamp;
     var pkgName = "EXOpace Mission Package " + stamp;
     var cotPaths = cotEntries.map(function (e) { return e.name; });
@@ -427,8 +622,18 @@
     var pLaunches = window.EXO_LAUNCHES_DATA ? Promise.resolve(window.EXO_LAUNCHES_DATA) : fetchJsonQuick("/api/launches", 3500);
     var pSmoke = window.EXO_SMOKE_DATA ? Promise.resolve(window.EXO_SMOKE_DATA) : fetchJsonQuick("/api/smoke", 3500);
     var pPireps = window.EXO_PIREPS_DATA ? Promise.resolve(window.EXO_PIREPS_DATA) : fetchJsonQuick("/api/pireps", 3500);
+    var pStorms = window.EXO_STORMS_DATA ? Promise.resolve(window.EXO_STORMS_DATA) : fetchJsonQuick("/api/weather/storms", 3500);
+    var pMarine = window.EXO_MARINE_WARNINGS_DATA ? Promise.resolve(window.EXO_MARINE_WARNINGS_DATA) : fetchJsonQuick("/api/marine-warnings", 3500);
+    var pVaac = window.EXO_VAAC_DATA ? Promise.resolve(window.EXO_VAAC_DATA) : fetchJsonQuick("/api/vaac", 3500);
+    var pNavwarn = window.EXO_NAVWARN_DATA ? Promise.resolve(window.EXO_NAVWARN_DATA) : fetchJsonQuick("/api/navwarn", 3500);
+    var pCaAlerts = window.EXO_CA_ALERTS_DATA ? Promise.resolve(window.EXO_CA_ALERTS_DATA) : fetchJsonQuick("/api/ca-alerts", 3500);
+    var pTsunami = window.EXO_TSUNAMI_DATA ? Promise.resolve(window.EXO_TSUNAMI_DATA) : fetchJsonQuick("/api/tsunami", 3500);
+    var pGairmet = window.EXO_GAIRMET_DATA ? Promise.resolve(window.EXO_GAIRMET_DATA) : fetchJsonQuick("/api/gairmet?fore=3", 3500);
 
-    return Promise.all([pAlerts, pHazards, pSeismic, pAirspace, pVolcanoes, pLaunches, pSmoke, pPireps]).then(function (res) {
+    return Promise.all([
+      pAlerts, pHazards, pSeismic, pAirspace, pVolcanoes, pLaunches, pSmoke, pPireps,
+      pStorms, pMarine, pVaac, pNavwarn, pCaAlerts, pTsunami, pGairmet,
+    ]).then(function (res) {
       var alertsData = res[0];
       var hazardsData = res[1];
       var seismicData = res[2];
@@ -437,19 +642,53 @@
       var lnchData = res[5];
       var smokeData = res[6];
       var pirepsData = res[7];
+      var stormsData = res[8];
+      var marineData = res[9];
+      var vaacData = res[10];
+      var navwarnData = res[11];
+      var caData = res[12];
+      var tsuData = res[13];
+      var gairData = res[14];
 
       if (airData) window.EXO_AIRSPACE_DATA = airData;
       var sigmets = [];
       if (airData && Array.isArray(airData.isigmets)) sigmets = sigmets.concat(airData.isigmets);
       if (airData && Array.isArray(airData.sigmets)) sigmets = sigmets.concat(airData.sigmets);
 
+      var quakes = seismicData && Array.isArray(seismicData.events)
+        ? seismicData.events
+        : (seismicData && Array.isArray(seismicData.quakes) ? seismicData.quakes : []);
+
+      var gairItems = [];
+      if (gairData && Array.isArray(gairData.items)) {
+        gairItems = gairData.items;
+      } else if (gairData && Array.isArray(gairData.features) && window.EXO_GAIRMET && typeof window.EXO_GAIRMET.normalize === "function") {
+        try { gairItems = window.EXO_GAIRMET.normalize(gairData).items || []; } catch (e) { gairItems = []; }
+      }
+
+      var tafData = window.EXO_TAF_DATA || null;
+      var hmsFiresData = window.EXO_HMS_FIRES_DATA || null;
+      var floodNatData = window.EXO_FLOOD_NATIONAL_DATA || null;
+
       return {
         observer: window.EXO_OBSERVER || null,
         target: target,
         alerts: alertsData && Array.isArray(alertsData.alerts) ? alertsData.alerts : [],
         hazards: hazardsData && Array.isArray(hazardsData.events) ? hazardsData.events : [],
-        quakes: seismicData && Array.isArray(seismicData.quakes) ? seismicData.quakes : [],
+        quakes: quakes,
         sigmets: sigmets,
+        tfrs: airData && Array.isArray(airData.tfrs) ? airData.tfrs : [],
+        storms: stormsData && Array.isArray(stormsData.storms) ? stormsData.storms : [],
+        stormFeatures: stormsData && Array.isArray(stormsData.features) ? stormsData.features : [],
+        marineWarnings: marineData && Array.isArray(marineData.warnings) ? marineData.warnings : [],
+        vaac: vaacData && Array.isArray(vaacData.advisories) ? vaacData.advisories : [],
+        navwarn: navwarnData && Array.isArray(navwarnData.warnings) ? navwarnData.warnings : [],
+        caAlerts: caData && Array.isArray(caData.alerts) ? caData.alerts : [],
+        tsunami: tsuData || null,
+        gairmets: gairItems,
+        tafs: tafData && Array.isArray(tafData.tafs) ? tafData.tafs : [],
+        hmsFires: hmsFiresData && Array.isArray(hmsFiresData.fires) ? hmsFiresData.fires : [],
+        floodNational: floodNatData && Array.isArray(floodNatData.observed) ? floodNatData.observed : [],
         volcanoes: volcData && Array.isArray(volcData.volcanoes) ? volcData.volcanoes : [],
         launches: lnchData && Array.isArray(lnchData.launches) ? lnchData.launches : [],
         smoke: smokeData && Array.isArray(smokeData.plumes) ? smokeData.plumes : [],
@@ -503,12 +742,12 @@
 
   return {
     crc32: crc32,
-    dosDateTime: dosDateTime,
     buildStoredZip: buildStoredZip,
+    buildManifestXml: buildManifestXml,
+    buildTakPackage: buildTakPackage,
+    collectLiveState: collectLiveState,
     ringCentroid: ringCentroid,
     sigmetPriority: sigmetPriority,
-    buildManifestXml: buildManifestXml,
-    collectLiveState: collectLiveState,
-    buildTakPackage: buildTakPackage,
+    quakeImpactParts: quakeImpactParts,
   };
 });

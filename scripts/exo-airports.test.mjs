@@ -144,9 +144,9 @@ test("/api/airport-events proxies FAA NAS JSON+XML, handles XML failure, and sup
   assert.equal(await rHead.text(), "");
 });
 
-test("sw.js and mission/index.html wire Wave 12 (exopace-moc-v185)", () => {
+test("sw.js and mission/index.html wire Wave 12 (exopace-moc-v186)", () => {
   const sw = fs.readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.match(sw, /exopace-moc-v185/);
+  assert.match(sw, /exopace-moc-v186/);
   assert.match(sw, /\/api\/airport-events/);
   assert.match(sw, /\/api\/hydro/);
   assert.match(sw, /\/api\/forecast/);

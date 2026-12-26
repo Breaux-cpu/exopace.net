@@ -1,4 +1,4 @@
-const CACHE = "exopace-moc-v185";
+const CACHE = "exopace-moc-v186";
 // Icons + manifest only. Never pin in-place HUD (index.html / env / overlay) —
 // a stale SW precache is how guests first-painted ?v=11 after ?v=13 published.
 const ASSETS = [
@@ -85,7 +85,10 @@ const BOOT = [
   "/assets/exo-vaac.js",
   "/assets/exo-volcanoes-ui.js",
   "/assets/exo-smoke.js",
+  "/assets/exo-hms-fires.js",
   "/assets/exo-smoke-ui.js",
+  "/assets/exo-flood-national.js",
+  "/assets/exo-flood-national-ui.js",
   "/assets/exo-cot.js",
   "/assets/exo-tak-zip.js",
   "/assets/exo-pireps.js",
@@ -257,6 +260,8 @@ function skip(url) {
   if (p.startsWith("/api/tsunami")) return true;
   // G-AIRMET and TAF (NOAA Aviation Weather Center) have a 5 min edge copy; never serve an old SW copy.
   if (p.startsWith("/api/gairmet") || p.startsWith("/api/taf")) return true;
+  // NOAA HMS fire detections (15 min) and NWPS national flood gauges (10 min); never serve an old SW copy.
+  if (p.startsWith("/api/hms-fires") || p.startsWith("/api/flood-national")) return true;
   if (p.startsWith("/firmware/")) return true;
   if (/\.(md|csv|geojson)$/i.test(p)) return true;
   return false;

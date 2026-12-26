@@ -321,14 +321,9 @@
       .exo-haz-meta { color: #9aa8b6; font-size: 11px; overflow-wrap: anywhere; }
       .exo-haz-link { flex: none; align-self: center; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 6px; color: #7eb6d4; }
       .exo-haz-empty { padding: 8px 0; color: #9aa8b6; }
-      /* Narrow phones / folded cover (<= 480 px): wrap the 6 status-strip action buttons into two 44 px rows
-         so clock, lock status, ALRT and COPY stay fully visible with zero horizontal overflow and zero CLS. */
-      @media (max-width: 480px) {
-        body:has(.exo-pill) { --exo-pill-h: 128px; }
-        .exo-pill { align-content: center; row-gap: 4px; padding: 4px 8px; }
-        .exo-pill-actions { flex-wrap: wrap; gap: 4px; }
-        .exo-pill-actions .exo-btn { padding: 0 8px; }
-      }
+      /* Narrow phones / folded cover (<= 480 px): keep --exo-pill-h: 76px with single horizontally
+         scrollable 44 px action row (defined in <= 919 px band) so pill buttons never overlap the
+         SAT NAME / NORAD search box on 344x882 Fold cover screens. */
       /* Alerts: ALRT button in the status strip; GDACS + NWS list floats over the globe (no layout shift). */
       #exo-alrt .exo-alrt-short { display: none; }
       @media (max-width: 719px) { #exo-alrt .exo-alrt-full { display: none; } #exo-alrt .exo-alrt-short { display: inline; } }
@@ -602,26 +597,63 @@
       .exo-help-list dd { margin: 0; color: #e6ebf0; overflow-wrap: anywhere; }
       .exo-help-list kbd { display: inline-block; padding: 2px 6px; border: 1px solid rgba(126, 182, 212, 0.45); background: #101820; color: #e6ebf0; font: 600 11px/1.3 "IBM Plex Mono", ui-monospace, monospace; white-space: nowrap; }
       .exo-help-note { margin: 10px 0 0; font: 11px/1.4 "IBM Plex Mono", ui-monospace, monospace; color: #b8c7d4; }
-      /* Fold inner & tablet band (481px..919px, incl. 884x1104): keep .exo-pill-actions on a single
-         horizontally scrollable 44px row inside --exo-pill-h: 76px with compact labels & reserved min-widths
-         so async status pill updates never wrap/clip or trigger layout shifts (CLS <= 0.1). */
-      @media (min-width: 481px) and (max-width: 919px) {
-        .exo-pill-actions { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; min-height: 44px; }
+      /* Fold cover, phones & tablet band (<= 919px, incl. 344x882, 412x915, 884x1104): keep .exo-pill-actions
+         on a single horizontally scrollable 44px row inside --exo-pill-h: 76px with compact labels & reserved
+         min-widths so async status pill updates never wrap onto SAT NAME / NORAD or trigger layout shifts. */
+      @media (max-width: 919px) {
+        .exo-pill { height: var(--exo-pill-h); overflow: hidden; }
+        .exo-pill-status { min-width: 0; overflow: hidden; }
+        .exo-pill-actions { min-width: 0; max-width: 100%; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; min-height: 44px; gap: 4px 6px; }
         .exo-pill-actions::-webkit-scrollbar { display: none; }
-        .exo-pill-actions .exo-btn { flex: 0 0 auto; }
-        #exo-swx .exo-swx-full, #exo-seis .exo-seis-full, #exo-conj .exo-conj-full, #exo-haz .exo-haz-full, #exo-alrt .exo-alrt-full, #exo-lnch .exo-lnch-full, #exo-volc .exo-volc-full, #exo-smk .exo-smk-full, #exo-prp .exo-prp-full, #exo-nas .exo-nas-full { display: none; }
-        #exo-swx .exo-swx-short, #exo-seis .exo-seis-short, #exo-conj .exo-conj-short, #exo-haz .exo-haz-short, #exo-alrt .exo-alrt-short, #exo-lnch .exo-lnch-short, #exo-volc .exo-volc-short, #exo-smk .exo-smk-short, #exo-prp .exo-prp-short, #exo-nas .exo-nas-short { display: inline; }
+        .exo-pill-actions .exo-btn { flex: 0 0 auto; min-height: 44px; min-width: 44px; padding: 0 8px; }
+        #exo-swx .exo-swx-full, #exo-seis .exo-seis-full, #exo-conj .exo-conj-full, #exo-haz .exo-haz-full, #exo-alrt .exo-alrt-full, #exo-mar .exo-mar-full, #exo-nav .exo-nav-full, #exo-lnch .exo-lnch-full, #exo-volc .exo-volc-full, #exo-smk .exo-smk-full, #exo-fld .exo-fld-full, #exo-prp .exo-prp-full, #exo-nas .exo-nas-full { display: none; }
+        #exo-swx .exo-swx-short, #exo-seis .exo-seis-short, #exo-conj .exo-conj-short, #exo-haz .exo-haz-short, #exo-alrt .exo-alrt-short, #exo-mar .exo-mar-short, #exo-nav .exo-nav-short, #exo-lnch .exo-lnch-short, #exo-volc .exo-volc-short, #exo-smk .exo-smk-short, #exo-fld .exo-fld-short, #exo-prp .exo-prp-short, #exo-nas .exo-nas-short { display: inline; }
         #exo-swx { min-width: 76px; }
         #exo-seis { min-width: 68px; }
         #exo-conj { min-width: 74px; }
         #exo-haz { min-width: 68px; }
         #exo-alrt { min-width: 72px; }
+        #exo-mar { min-width: 58px; }
+        #exo-nav { min-width: 58px; }
         #exo-lnch { min-width: 62px; }
         #exo-volc { min-width: 62px; }
         #exo-smk { min-width: 58px; }
+        #exo-fld { min-width: 58px; }
         #exo-prp { min-width: 58px; }
         #exo-nas { min-width: 58px; }
       }
+      /* NWPS National Flood-Gauge status pill & drawer */
+      #exo-fld .exo-fld-short { display: none; }
+      @media (max-width: 719px) { #exo-fld .exo-fld-full { display: none; } #exo-fld .exo-fld-short { display: inline; } }
+      #exo-fld { white-space: nowrap; }
+      #exo-fld[data-level="major"] { color: #f06860 !important; }
+      #exo-fld[data-level="moderate"] { color: #F97316 !important; }
+      #exo-fld[data-level="minor"], #exo-fld[data-level="unavailable"] { color: #e5a23c !important; }
+      #exo-fld[data-level="action"] { color: #7eb6d4 !important; }
+      #exo-fld[data-level="quiet"] { color: #5ec985 !important; }
+      #exo-fld[aria-expanded="true"] { border-color: #7eb6d4; }
+      .exo-fld-panel { position: fixed; right: 8px; z-index: 92; width: min(440px, calc(100vw - 16px)); box-sizing: border-box; padding: 10px 12px; background: rgba(9, 12, 16, 0.97); border: 1px solid rgba(126, 182, 212, 0.45); border-radius: 2px; color: #e6ebf0; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; line-height: 1.45; display: flex; flex-direction: column; }
+      .exo-fld-panel[hidden] { display: none; }
+      .exo-fld-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; color: #7eb6d4; letter-spacing: 0.08em; }
+      .exo-fld-head > span:first-child { white-space: nowrap; }
+      .exo-fld-tools { display: flex; gap: 6px; margin-left: auto; }
+      .exo-fld-tabs { display: flex; gap: 6px; margin: 4px 0 6px; }
+      .exo-fld-close, .exo-fld-layer, .exo-fld-tab { min-height: 44px; min-width: 44px; padding: 0 10px; white-space: nowrap; background: #0d1115; border: 1px solid rgba(126, 182, 212, 0.35); color: #7eb6d4; font: inherit; letter-spacing: 0.08em; cursor: pointer; }
+      .exo-fld-layer[aria-pressed="true"], .exo-fld-tab[aria-pressed="true"] { color: #07090b; background: #7eb6d4; border-color: #7eb6d4; font-weight: 600; }
+      .exo-fld-sum { margin: 6px 0; color: #9aa8b6; overflow-wrap: anywhere; }
+      .exo-fld-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; min-height: 0; }
+      .exo-fld-item { border-top: 1px solid #1a222b; }
+      .exo-fld-go { width: 100%; display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 8px 4px; background: transparent; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+      .exo-fld-go:hover { background: rgba(126, 182, 212, 0.1); }
+      .exo-fld-go:focus-visible, .exo-fld-close:focus-visible, .exo-fld-layer:focus-visible, .exo-fld-tab:focus-visible { outline: 2px solid #e5a23c; outline-offset: -2px; }
+      .exo-fld-badge { flex: none; min-width: 66px; padding: 3px 6px; text-align: center; font-weight: 600; font-size: 11px; letter-spacing: 0.05em; color: #07090b; background: #7eb6d4; border-radius: 2px; white-space: nowrap; }
+      .exo-fld-go[data-status="major"] .exo-fld-badge { background: #EF4444; }
+      .exo-fld-go[data-status="moderate"] .exo-fld-badge { background: #F97316; }
+      .exo-fld-go[data-status="minor"] .exo-fld-badge { background: #E5A23C; }
+      .exo-fld-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+      .exo-fld-name { font-weight: 600; overflow-wrap: anywhere; }
+      .exo-fld-meta { color: #9aa8b6; font-size: 11px; overflow-wrap: anywhere; }
+      .exo-fld-empty { padding: 8px 0; color: #9aa8b6; }
       /* On-demand SATCAT catalog section inside the locked satellite dossier */
       .mi-satcat { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(126, 182, 212, 0.2); font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 11px; line-height: 1.45; }
       .mi-satcat-head { color: #7eb6d4; font-weight: 600; letter-spacing: 0.08em; margin-bottom: 4px; }
@@ -689,7 +721,8 @@
         <button type="button" class="exo-btn" id="exo-nav" aria-expanded="false" aria-controls="exo-nav-panel" aria-label="NAV — · NGA maritime broadcast warnings: loading. Show NGA maritime warnings" title="NGA Maritime Broadcast Warnings (NAVAREA IV/XII, HYDROLANT/PAC/ARC)"><span class="exo-nav-full">NAV —</span><span class="exo-nav-short" aria-hidden="true">NAV</span></button>
         <button type="button" class="exo-btn" id="exo-lnch" aria-expanded="false" aria-controls="exo-lnch-panel" aria-label="LNCH — · Orbital launches: loading The Space Devs. Show launch list" title="Upcoming orbital launches (The Space Devs LL2)"><span class="exo-lnch-full">LNCH —</span><span class="exo-lnch-short" aria-hidden="true">LNCH</span></button>
         <button type="button" class="exo-btn" id="exo-volc" aria-expanded="false" aria-controls="exo-volc-panel" aria-label="VOLC — · USGS elevated volcanoes: loading. Show volcano list" title="USGS elevated US volcanoes with Aviation Color Codes"><span class="exo-volc-full">VOLC —</span><span class="exo-volc-short" aria-hidden="true">VOLC</span></button>
-        <button type="button" class="exo-btn" id="exo-smk" aria-expanded="false" aria-controls="exo-smk-panel" aria-label="SMK — · NOAA HMS wildfire smoke: loading. Show smoke plumes" title="NOAA Hazard Mapping System wildfire smoke plumes"><span class="exo-smk-full">SMK —</span><span class="exo-smk-short" aria-hidden="true">SMK</span></button>
+        <button type="button" class="exo-btn" id="exo-smk" aria-expanded="false" aria-controls="exo-smk-panel" aria-label="SMK — · NOAA HMS wildfire smoke and fires: loading. Show smoke and fire detections" title="NOAA Hazard Mapping System wildfire smoke & fire detections"><span class="exo-smk-full">SMK —</span><span class="exo-smk-short" aria-hidden="true">SMK</span></button>
+        <button type="button" class="exo-btn" id="exo-fld" aria-expanded="false" aria-controls="exo-fld-panel" aria-label="FLD — · NOAA NWPS national flood gauges: loading. Show flood gauges" title="NOAA/NWS National Water Prediction Service flood gauges"><span class="exo-fld-full">FLOOD —</span><span class="exo-fld-short" aria-hidden="true">FLD</span></button>
         <button type="button" class="exo-btn" id="exo-prp" aria-expanded="false" aria-controls="exo-prp-panel" aria-label="PRP — · AviationWeather PIREPs: loading. Show pilot reports" title="AviationWeather Pilot Reports (UUA / UA)"><span class="exo-prp-full">PRP —</span><span class="exo-prp-short" aria-hidden="true">PRP</span></button>
         <button type="button" class="exo-btn" id="exo-nas" aria-expanded="false" aria-controls="exo-nas-panel" aria-label="NAS — · FAA NAS airport events: loading. Show airport ops" title="FAA NAS Airport Events (Ground Stops, Delays, Restrictions)"><span class="exo-nas-full">NAS —</span><span class="exo-nas-short" aria-hidden="true">NAS</span></button>
         <button type="button" class="exo-btn" id="exo-pill-copy" title="Copy the clock, position and locked target as text" aria-label="Copy the clock, position and locked target as text">COPY</button>
@@ -1364,8 +1397,27 @@
     <p class="exo-smk-sum">Loading NOAA HMS wildfire smoke plumes…</p>
     <ol class="exo-smk-list" tabindex="0" aria-label="Active NOAA HMS smoke plumes"></ol>
   </div>
+  <div id="exo-fld-panel" class="exo-fld-panel" role="region" aria-label="NOAA NWPS national flood gauges" hidden>
+    <div class="exo-fld-head">
+      <span>NWPS NATIONAL FLOOD GAUGES</span>
+      <div class="exo-fld-tools">
+        <button type="button" class="exo-fld-layer" aria-pressed="false" aria-label="Toggle NOAA NWPS flood gauges on the 3D globe">SHOW ON GLOBE</button>
+        <button type="button" class="exo-fld-close" aria-label="Close national flood gauges panel">CLOSE</button>
+      </div>
+    </div>
+    <p class="exo-fld-sum">Loading NOAA NWPS national flood-gauge status…</p>
+    <div class="exo-fld-tabs" role="group" aria-label="Flood gauge view">
+      <button type="button" class="exo-fld-tab" data-mode="observed" aria-pressed="true">OBSERVED</button>
+      <button type="button" class="exo-fld-tab" data-mode="forecast" aria-pressed="false">FORECAST</button>
+    </div>
+    <ol class="exo-fld-list" tabindex="0" aria-label="Active NOAA NWPS flood gauges"></ol>
+    <p class="exo-fld-meta" style="margin:6px 0 0">Source: NOAA/NWS National Water Prediction Service</p>
+  </div>
   <script src="/assets/exo-smoke.js?v=1" defer></script>
+  <script src="/assets/exo-hms-fires.js?v=1" defer></script>
   <script src="/assets/exo-smoke-ui.js?v=1" defer></script>
+  <script src="/assets/exo-flood-national.js?v=1" defer></script>
+  <script src="/assets/exo-flood-national-ui.js?v=1" defer></script>
   <script src="/assets/exo-cot.js?v=1" defer></script>
   <script src="/assets/exo-tak-zip.js?v=1" defer></script>
   <div id="exo-prp-panel" class="exo-prp-panel" role="region" aria-label="AviationWeather pilot reports" hidden>

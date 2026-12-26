@@ -220,7 +220,7 @@ test("wave18 precache: SW BOOT lists cover every /mission/ and /mesh/ boot refer
 test("wave18 wiring: cache versions, API bypass, Mission G-AIRMET/TAF buttons, mrtc 1.5, brand, vm.Script syntax", () => {
   const sw = read("sw.js");
   const msw = read("mesh/sw.js");
-  assert.match(sw, /const CACHE = "exopace-moc-v185";/);
+  assert.match(sw, /const CACHE = "exopace-moc-v186";/);
   assert.match(msw, /const CACHE = "exopace-mesh-v95";/);
   assert.match(sw, /\/api\/gairmet/);
   assert.match(sw, /\/api\/taf/);
