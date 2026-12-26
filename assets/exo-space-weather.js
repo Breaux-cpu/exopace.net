@@ -266,6 +266,102 @@
     return "DRIVING WATCH: " + watch + (parts.length ? " · Solar wind " + parts.join(" · ") : "") + (sw.stale ? " (stale)" : "");
   }
 
+
+  function sScaleFromProtonFlux(flux) {
+    if (flux == null || !Number.isFinite(flux) || flux < 0) return null;
+    if (flux >= 100000) return 5;
+    if (flux >= 10000) return 4;
+    if (flux >= 1000) return 3;
+    if (flux >= 100) return 2;
+    if (flux >= 10) return 1;
+    return 0;
+  }
+
+  function roundProton(n) {
+    return Math.round(n * 10000) / 10000;
+  }
+
+  function fmtProtonFlux(n) {
+    if (n == null || !Number.isFinite(n)) return "—";
+    if (n >= 1000) return Math.round(n).toLocaleString("en-US");
+    if (n >= 100) return n.toFixed(1);
+    return n.toFixed(2);
+  }
+
+  /* Parse NOAA SWPC GOES integral-protons-plot-6-hour.json.
+     Groups by exact energy channel (">=10 MeV" and ">=100 MeV"), drops negative sentinels,
+     computes 6h trend (last 1h mean vs first 1h mean on >=10 MeV), peak, derived S-scale, and staleness (>30 min). */
+  function parseProtons(payload, nowMs) {
+    if (!Array.isArray(payload) || !payload.length) return null;
+    var now = nowMs || Date.now();
+    var ch10 = [];
+    var ch100 = [];
+    for (var i = 0; i < payload.length; i++) {
+      var row = payload[i];
+      if (!row || typeof row !== "object") continue;
+      var energy = typeof row.energy === "string" ? row.energy.trim() : "";
+      if (energy !== ">=10 MeV" && energy !== ">=100 MeV") continue;
+      var tMs = Date.parse(row.time_tag);
+      var flux = Number(row.flux);
+      if (!Number.isFinite(tMs) || !Number.isFinite(flux) || flux < 0) continue;
+      var sat = row.satellite != null && Number.isFinite(Number(row.satellite)) ? Number(row.satellite) : null;
+      var entry = { tMs: tMs, tIso: new Date(tMs).toISOString(), flux: flux, sat: sat };
+      if (energy === ">=10 MeV") ch10.push(entry);
+      else ch100.push(entry);
+    }
+    if (!ch10.length) return null;
+    ch10.sort(function (a, b) { return a.tMs - b.tMs; });
+    ch100.sort(function (a, b) { return a.tMs - b.tMs; });
+    var latest10 = ch10[ch10.length - 1];
+    var latest100 = ch100.length ? ch100[ch100.length - 1] : null;
+    var peak10 = ch10[0].flux;
+    for (var j = 1; j < ch10.length; j++) {
+      if (ch10[j].flux > peak10) peak10 = ch10[j].flux;
+    }
+    var trend = "STEADY";
+    if (ch10.length >= 2) {
+      var win = Math.min(12, Math.floor(ch10.length / 2));
+      var firstSum = 0, lastSum = 0;
+      for (var k = 0; k < win; k++) {
+        firstSum += ch10[k].flux;
+        lastSum += ch10[ch10.length - win + k].flux;
+      }
+      var firstMean = firstSum / win;
+      var lastMean = lastSum / win;
+      if (firstMean > 0) {
+        var ratio = lastMean / firstMean;
+        if (ratio > 1.25) trend = "RISING";
+        else if (ratio < 0.8) trend = "FALLING";
+      } else if (lastMean > 0) {
+        trend = "RISING";
+      }
+    }
+    var ageMin = Math.max(0, Math.round((now - latest10.tMs) / 60000));
+    var stale = ageMin > 30;
+    return {
+      flux10: roundProton(latest10.flux),
+      flux100: latest100 ? roundProton(latest100.flux) : null,
+      peak10: roundProton(peak10),
+      trend: trend,
+      sScaleDerived: sScaleFromProtonFlux(latest10.flux),
+      satellite: latest10.sat != null ? "GOES-" + latest10.sat : null,
+      timeTag: latest10.tIso,
+      ageMin: ageMin,
+      stale: stale,
+      samples10: ch10.length,
+    };
+  }
+
+  function protonsLine(p) {
+    if (!p || p.flux10 == null) return "";
+    var parts = ["Protons >=10 MeV " + fmtProtonFlux(p.flux10) + " pfu"];
+    if (p.flux100 != null) parts.push(">=100 MeV " + fmtProtonFlux(p.flux100) + " pfu");
+    if (p.trend) parts.push("6h " + p.trend);
+    if (p.sScaleDerived != null && p.sScaleDerived >= 1) parts.push("S" + p.sScaleDerived);
+    if (p.satellite) parts.push(p.satellite);
+    return parts.join(" · ") + (p.stale ? " (stale)" : "");
+  }
+
   function impactFor(g, r, s, kp) {
     var parts = [];
     if (g >= 3) parts.push("Strong geomagnetic storm: high LEO drag and orbit-prediction error, HF blackouts at high latitudes, GNSS errors, aurora far south");
@@ -289,18 +385,19 @@
   }
 
   /* Build the normalized payload the API returns. scales/kp/flare/forecast may be null independently. */
-  function normalize(scalesPayload, kpPayload, nowMs, flarePayload, forecastPayload, solarWindPayload) {
+  function normalize(scalesPayload, kpPayload, nowMs, flarePayload, forecastPayload, solarWindPayload, protonsPayload) {
     var sc = parseScales(scalesPayload);
     var k = parseKp(kpPayload);
     var now = nowMs || Date.now();
     var flare = parseFlare(flarePayload);
     var forecast = parseKpForecast(forecastPayload, now);
     var solarWind = parseSolarWind(solarWindPayload, now);
+    var protons = parseProtons(protonsPayload, now);
     if (!sc && !k) {
       return {
         status: "unavailable", kp: null, kpTime: null, gScale: null, rScale: null, sScale: null,
         gText: null, rText: null, sText: null,
-        flare: flare, forecast: forecast, solarWind: solarWind,
+        flare: flare, forecast: forecast, solarWind: solarWind, protons: protons,
         summary: "UNAVAILABLE · NOAA SWPC did not return space weather",
         impact: "Space weather is unknown right now. Orbit tracking still works; try again in a few minutes.",
         updatedAt: new Date(now).toISOString(), source: "NOAA SWPC",
@@ -327,6 +424,7 @@
       flare: flare,
       forecast: forecast,
       solarWind: solarWind,
+      protons: protons,
       summary: head + " · " + scales + " — " + impact,
       impact: impact,
       scalesIssuedAt: sc ? sc.issuedAt : null,
@@ -384,7 +482,9 @@
     var flText = flareLine(data.flare);
     var fcText = forecastLine(data.forecast);
     var swText = solarWindLine(data.solarWind);
+    var prText = protonsLine(data.protons);
     var extras = [];
+    if (prText) extras.push(prText);
     if (flText) extras.push(flText);
     if (fcText) extras.push(fcText);
     if (swText) extras.push(swText);
@@ -393,6 +493,7 @@
       level + " · planetary Kp " + fmtKp(data.kp) + (data.kpTime ? " (3-hour period starting " + data.kpTime.slice(11, 16) + " UTC)" : ""),
       "Geomagnetic G" + (g == null ? "–" : g) + " · Radio blackout R" + (r == null ? "–" : r) + " · Solar radiation S" + (s == null ? "–" : s),
     ];
+    if (prText) detail.push(prText);
     if (flText) detail.push(flText);
     if (fcText) detail.push(fcText);
     if (swText) detail.push(swText);
@@ -405,7 +506,7 @@
 
   return {
     STALE_AFTER_S: STALE_AFTER_S, parseScales: parseScales, parseKp: parseKp,
-    parseFlare: parseFlare, parseKpForecast: parseKpForecast, parseSolarWind: parseSolarWind, solarWindLine: solarWindLine, flareTier: flareTier,
+    parseFlare: parseFlare, parseKpForecast: parseKpForecast, parseSolarWind: parseSolarWind, solarWindLine: solarWindLine, parseProtons: parseProtons, protonsLine: protonsLine, sScaleFromProtonFlux: sScaleFromProtonFlux, flareTier: flareTier,
     gFromKp: gFromKp, levelFor: levelFor, impactFor: impactFor,
     normalize: normalize, describe: describe, ageWords: ageWords, fmtKp: fmtKp,
   };

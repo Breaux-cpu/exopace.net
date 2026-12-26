@@ -1,6 +1,6 @@
 /* Live GDACS Orange/Red global disaster alerts + NWS Extreme/Severe US alerts for /mission/ and /system/.
    Public sources, no key:
-   - https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=EQ;TC;FL;VO;DR;WF&alertlevel=Orange;Red
+   - https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=EQ;TC;FL;VO;DR;WF&alertlevel=Orange;Red (filtered to iscurrent === "true")
    - https://api.weather.gov/alerts/active?severity=Extreme,Severe
    Edge copy: 5 minutes (caches.default). Always answers JSON; when both upstreams fail it returns HTTP 200
    with status "unavailable" (never fake data) so the browser console stays clean and the pages explain it.

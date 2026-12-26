@@ -424,6 +424,7 @@
     requestAnimationFrame(function () {
       passSyncQueued = false;
       updateDossierPass();
+      updateDossierSatcat();
       syncIcsLockedOption();
     });
   }
@@ -461,6 +462,144 @@
       if (passState.key !== fullKey) return;
       passState.loading = false;
       passState.pass = null;
+    });
+  }
+
+
+  /* On-demand CelesTrak SATCAT enrichment in the locked-satellite dossier (.dossier).
+     Fetches /api/satcat?catnr=<id> ONLY when a satellite dossier is open, cached 24h in memory + localStorage. */
+  var satcatMem = new Map();
+  var satcatInflight = new Map();
+  var satcatLastKey = "";
+  var SATCAT_LS_PREFIX = "exo-satcat-v1:";
+  var SATCAT_TTL = 24 * 60 * 60 * 1000;
+
+  function readSatcatCache(catnr) {
+    var now = Date.now();
+    var m = satcatMem.get(catnr);
+    if (m && now - m.savedAt < SATCAT_TTL) return m.data;
+    try {
+      var raw = localStorage.getItem(SATCAT_LS_PREFIX + catnr);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && parsed.savedAt && now - parsed.savedAt < SATCAT_TTL && parsed.data) {
+          satcatMem.set(catnr, parsed);
+          return parsed.data;
+        }
+      }
+    } catch (_) { /* ignore storage errors */ }
+    return null;
+  }
+
+  function writeSatcatCache(catnr, data) {
+    var entry = { savedAt: Date.now(), data: data };
+    satcatMem.set(catnr, entry);
+    try { localStorage.setItem(SATCAT_LS_PREFIX + catnr, JSON.stringify(entry)); } catch (_) { /* ignore */ }
+  }
+
+  function ensureSatcatBlock(dossier) {
+    var box = dossier.querySelector(".mi-satcat");
+    if (box) return box;
+    box = document.createElement("div");
+    box.className = "mi-satcat";
+    box.setAttribute("role", "region");
+    box.setAttribute("aria-label", "SATCAT catalog details");
+    var head = document.createElement("div");
+    head.className = "mi-satcat-head";
+    head.textContent = "SATCAT CATALOG";
+    var body = document.createElement("div");
+    body.className = "mi-satcat-body";
+    box.appendChild(head);
+    box.appendChild(body);
+    var pass = dossier.querySelector(".mi-pass");
+    var kv = dossier.querySelector(".kv");
+    var after = pass || kv;
+    if (after && after.nextSibling) dossier.insertBefore(box, after.nextSibling);
+    else dossier.appendChild(box);
+    return box;
+  }
+
+  function renderSatcatBlock(box, state, data) {
+    var body = box.querySelector(".mi-satcat-body");
+    if (!body) return;
+    body.textContent = "";
+    if (state === "loading") {
+      var p = document.createElement("div");
+      p.className = "mi-satcat-note";
+      p.textContent = "Loading CelesTrak SATCAT…";
+      body.appendChild(p);
+      return;
+    }
+    var S = window.EXO_SATCAT;
+    if (!data || data.status === "unavailable") {
+      var u = document.createElement("div");
+      u.className = "mi-satcat-note";
+      u.textContent = "SATCAT unavailable right now.";
+      body.appendChild(u);
+      return;
+    }
+    if (data.status === "not_found" || !data.record) {
+      var nf = document.createElement("div");
+      nf.className = "mi-satcat-note";
+      nf.textContent = "No SATCAT record found for this catalog number.";
+      body.appendChild(nf);
+      return;
+    }
+    var rows = S && typeof S.formatDossierRows === "function" ? S.formatDossierRows(data) : [];
+    var dl = document.createElement("dl");
+    dl.className = "mi-satcat-dl";
+    for (var i = 0; i < rows.length; i++) {
+      var dt = document.createElement("dt");
+      dt.textContent = rows[i][0];
+      var dd = document.createElement("dd");
+      dd.textContent = rows[i][1];
+      dl.appendChild(dt);
+      dl.appendChild(dd);
+    }
+    body.appendChild(dl);
+    var foot = document.createElement("div");
+    foot.className = "mi-satcat-foot";
+    foot.textContent = "CelesTrak SATCAT" + (data.status === "stale" ? " (cached)" : "");
+    body.appendChild(foot);
+  }
+
+  function updateDossierSatcat() {
+    var sat = window.EXOPACE_LOCKED_SAT;
+    var dossier = hud && hud.querySelector(".dossier");
+    if (!sat || !sat.norad || !dossier || dossier.querySelector(".empty")) {
+      satcatLastKey = "";
+      return;
+    }
+    var S = window.EXO_SATCAT;
+    var catnr = S && typeof S.normalizeCatnr === "function" ? S.normalizeCatnr(sat.norad) : String(sat.norad).replace(/^0+/, "");
+    if (!catnr || !/^[0-9]{1,9}$/.test(catnr)) return;
+    var box = ensureSatcatBlock(dossier);
+    var cached = readSatcatCache(catnr);
+    if (cached) {
+      satcatLastKey = catnr;
+      renderSatcatBlock(box, "ready", cached);
+      return;
+    }
+    if (satcatLastKey === catnr && satcatInflight.has(catnr)) return;
+    satcatLastKey = catnr;
+    renderSatcatBlock(box, "loading", null);
+    var req = satcatInflight.get(catnr);
+    if (!req) {
+      req = fetch("/api/satcat?catnr=" + encodeURIComponent(catnr))
+        .then(function (r) { return r.ok ? r.json() : { status: "unavailable", catnr: catnr, record: null }; })
+        .catch(function () { return { status: "unavailable", catnr: catnr, record: null }; })
+        .then(function (data) {
+          satcatInflight.delete(catnr);
+          if (data && (data.status === "live" || data.status === "not_found")) writeSatcatCache(catnr, data);
+          return data;
+        });
+      satcatInflight.set(catnr, req);
+    }
+    req.then(function (data) {
+      if (satcatLastKey !== catnr) return;
+      var curDossier = hud && hud.querySelector(".dossier");
+      var curBox = curDossier && curDossier.querySelector(".mi-satcat");
+      if (curBox) renderSatcatBlock(curBox, "ready", data);
     });
   }
 
