@@ -613,7 +613,7 @@
   /* Compact COASTAL TIDES (NOAA CO-OPS) block inside STATION alongside METAR & MARINE BUOY. */
   var tidesCache = { key: "", fetchedAt: 0, text: "", inflight: null };
   function tidesBlock(force) {
-    var station = stationOpen();
+    var station = hud && hud.querySelector(".station");
     if (!station) return;
     var box = station.querySelector(".mi-tides");
     if (!box) {
