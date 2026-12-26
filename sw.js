@@ -146,6 +146,7 @@ const BOOT = [
   "/assets/exo-watch.js",
   "/assets/exo-horizon.jpg",
   "/assets/fonts/ibm-plex-mono-400-latin.woff2",
+  "/assets/fonts/ibm-plex-mono-700-latin.woff2",
   "/assets/exo-avwx.js",
   "/assets/exo-airspace.js",
   "/assets/exo-sondes.js",
