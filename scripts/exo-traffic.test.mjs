@@ -14,6 +14,7 @@ test("exo-traffic renders aircraft with PointPrimitiveCollection instead of Bill
   assert.match(traffic, /function classifyAir\(track\)/);
   assert.match(traffic, /sq === "7500" \|\| sq === "7600" \|\| sq === "7700"/);
   assert.match(traffic, /Promise\.allSettled\(\[airJob, seaJob, radarJob, stormJob\]\)/);
+  assert.match(traffic, /if \(!window\.EXOPACE_VIEWER \|\| !window\.Cesium\) return false;/);
 });
 
 test("exo-traffic preserves RainViewer radar alpha and clean toggle/clear", () => {
@@ -29,6 +30,6 @@ test("mission.js and exo-layout.js avoid startup forced-layout resize stalls", (
   assert.match(layoutJs, /requestAnimationFrame\(centre\)/);
 });
 
-test("service worker cache is bumped to exopace-moc-v168", () => {
-  assert.match(sw, /const CACHE = "exopace-moc-v168";/);
+test("service worker cache is bumped to exopace-moc-v169", () => {
+  assert.match(sw, /const CACHE = "exopace-moc-v169";/);
 });
