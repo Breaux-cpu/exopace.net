@@ -211,15 +211,47 @@
       .exo-seis-meta { color: #9aa8b6; font-size: 11px; overflow-wrap: anywhere; }
       .exo-seis-link { flex: none; align-self: center; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 6px; color: #7eb6d4; }
       .exo-seis-empty { padding: 8px 0; color: #9aa8b6; }
-      /* Folded cover screens (<= 480 px): the 44 px strip could not fit the clock, lock status and buttons,
+      /* Folded cover screens and narrow tablets (<= 919 px): the 44 px strip could not fit the clock, lock status and buttons,
          so "Nothing locked" was clipped. Two compact rows: clock + lock status, then the buttons. */
-      @media (max-width: 480px) {
+      @media (max-width: 919px) {
         body:has(.exo-pill) { --exo-pill-h: 76px; }
         .exo-pill { flex-wrap: wrap; align-content: center; row-gap: 0; column-gap: 6px; padding: 0 8px; height: auto; }
         .exo-pill-status { flex: 1 1 100%; gap: 6px; min-height: 24px; }
         .exo-pill-actions { flex: 1 1 100%; gap: 6px; justify-content: flex-start; }
         .exo-pill-actions .exo-btn { padding: 0 10px; }
       }
+      /* Conjunctions: CONJ button in the status strip; watchlist floats over the globe (no layout shift). */
+      #exo-conj .exo-conj-short { display: none; }
+      @media (max-width: 719px) { #exo-conj .exo-conj-full { display: none; } #exo-conj .exo-conj-short { display: inline; } }
+      #exo-conj { white-space: nowrap; text-transform: none; }
+      #exo-conj[data-level="critical"] { color: #f06860 !important; }
+      #exo-conj[data-level="watch"], #exo-conj[data-level="stale"], #exo-conj[data-level="unavailable"] { color: #e5a23c !important; }
+      #exo-conj[aria-expanded="true"] { border-color: #7eb6d4; }
+      .exo-conj-panel { position: fixed; right: 8px; z-index: 92; width: min(440px, calc(100vw - 16px)); box-sizing: border-box; padding: 10px 12px; background: rgba(9, 12, 16, 0.97); border: 1px solid rgba(126, 182, 212, 0.4); border-radius: 2px; color: #e6ebf0; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; line-height: 1.45; display: flex; flex-direction: column; }
+      .exo-conj-panel[hidden] { display: none; }
+      .exo-conj-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; color: #7eb6d4; letter-spacing: 0.08em; }
+      .exo-conj-head > span:first-child { white-space: nowrap; }
+      .exo-conj-close { min-height: 44px; min-width: 44px; padding: 0 10px; white-space: nowrap; background: #0d1115; border: 1px solid rgba(126, 182, 212, 0.35); color: #7eb6d4; font: inherit; letter-spacing: 0.08em; cursor: pointer; }
+      .exo-conj-sum { margin: 6px 0; color: #9aa8b6; overflow-wrap: anywhere; }
+      .exo-conj-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; min-height: 0; }
+      .exo-conj-item { border-top: 1px solid #1a222b; padding: 6px 0; }
+      .exo-conj-top { display: flex; align-items: center; gap: 8px; }
+      .exo-conj-sev { flex: none; min-width: 70px; padding: 2px 6px; text-align: center; font-weight: 600; font-size: 11px; letter-spacing: 0.06em; color: #07090b; background: #7eb6d4; border-radius: 2px; }
+      .exo-conj-item[data-sev="critical"] .exo-conj-sev { background: #e5534b; }
+      .exo-conj-item[data-sev="watch"] .exo-conj-sev { background: #e5a23c; }
+      .exo-conj-range { font-weight: 600; }
+      .exo-conj-cd { margin-left: auto; color: #e6ebf0; white-space: nowrap; }
+      .exo-conj-objs { display: flex; align-items: stretch; gap: 6px; margin-top: 4px; }
+      .exo-conj-x { align-self: center; color: #9aa8b6; }
+      .exo-conj-lock { flex: 1 1 0; min-width: 0; min-height: 44px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding: 4px 8px; background: #0d1115; border: 1px solid rgba(126, 182, 212, 0.35); color: #e6ebf0; font: inherit; text-align: left; cursor: pointer; }
+      .exo-conj-lock:hover { border-color: #7eb6d4; }
+      .exo-conj-lock[disabled] { opacity: 0.6; cursor: not-allowed; border-style: dashed; }
+      .exo-conj-lock-name { overflow-wrap: anywhere; }
+      .exo-conj-lock-id { color: #7eb6d4; font-size: 11px; letter-spacing: 0.06em; }
+      .exo-conj-lock[disabled] .exo-conj-lock-id { color: #9aa8b6; }
+      .exo-conj-close:focus-visible, .exo-conj-lock:focus-visible { outline: 2px solid #e5a23c; outline-offset: -2px; }
+      .exo-conj-meta { margin-top: 3px; color: #9aa8b6; font-size: 11px; overflow-wrap: anywhere; }
+      .exo-conj-empty { padding: 8px 0; color: #e5a23c; }
 </style>
     <meta property="og:image:type" content="image/png" />
   <meta name="twitter:image:alt" content="EXOpace Mission Control — an Earth limb and orbit track over the void palette." />
@@ -263,6 +295,7 @@
       <div class="exo-pill-actions">
         <button type="button" class="exo-btn" id="exo-swx" aria-expanded="false" aria-controls="exo-swx-panel" aria-label="SWX — · Space weather: loading NOAA SWPC. Show details" title="Space weather from NOAA SWPC"><span class="exo-swx-full">SWX —</span><span class="exo-swx-short" aria-hidden="true">SWX —</span></button>
         <button type="button" class="exo-btn" id="exo-seis" aria-pressed="false" aria-expanded="false" aria-controls="exo-seis-panel" aria-label="SEISMIC — EQ — · Seismic: loading USGS M4.5+ earthquakes. Show earthquake list and globe layer" title="USGS M4.5+ earthquakes, past 24 h"><span class="exo-seis-full">SEISMIC —</span><span class="exo-seis-short" aria-hidden="true">EQ —</span></button>
+        <button type="button" class="exo-btn" id="exo-conj" aria-expanded="false" aria-controls="exo-conj-panel" aria-label="CONJ — · Conjunctions: loading CelesTrak SOCRATES. Show close-approach watchlist" title="CelesTrak SOCRATES close approaches"><span class="exo-conj-full">CONJ —</span><span class="exo-conj-short" aria-hidden="true">CONJ —</span></button>
         <button type="button" class="exo-btn" id="exo-pill-copy" title="Copy the clock, position and locked target as text" aria-label="Copy the clock, position and locked target as text">COPY</button>
       </div>
     </div>
@@ -832,5 +865,12 @@
   </div>
   <script src="/assets/exo-seismic.js?v=1" defer></script>
   <script src="/assets/exo-seismic-ui.js?v=2" defer></script>
+  <div id="exo-conj-panel" class="exo-conj-panel" role="region" aria-label="CelesTrak SOCRATES close approaches" hidden>
+    <div class="exo-conj-head"><span>CONJUNCTIONS · SOCRATES</span><button type="button" class="exo-conj-close" aria-label="CLOSE conjunction watchlist">CLOSE</button></div>
+    <p class="exo-conj-sum">Loading CelesTrak SOCRATES conjunctions…</p>
+    <ol class="exo-conj-list" tabindex="0" aria-label="Close-approach watchlist"></ol>
+  </div>
+  <script src="/assets/exo-conjunctions.js?v=1" defer></script>
+  <script src="/assets/exo-conjunctions-ui.js?v=1" defer></script>
 </body>
 </html>
