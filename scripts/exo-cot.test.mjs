@@ -99,6 +99,6 @@ test("Mission wires #exo-pill-cot and /assets/exo-cot.js cleanly", () => {
   const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
   const mission = fs.readFileSync(path.join(root, "mission/index.html"), "utf8");
   assert.match(mission, /id="exo-pill-cot"/);
-  assert.match(mission, /aria-label="Download ATAK Cursor on Target XML"/);
+  assert.match(mission, /aria-label="CoT · Download ATAK Cursor on Target XML"/);
   assert.match(mission, /assets\/exo-cot\.js/);
 });
