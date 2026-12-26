@@ -220,7 +220,7 @@ test("Pages Function serves the 15-minute edge copy per sort", async () => {
 test("service worker is v170, skips /api/conjunctions, and pages load the scripts without banned styling", async () => {
   const fs = await import("node:fs");
   const sw = fs.readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.match(sw, /exopace-moc-v171/);
+  assert.match(sw, /exopace-moc-v172/);
   assert.match(sw, /p\.startsWith\("\/api\/conjunctions"\)\) return true/);
   const mission = fs.readFileSync(new URL("../mission/index.html", import.meta.url), "utf8");
   const system = fs.readFileSync(new URL("../system/index.html", import.meta.url), "utf8");
