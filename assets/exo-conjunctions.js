@@ -175,7 +175,7 @@
   /* View model for the Mission CONJ button/panel and the System row. */
   function describe(data, now) {
     now = now || Date.now();
-    if (!data || data.status !== "live" || !Array.isArray(data.events) || !data.events.length) {
+    if (!data || (data.status !== "live" && data.status !== "cached") || !Array.isArray(data.events) || !data.events.length) {
       return { level: "unavailable", pill: "CONJ —", short: "CONJ —", line: "UNAVAILABLE · CelesTrak SOCRATES did not answer · try Check again", summary: "CelesTrak SOCRATES conjunction data is unavailable right now.", events: [] };
     }
     var evs = data.events;
@@ -184,7 +184,8 @@
     var crit = evs.filter(function (e) { return severity(e.minRangeKm) === "CRITICAL"; }).length;
     var watch = evs.filter(function (e) { return severity(e.minRangeKm) === "WATCH"; }).length;
     var ageS = data.updatedAtMs ? Math.max(0, Math.round((now - data.updatedAtMs) / 1000)) : null;
-    var stale = ageS != null && ageS > STALE_AFTER_S;
+    var cached = data.status === "cached";
+    var stale = cached || (ageS != null && ageS > STALE_AFTER_S);
     var age = ageS == null ? "" : "updated " + ageWords(ageS);
     var n = evs.length;
     var km = min == null ? "—" : Number(min).toFixed(2) + " km";
@@ -192,7 +193,7 @@
       level: stale ? "stale" : crit ? "critical" : watch ? "watch" : "nominal",
       pill: "CONJ " + n + " · " + km,
       short: "CONJ " + n,
-      line: (stale ? "STALE · " : "LIVE · ") + n + " close approaches (min " + km + ") · " + crit + " critical · " + watch + " watch" + (age ? " · " + age : "") + " · " + SOURCE,
+      line: (cached ? "CACHED · " : stale ? "STALE · " : "LIVE · ") + n + " close approaches (min " + km + ") · " + crit + " critical · " + watch + " watch" + (age ? " · " + age : "") + " · " + SOURCE + (cached ? " snapshot (live feed unreachable)" : ""),
       summary: "Top " + n + " closest approaches · " + crit + " critical (< 1 km) · " + watch + " watch (< 5 km)" + (age ? " · " + age : ""),
       events: evs,
       critical: crit,

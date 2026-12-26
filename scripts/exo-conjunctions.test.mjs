@@ -217,10 +217,10 @@ test("Pages Function serves the 15-minute edge copy per sort", async () => {
   }
 });
 
-test("service worker is v166, skips /api/conjunctions, and pages load the scripts without banned styling", async () => {
+test("service worker is v167, skips /api/conjunctions, and pages load the scripts without banned styling", async () => {
   const fs = await import("node:fs");
   const sw = fs.readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.match(sw, /exopace-moc-v166/);
+  assert.match(sw, /exopace-moc-v167/);
   assert.match(sw, /p\.startsWith\("\/api\/conjunctions"\)\) return true/);
   const mission = fs.readFileSync(new URL("../mission/index.html", import.meta.url), "utf8");
   const system = fs.readFileSync(new URL("../system/index.html", import.meta.url), "utf8");
@@ -264,6 +264,49 @@ test("Range prefix drops the cut-off last line, and a 200 fallback stops early",
     body = await res.json();
     assert.equal(body.sort, "prob");
     assert.deepEqual(body.events.map((e) => e.maxProb), [1, 0.05, 0.0012, 0.00001]);
+  } finally {
+    globalThis.fetch = real;
+  }
+});
+
+test("Pages Function falls back to the saved SOCRATES snapshot, labeled cached, when CelesTrak fails", async () => {
+  const fs = await import("node:fs");
+  const real = globalThis.fetch;
+  const snap = fs.readFileSync(new URL("../data/socrates/socrates-minRange.csv", import.meta.url), "utf8");
+  const snapProb = fs.readFileSync(new URL("../data/socrates/socrates-maxProb.csv", import.meta.url), "utf8");
+  const seen = [];
+  globalThis.fetch = async (url) => {
+    const u = String(url);
+    seen.push(u);
+    if (u.startsWith("https://celestrak.org/")) throw new Error("network");
+    if (u.endsWith("/data/socrates/socrates-minRange.csv")) return new Response(snap, { status: 200 });
+    if (u.endsWith("/data/socrates/socrates-maxProb.csv")) return new Response(snapProb, { status: 200 });
+    throw new Error("unexpected " + u);
+  };
+  try {
+    const res = await onRequest({ request: new Request("https://exopace.net/api/conjunctions"), waitUntil() {} });
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get("x-conjunctions-source"), "snapshot-cached");
+    assert.equal(res.headers.get("x-conjunctions-diag"), null);
+    assert.match(res.headers.get("cache-control"), /max-age=900/);
+    const body = await res.json();
+    assert.equal(body.status, "cached");
+    assert.equal(body.updatedAt, "2026-12-25T23:57:50.000Z");
+    assert.equal(body.events.length, 30);
+    assert.equal(body.partial, true);
+    for (let i = 1; i < body.events.length; i++) assert.ok(body.events[i].minRangeKm >= body.events[i - 1].minRangeKm);
+    const prob = await onRequest({ request: new Request("https://exopace.net/api/conjunctions?sort=prob"), waitUntil() {} });
+    const pb = await prob.json();
+    assert.equal(pb.status, "cached");
+    assert.equal(pb.sort, "prob");
+    for (let i = 1; i < pb.events.length; i++) assert.ok(pb.events[i].maxProb <= pb.events[i - 1].maxProb);
+    const view = C.describe(body, Date.parse("2026-12-26T02:00:00Z"));
+    assert.match(view.line, /^CACHED · /);
+    assert.match(view.line, /snapshot/);
+    assert.equal(view.stale, true);
+    const head = await onRequest({ request: new Request("https://exopace.net/api/conjunctions", { method: "HEAD" }), waitUntil() {} });
+    assert.equal(head.status, 200);
+    assert.equal(await head.text(), "");
   } finally {
     globalThis.fetch = real;
   }

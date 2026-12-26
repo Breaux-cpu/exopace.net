@@ -167,10 +167,10 @@ test("Pages Function serves the edge copy when present", async () => {
   }
 });
 
-test("service worker is v166 and never stores /api/space-weather", async () => {
+test("service worker is v167 and never stores /api/space-weather", async () => {
   const fs = await import("node:fs");
   const sw = fs.readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.match(sw, /exopace-moc-v166/);
+  assert.match(sw, /exopace-moc-v167/);
   assert.match(sw, /p\.startsWith\("\/api\/space-weather"\)\) return true/);
   for (const page of ["mission/index.html", "system/index.html"]) {
     const html = fs.readFileSync(new URL("../" + page, import.meta.url), "utf8");
