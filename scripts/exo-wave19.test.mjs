@@ -220,6 +220,7 @@ test("Tactical export collectLiveState reads real /api/seismic events schema (fi
     assert.equal(caFeat.geometry.type, "Polygon");
     const fzlvlFeat = fc.features.find((f) => f.id === "GAIR-FZLVL:1");
     assert.equal(fzlvlFeat.geometry.type, "LineString");
+    assert.equal(fzlvlFeat.properties.kind, "GAIRMET");
     const navLine = fc.features.find((f) => f.id === "NAV-NW2");
     assert.equal(navLine.geometry.type, "LineString");
 
