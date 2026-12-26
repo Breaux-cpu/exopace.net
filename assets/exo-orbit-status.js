@@ -60,7 +60,7 @@
     var group = input && input.group;
     var meta = GROUPS.filter(function (g) { return g.id === group; })[0];
     var label = meta ? meta.label : String(group || "");
-    var base = { group: group, label: label, source: null, sourceWords: "", copyAgeS: null, epochAgeS: null, fetchedAt: null, newestEpoch: null, error: null };
+    var base = { group: group, label: label, source: null, sourceWords: "", copyAgeS: null, epochAgeS: null, fetchedAt: null, newestEpoch: null, error: null, count: null, format: null };
 
     if (!input || input.networkError) {
       return Object.assign(base, { level: "down", state: "NOT REACHABLE", detail: "orbit feed did not answer" });
@@ -77,6 +77,9 @@
     var fetchedAt = header(h, "x-tle-fetched-at");
     var newestEpoch = header(h, "x-tle-newest-epoch");
     var error = header(h, "x-tle-error");
+    var countRaw = header(h, "x-tle-count");
+    var count = countRaw != null && /^\d+$/.test(countRaw.trim()) ? parseInt(countRaw.trim(), 10) : null;
+    var format = header(h, "x-tle-format");
     var ageRaw = header(h, "x-tle-age-seconds");
     var copyAgeS = ageRaw != null && Number.isFinite(Number(ageRaw)) ? Number(ageRaw) : null;
     var fetchedMs = fetchedAt ? Date.parse(fetchedAt) : NaN;
@@ -93,6 +96,8 @@
       fetchedAt: Number.isFinite(fetchedMs) ? new Date(fetchedMs).toISOString() : null,
       newestEpoch: Number.isFinite(epochMs) ? new Date(epochMs).toISOString() : null,
       error: error,
+      count: count,
+      format: format,
     });
 
     var bundled = source === "static-snapshot" || source === "static-fallback" || cache === "FALLBACK";
@@ -115,6 +120,7 @@
       return parts.join(" · ");
     }
     parts.push(rec.sourceWords);
+    if (rec.count != null) parts.push(plural(rec.count, "object"));
     if (rec.level === "stale" && rec.detail) parts.push(rec.detail);
     if (rec.copyAgeS != null) parts.push("copy " + duration(rec.copyAgeS) + " old");
     else if (rec.source === "static-snapshot" || rec.source === "static-fallback") parts.push("copy date not recorded");
@@ -138,7 +144,10 @@
     var lines = records.map(groupLine);
     var bad = records.filter(function (r) { return r.level !== "fresh"; });
     if (!bad.length) {
-      return { level: "fresh", summary: "FRESH · all " + records.length + " orbit feeds are current", alert: "", lines: lines };
+      var totalCount = records.every(function (r) { return r.count != null; }) ? records.reduce(function (sum, r) { return sum + r.count; }, 0) : null;
+      var isGpJson = records.some(function (r) { return r.format === "omm-json"; });
+      var countBit = totalCount != null ? " · " + plural(totalCount, "object") + (isGpJson ? " (GP JSON)" : "") : "";
+      return { level: "fresh", summary: "FRESH" + countBit + " · all " + records.length + " orbit feeds are current", alert: "", lines: lines };
     }
     var down = records.filter(function (r) { return r.level === "down"; });
     var stale = records.filter(function (r) { return r.level === "stale"; });

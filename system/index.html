@@ -209,7 +209,7 @@
         : "PARTLY DOWN · the server answered but reported a problem";
     }).catch(function () { health.textContent = "NOT REACHABLE · cameras may not load; try again soon"; })
       .then(function () { if (timer) clearTimeout(timer); }));
-    /* Orbit feed status: HEAD each /api/tle group and read only the x-tle-* headers (no TLE text downloaded). */
+    /* Orbit feed status: HEAD each /api/tle/<group>?format=json GP JSON feed and read only the x-tle-* headers (includes 6-digit spacecraft). */
     var orbitSum = document.getElementById("sys-orbit-sum");
     var orbitAlert = document.getElementById("sys-orbit-alert");
     function orbitHead(group) {
@@ -217,10 +217,10 @@
       var ctl = window.AbortController ? new AbortController() : null;
       var timer = ctl ? setTimeout(function () { ctl.abort(); }, 8000) : null;
       var opts = { method: "HEAD", cache: "no-store", signal: ctl ? ctl.signal : undefined };
-      return fetch("/api/tle/" + group, opts).then(function (res) {
+      return fetch("/api/tle/" + group + "?format=json", opts).then(function (res) {
         /* If a proxy ever drops the status headers from HEAD, ask once with GET. */
         if (res.ok && !res.headers.get("x-tle-source") && !res.headers.get("x-tle-cache")) {
-          return fetch("/api/tle/" + group, { cache: "no-store", signal: ctl ? ctl.signal : undefined });
+          return fetch("/api/tle/" + group + "?format=json", { cache: "no-store", signal: ctl ? ctl.signal : undefined });
         }
         return res;
       }).then(function (res) {

@@ -215,38 +215,274 @@
     } else if (!off && note) note.remove();
   }
 
+  /* Observer location shared between the locked-satellite OVERHEAD PASS countdown and STATION .ics reminders.
+     Never auto-prompts geolocation: browser geolocation runs only when the user clicks MY LOCATION / USE MY LOCATION. */
+  var GS_OBS = { lat: 35.3418, lon: -89.897, heightKm: 0.09, place: "EXOpace GS, Millington, TN", shortPlace: "EXOpace GS", mode: "gs" };
+  var icsObs = Object.assign({}, GS_OBS);
+  var GS_PLACE = GS_OBS.place;
+  var visModPromise = null;
+  function loadVisMod() {
+    if (!visModPromise) visModPromise = import("/assets/exo-visible.js?v=1");
+    return visModPromise;
+  }
+
+  /* Live NEXT OVERHEAD PASS & COUNTDOWN in the locked-satellite dossier (.dossier).
+     Works for ANY locked satellite (including 6-digit NORAD spacecraft via live GP JSON satrec). */
+  var passState = { key: "", satKey: "", obsKey: "", pass: null, computedAt: 0, loading: false, manualOpen: false };
+  function obsKeyOf(o) { return o.mode + ":" + o.lat.toFixed(4) + "," + o.lon.toFixed(4); }
+  function shortDur(sec) {
+    var s = Math.max(0, Math.round(sec || 0));
+    var m = Math.floor(s / 60), r = s % 60;
+    return m > 0 ? m + "m " + String(r).padStart(2, "0") + "s" : r + "s";
+  }
+  function localTime(ms) {
+    return new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+  }
+  function localDayTime(ms) {
+    var d = new Date(ms), now = new Date();
+    var sameDay = d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+    if (sameDay) return localTime(ms);
+    return d.toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+  }
+  function syncPassObserverButtons(box) {
+    if (!box) return;
+    var gs = box.querySelector('[data-obs="gs"]');
+    var geo = box.querySelector('[data-obs="geo"]');
+    var man = box.querySelector('[data-obs="manual"]');
+    if (gs) gs.classList.toggle("on", icsObs.mode === "gs");
+    if (geo) geo.classList.toggle("on", icsObs.mode === "geo");
+    if (man) man.classList.toggle("on", icsObs.mode === "manual" || passState.manualOpen);
+    var form = box.querySelector(".mi-pass-form");
+    if (form) form.hidden = !passState.manualOpen;
+    var placeEl = box.querySelector(".mi-pass-place");
+    if (placeEl) placeEl.textContent = icsObs.shortPlace || icsObs.place;
+  }
+  function renderPassReadout(box, V) {
+    if (!box) return;
+    var cd = box.querySelector(".mi-pass-cd");
+    var meta = box.querySelector(".mi-pass-meta");
+    if (!cd || !meta) return;
+    if (passState.loading) {
+      cd.textContent = "COMPUTING…";
+      meta.textContent = "Scanning next 48 h over " + (icsObs.shortPlace || icsObs.place);
+      return;
+    }
+    var p = passState.pass;
+    if (!p) {
+      cd.textContent = "NO PASS ≥10° (48 H)";
+      meta.textContent = "No overhead pass above 10° over " + (icsObs.shortPlace || icsObs.place) + " in the next 48 h.";
+      return;
+    }
+    if (p.continuous) {
+      cd.textContent = "CONTINUOUS · EL " + Math.round(p.maxEl) + "° " + p.maxDir;
+      meta.textContent = "Continuously above 10° over " + (icsObs.shortPlace || icsObs.place) + " (az " + Math.round(p.maxAz) + "° " + p.maxDir + ").";
+      return;
+    }
+    var now = Date.now();
+    if (now >= p.end) {
+      // Pass just finished; trigger a fresh calculation on next tick
+      passState.key = "";
+      updateDossierPass();
+      return;
+    }
+    var fmt = V && V.formatCountdown ? V.formatCountdown : function (ms) { return Math.max(0, Math.round(ms / 1000)) + "s"; };
+    if (now >= p.start) {
+      cd.textContent = "OVERHEAD NOW · LOS IN " + fmt(p.end - now);
+    } else {
+      cd.textContent = "AOS IN " + fmt(p.start - now);
+    }
+    meta.textContent =
+      localDayTime(p.start) + " · MAX " + Math.round(p.maxEl) + "° · " +
+      shortDur(p.durationSec) + " · " + p.startDir + " → " + p.endDir;
+  }
+  function setObserver(nextObs, note) {
+    icsObs = Object.assign({}, nextObs);
+    passState.key = "";
+    icsSay(note || ("For " + icsObs.place + "."));
+    updateDossierPass();
+  }
+  function locateUser(onStatus) {
+    if (!navigator.geolocation) {
+      var msg = "This browser can't share a location. Passes stay for " + icsObs.place + ".";
+      if (onStatus) onStatus(msg);
+      icsSay(msg);
+      return;
+    }
+    if (onStatus) onStatus("Finding your location…");
+    icsSay("Finding your location…");
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      var lat = pos.coords.latitude, lon = pos.coords.longitude;
+      var coordLabel = lat.toFixed(2) + ", " + lon.toFixed(2);
+      passState.manualOpen = false;
+      setObserver({
+        lat: lat,
+        lon: lon,
+        heightKm: (pos.coords.altitude || 0) / 1000,
+        place: "your location (" + coordLabel + ")",
+        shortPlace: "My location (" + coordLabel + ")",
+        mode: "geo",
+      });
+      if (onStatus) onStatus("");
+    }, function (err) {
+      var msg = (err && err.code === 1 ? "Location is blocked for this site" : "No location fix") + ". Passes stay for " + icsObs.place + ".";
+      if (onStatus) onStatus(msg);
+      icsSay(msg);
+    }, { timeout: 10000 });
+  }
+  var visModLoaded = null;
+  function ensurePassBlock(dossier) {
+    var box = dossier.querySelector(".mi-pass");
+    if (box) return box;
+    box = el("div", { "class": "mi-pass", "aria-label": "Next overhead pass" });
+    box.innerHTML =
+      '<div class="mi-pass-head"><span class="mi-pass-k">OVERHEAD PASS</span><span class="mi-pass-place"></span></div>' +
+      '<div class="mi-pass-cd" aria-live="off">—</div>' +
+      '<div class="mi-pass-meta"></div>' +
+      '<div class="mi-pass-obs" role="group" aria-label="Pass observer location">' +
+        '<button type="button" class="btn mi-pass-btn" data-obs="gs">GS</button>' +
+        '<button type="button" class="btn mi-pass-btn" data-obs="geo">MY LOCATION</button>' +
+        '<button type="button" class="btn mi-pass-btn" data-obs="manual">LAT, LON</button>' +
+      '</div>' +
+      '<form class="mi-pass-form" hidden>' +
+        '<label class="sr-only" for="mi-pass-coords">Observer latitude and longitude</label>' +
+        '<input id="mi-pass-coords" class="mi-pass-input" type="text" inputmode="decimal" placeholder="35.15, -90.05" autocomplete="off" />' +
+        '<button type="submit" class="btn mi-pass-btn">SET</button>' +
+      '</form>' +
+      '<p class="mi-pass-note" role="status" aria-live="polite"></p>';
+    var kv = dossier.querySelector(".kv");
+    if (kv && kv.nextSibling) dossier.insertBefore(box, kv.nextSibling);
+    else dossier.appendChild(box);
+    var noteEl = box.querySelector(".mi-pass-note");
+    var setNote = function (t) { if (noteEl) noteEl.textContent = t || ""; };
+    box.querySelector('[data-obs="gs"]').addEventListener("click", function () {
+      passState.manualOpen = false;
+      setNote("");
+      setObserver(GS_OBS);
+    });
+    box.querySelector('[data-obs="geo"]').addEventListener("click", function () {
+      locateUser(setNote);
+    });
+    box.querySelector('[data-obs="manual"]').addEventListener("click", function () {
+      passState.manualOpen = !passState.manualOpen;
+      syncPassObserverButtons(box);
+      if (passState.manualOpen) {
+        var inp = box.querySelector("#mi-pass-coords");
+        if (inp) {
+          if (!inp.value) inp.value = icsObs.lat.toFixed(4) + ", " + icsObs.lon.toFixed(4);
+          inp.focus();
+        }
+      }
+    });
+    box.querySelector(".mi-pass-form").addEventListener("submit", async function (ev) {
+      ev.preventDefault();
+      var inp = box.querySelector("#mi-pass-coords");
+      var V = await loadVisMod();
+      visModLoaded = V;
+      var parsed = V.parseObserverCoords(inp ? inp.value : "");
+      if (!parsed) {
+        setNote("Enter lat, lon (e.g. 35.15, -90.05).");
+        return;
+      }
+      passState.manualOpen = false;
+      setNote("");
+      setObserver({
+        lat: parsed.lat,
+        lon: parsed.lon,
+        heightKm: 0,
+        place: parsed.place,
+        shortPlace: parsed.place,
+        mode: "manual",
+      });
+    });
+    return box;
+  }
+  function updateDossierPass() {
+    var sat = window.EXOPACE_LOCKED_SAT;
+    var dossier = hud && hud.querySelector(".dossier");
+    if (!sat || !sat.rec || !dossier || dossier.querySelector(".empty")) {
+      passState.key = "";
+      return;
+    }
+    var box = ensurePassBlock(dossier);
+    syncPassObserverButtons(box);
+    var satKey = String(sat.norad || sat.id || sat.name || "");
+    var oKey = obsKeyOf(icsObs);
+    var fullKey = satKey + "|" + oKey;
+    if (passState.key === fullKey && !passState.loading) {
+      renderPassReadout(box, visModLoaded);
+      return;
+    }
+    passState.key = fullKey;
+    passState.satKey = satKey;
+    passState.obsKey = oKey;
+    passState.loading = true;
+    renderPassReadout(box, visModLoaded);
+    loadVisMod().then(function (V) {
+      visModLoaded = V;
+      if (passState.key !== fullKey) return;
+      passState.pass = V.nextPass({ satrec: sat.rec }, icsObs, Date.now(), { horizonHours: 48, minEl: 10 });
+      passState.computedAt = Date.now();
+      passState.loading = false;
+      var curDossier = hud && hud.querySelector(".dossier");
+      var curBox = curDossier && curDossier.querySelector(".mi-pass");
+      if (curBox) renderPassReadout(curBox, V);
+    }).catch(function () {
+      if (passState.key !== fullKey) return;
+      passState.loading = false;
+      passState.pass = null;
+    });
+  }
+
   /* VISIBLE PASS REMINDERS in the STATION panel: a calendar file of passes you can see by eye.
-     The math (exo-visible.js) loads only when someone presses DOWNLOAD .ICS. */
-  var icsObs = { lat: 35.3418, lon: -89.897, heightKm: 0.09, place: "EXOpace GS, Millington, TN" };
-  var GS_PLACE = icsObs.place;
+     Uses GP JSON (?format=json) so 6-digit NORAD spacecraft work seamlessly alongside ISS & Tiangong.
+     The math (exo-visible.js) loads only when someone presses DOWNLOAD .ICS (or locks a satellite). */
+  function syncIcsLockedOption() {
+    var sel = document.getElementById("mi-ics-sat");
+    if (!sel) return;
+    var sat = window.EXOPACE_LOCKED_SAT;
+    var existing = sel.querySelector('option[data-locked="1"]');
+    if (!sat || !sat.norad) {
+      if (existing) existing.remove();
+      return;
+    }
+    var norad = String(sat.norad);
+    if (norad === "25544" || norad === "48274") {
+      if (existing) existing.remove();
+      return;
+    }
+    var label = (sat.name || ("NORAD " + norad)) + " (" + norad + " · locked)";
+    if (!existing) {
+      existing = document.createElement("option");
+      existing.setAttribute("data-locked", "1");
+      sel.insertBefore(existing, sel.firstChild);
+    }
+    existing.value = norad;
+    existing.textContent = label;
+  }
   function icsBlock() {
     var station = hud && hud.querySelector(".station");
-    if (!station || station.querySelector(".mi-ics")) return;
+    if (!station) return;
+    if (station.querySelector(".mi-ics")) {
+      syncIcsLockedOption();
+      return;
+    }
     var box = el("div", { "class": "mi-ics" });
     box.innerHTML =
       "<h3>VISIBLE PASS REMINDERS</h3>" +
-      '<p class="mi-ics-note">Visible passes for the next 7 days. The calendar file adds a 10-minute reminder for each.</p>' +
+      '<p class="mi-ics-note">Visible passes for the next 7 days (supports 6-digit spacecraft). The calendar file adds a 10-minute reminder for each.</p>' +
       '<label class="mi-ics-label" for="mi-ics-sat">Satellite</label>' +
       '<select id="mi-ics-sat"><option value="25544">ISS</option><option value="48274">CSS Tiangong (Tianhe)</option></select>' +
       '<button type="button" class="btn" id="mi-ics-here">USE MY LOCATION</button>' +
       '<button type="button" class="btn" id="mi-ics-get">DOWNLOAD .ICS</button>' +
       '<p class="mi-ics-note" id="mi-ics-status" role="status" aria-live="polite"></p>';
     station.appendChild(box);
+    syncIcsLockedOption();
     box.querySelector("#mi-ics-status").textContent = "For " + icsObs.place + ".";
     box.querySelector("#mi-ics-here").addEventListener("click", icsLocate);
     box.querySelector("#mi-ics-get").addEventListener("click", icsDownload);
   }
   function icsSay(t) { var s = document.getElementById("mi-ics-status"); if (s) s.textContent = t; }
-  function icsLocate() {
-    if (!navigator.geolocation) { icsSay("This browser can't share a location. Passes stay for " + GS_PLACE + "."); return; }
-    icsSay("Finding your location…");
-    navigator.geolocation.getCurrentPosition(function (pos) {
-      icsObs = { lat: pos.coords.latitude, lon: pos.coords.longitude, heightKm: (pos.coords.altitude || 0) / 1000, place: "your location (" + pos.coords.latitude.toFixed(2) + ", " + pos.coords.longitude.toFixed(2) + ")" };
-      icsSay("For " + icsObs.place + ".");
-    }, function (err) {
-      icsSay((err && err.code === 1 ? "Location is blocked for this site" : "No location fix") + ". Passes stay for " + icsObs.place + ".");
-    }, { timeout: 10000 });
-  }
+  function icsLocate() { locateUser(); }
   function tleRow(text, norad) {
     var lines = String(text).split(/\r?\n/);
     for (var i = 1; i < lines.length - 1; i++) {
@@ -259,6 +495,47 @@
     var yy = parseInt(l1.slice(18, 20), 10), day = parseFloat(l1.slice(20, 32));
     return Date.UTC(yy < 57 ? 2000 + yy : 1900 + yy, 0, 1) + (day - 1) * 86400000;
   }
+  function rowEpochMs(row) {
+    if (row && row.omm && typeof row.omm.EPOCH === "string") {
+      var iso = /Z$|[+-]\d\d:?\d\d$/.test(row.omm.EPOCH) ? row.omm.EPOCH : row.omm.EPOCH + "Z";
+      var ms = Date.parse(iso);
+      if (Number.isFinite(ms)) return ms;
+    }
+    if (row && row.l1) return tleEpochMs(row.l1);
+    return Date.now();
+  }
+  async function findOrbitRow(norad) {
+    var groups = ["stations", "visual", "weather"];
+    if (window.EXO_TLE && typeof window.EXO_TLE.fetchGroupJson === "function") {
+      for (var i = 0; i < groups.length; i++) {
+        try {
+          var got = await window.EXO_TLE.fetchGroupJson(groups[i]);
+          if (got && Array.isArray(got.rows)) {
+            var hit = got.rows.find(function (r) { return String(r.norad) === norad; });
+            if (hit) return hit;
+          }
+          if (got && got.text) {
+            var tHit = tleRow(got.text, norad);
+            if (tHit) return tHit;
+          }
+        } catch (e) {}
+      }
+    }
+    // Fallback to locked satellite satrec if already loaded in Mission
+    var locked = window.EXOPACE_LOCKED_SAT;
+    if (locked && String(locked.norad) === norad && locked.rec) {
+      return { name: locked.name || ("NORAD " + norad), norad: norad, satrec: locked.rec };
+    }
+    // Last fallback: plain-text stations TLE
+    var tleText;
+    if (window.EXO_TLE) tleText = (await window.EXO_TLE.fetchGroup("stations")).text;
+    else {
+      var res = await fetch("/tle/stations.txt", { cache: "no-store" });
+      if (!res.ok) throw new Error("tle " + res.status);
+      tleText = await res.text();
+    }
+    return tleRow(tleText, norad);
+  }
   function when(ms) {
     return new Date(ms).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
   }
@@ -267,25 +544,20 @@
     if (btn) btn.disabled = true;
     try {
       icsSay("Working out visible passes…");
-      var V = await import("/assets/exo-visible.js?v=1");
-      var tleText;
-      if (window.EXO_TLE) tleText = (await window.EXO_TLE.fetchGroup("stations")).text;
-      else {
-        var res = await fetch("/tle/stations.txt", { cache: "no-store" });
-        if (!res.ok) throw new Error("tle " + res.status);
-        tleText = await res.text();
-      }
-      var row = tleRow(tleText, sel ? sel.value : "25544");
+      var V = await loadVisMod();
+      visModLoaded = V;
+      var norad = sel ? String(sel.value) : "25544";
+      var row = await findOrbitRow(norad);
       if (!row) { icsSay("That satellite is not in the orbit data right now."); return; }
-      var now = Date.now(), ageDays = (now - tleEpochMs(row.l1)) / 86400000;
+      var now = Date.now(), epochMs = rowEpochMs(row), ageDays = (now - epochMs) / 86400000;
       var list = V.visiblePasses(row, icsObs, now, 7);
       var stale = ageDays > 7;
-      var source = "Computed by EXOpace from Celestrak orbit data dated " + new Date(tleEpochMs(row.l1)).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) + (stale ? " (OUT OF DATE: times may be off by minutes)" : "") + ". Times can shift a little as the orbit changes; check again the day before.";
+      var source = "Computed by EXOpace from Celestrak orbit data dated " + new Date(epochMs).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) + (stale ? " (OUT OF DATE: times may be off by minutes)" : "") + ". Times can shift a little as the orbit changes; check again the day before.";
       if (!list.length) { icsSay("No visible " + row.name + " passes in the next 7 days for " + icsObs.place + ". Nothing to download."); return; }
       var ics = V.buildIcs(list, { name: row.name, norad: row.norad, place: icsObs.place, lat: icsObs.lat, lon: icsObs.lon, source: source, now: now });
       var a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
-      a.download = "exopace-" + row.name.split(" ")[0].toLowerCase() + "-visible-passes.ics";
+      a.download = "exopace-" + row.name.split(" ")[0].toLowerCase().replace(/[^a-z0-9_-]/g, "") + "-visible-passes.ics";
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
       var first = list[0];
@@ -333,9 +605,19 @@
     new MutationObserver(function () {
       if (PHONE.matches && moved) parkAll();
       sync();
+      updateDossierPass();
+      syncIcsLockedOption();
       scheduleCesiumInsets();
     }).observe(hud, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
     setInterval(function () { noHardwareNote(); labelHelp(); icsBlock(); }, 2000);
+    setInterval(function () {
+      if (document.hidden || !window.EXOPACE_LOCKED_SAT) return;
+      var d = hud && hud.querySelector(".dossier");
+      var b = d && d.querySelector(".mi-pass");
+      if (b && !passState.loading) renderPassReadout(b, visModLoaded);
+      else updateDossierPass();
+    }, 1000);
+    updateDossierPass();
     /* Phones: tapping a pass locks that satellite, but the STATION sheet stayed
        over the globe, so nothing seemed to happen. Close it to show the lock. */
     document.addEventListener("click", function (ev) {
