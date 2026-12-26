@@ -102,6 +102,6 @@ test("/api/pireps gunzips AWC cache CSV and falls back to TLE_KV stale on failur
   }
 
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.match(sw, /const CACHE = "exopace-moc-v182";/);
+  assert.match(sw, /const CACHE = "exopace-moc-v183";/);
   assert.ok(sw.includes("/api/pireps"));
 });

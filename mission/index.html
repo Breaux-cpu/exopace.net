@@ -437,6 +437,38 @@
       .exo-mar-link { flex: none; align-self: center; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 6px; color: #7eb6d4; }
       .exo-mar-empty { padding: 8px 0; color: #9aa8b6; }
       .exo-vaac-subhead { margin: 10px 0 4px; padding-top: 8px; border-top: 1px solid rgba(249, 115, 22, 0.35); color: #F97316; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; }
+      /* NGA Maritime Broadcast Warnings: NAV button + floating drawer + globe markers/areas. */
+      #exo-nav .exo-nav-short { display: none; }
+      @media (max-width: 719px) { #exo-nav .exo-nav-full { display: none; } #exo-nav .exo-nav-short { display: inline; } }
+      #exo-nav { white-space: nowrap; }
+      #exo-nav[data-level="critical"] { color: #EF4444 !important; }
+      #exo-nav[data-level="warn"] { color: #F59E0B !important; }
+      #exo-nav[data-level="active"] { color: #38BDF8 !important; }
+      #exo-nav[data-level="quiet"] { color: #5ec985 !important; }
+      #exo-nav[data-level="stale"], #exo-nav[data-level="unavailable"] { color: #e5a23c !important; }
+      #exo-nav[aria-expanded="true"] { border-color: #F59E0B; }
+      .exo-nav-panel { position: fixed; right: 8px; z-index: 92; width: min(480px, calc(100vw - 16px)); box-sizing: border-box; padding: 10px 12px; background: rgba(9, 12, 16, 0.97); border: 1px solid rgba(245, 158, 11, 0.45); border-radius: 2px; color: #e6ebf0; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; line-height: 1.45; display: flex; flex-direction: column; }
+      .exo-nav-panel[hidden] { display: none; }
+      .exo-nav-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; color: #F59E0B; letter-spacing: 0.08em; }
+      .exo-nav-head > span:first-child { white-space: nowrap; }
+      .exo-nav-tools { display: flex; gap: 6px; margin-left: auto; }
+      .exo-nav-close, .exo-nav-layer, .exo-nav-flt { min-height: 44px; min-width: 44px; padding: 0 10px; white-space: nowrap; background: #0d1115; border: 1px solid rgba(126, 182, 212, 0.35); color: #7eb6d4; font: inherit; letter-spacing: 0.06em; cursor: pointer; }
+      .exo-nav-layer[aria-pressed="true"], .exo-nav-flt[aria-pressed="true"] { border-color: #F59E0B; color: #F59E0B; }
+      .exo-nav-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
+      .exo-nav-sum { margin: 6px 0; color: #9aa8b6; overflow-wrap: anywhere; }
+      .exo-nav-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; min-height: 0; }
+      .exo-nav-item { display: flex; align-items: stretch; gap: 6px; border-top: 1px solid #1a222b; }
+      .exo-nav-go, .exo-nav-static { flex: 1 1 auto; min-width: 0; display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 8px 4px; background: transparent; border: 0; color: inherit; font: inherit; text-align: left; }
+      .exo-nav-go { cursor: pointer; }
+      .exo-nav-go:hover, .exo-nav-go.is-sel { background: rgba(245, 158, 11, 0.12); }
+      .exo-nav-go:focus-visible, .exo-nav-close:focus-visible, .exo-nav-layer:focus-visible, .exo-nav-flt:focus-visible { outline: 2px solid #e5a23c; outline-offset: -2px; }
+      .exo-nav-badge { flex: none; padding: 3px 6px; text-align: center; font-weight: 600; font-size: 11px; letter-spacing: 0.05em; color: #07090b; background: #F97316; border-radius: 2px; white-space: nowrap; }
+      .exo-nav-item[data-cat="GNSS/AIS"] .exo-nav-badge, .exo-nav-item[data-cat="SECURITY"] .exo-nav-badge, .exo-nav-item[data-cat="MINES/USV"] .exo-nav-badge { background: #EF4444; }
+      .exo-nav-item[data-cat="ROCKET/SPACE"] .exo-nav-badge { background: #F59E0B; }
+      .exo-nav-text { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+      .exo-nav-name { font-weight: 600; overflow-wrap: anywhere; }
+      .exo-nav-meta { color: #9aa8b6; font-size: 11px; overflow-wrap: anywhere; }
+      .exo-nav-empty { padding: 8px 0; color: #9aa8b6; }
       .exo-vaac-sum { margin: 4px 0 6px; color: #9aa8b6; overflow-wrap: anywhere; }
       .exo-vaac-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; min-height: 0; }
       /* NOAA HMS Wildfire Smoke: SMK button in status strip + floating drawer + globe polygons. */
@@ -635,6 +667,7 @@
         <button type="button" class="exo-btn" id="exo-haz" aria-expanded="false" aria-controls="exo-haz-panel" aria-label="HAZ — · Natural hazards: loading NASA EONET. Show hazards list" title="NASA EONET open natural hazards"><span class="exo-haz-full">HAZ —</span><span class="exo-haz-short" aria-hidden="true">HAZ —</span></button>
         <button type="button" class="exo-btn" id="exo-alrt" aria-expanded="false" aria-controls="exo-alrt-panel" aria-label="ALRT — · Active alerts: loading GDACS and NWS. Show alerts list" title="GDACS Orange/Red and NWS Extreme/Severe alerts"><span class="exo-alrt-full">ALRT —</span><span class="exo-alrt-short" aria-hidden="true">ALRT —</span></button>
         <button type="button" class="exo-btn" id="exo-mar" aria-expanded="false" aria-controls="exo-mar-panel" aria-label="MAR — · NWS marine warnings: loading. Show marine warnings" title="NOAA NWS marine warnings (Gale, Storm, Small Craft, Freezing Spray)"><span class="exo-mar-full">MAR —</span><span class="exo-mar-short" aria-hidden="true">MAR</span></button>
+        <button type="button" class="exo-btn" id="exo-nav" aria-expanded="false" aria-controls="exo-nav-panel" aria-label="NAV — · NGA maritime broadcast warnings: loading. Show NGA maritime warnings" title="NGA Maritime Broadcast Warnings (NAVAREA IV/XII, HYDROLANT/PAC/ARC)"><span class="exo-nav-full">NAV —</span><span class="exo-nav-short" aria-hidden="true">NAV</span></button>
         <button type="button" class="exo-btn" id="exo-lnch" aria-expanded="false" aria-controls="exo-lnch-panel" aria-label="LNCH — · Orbital launches: loading The Space Devs. Show launch list" title="Upcoming orbital launches (The Space Devs LL2)"><span class="exo-lnch-full">LNCH —</span><span class="exo-lnch-short" aria-hidden="true">LNCH</span></button>
         <button type="button" class="exo-btn" id="exo-volc" aria-expanded="false" aria-controls="exo-volc-panel" aria-label="VOLC — · USGS elevated volcanoes: loading. Show volcano list" title="USGS elevated US volcanoes with Aviation Color Codes"><span class="exo-volc-full">VOLC —</span><span class="exo-volc-short" aria-hidden="true">VOLC</span></button>
         <button type="button" class="exo-btn" id="exo-smk" aria-expanded="false" aria-controls="exo-smk-panel" aria-label="SMK — · NOAA HMS wildfire smoke: loading. Show smoke plumes" title="NOAA Hazard Mapping System wildfire smoke plumes"><span class="exo-smk-full">SMK —</span><span class="exo-smk-short" aria-hidden="true">SMK</span></button>
@@ -1213,7 +1246,7 @@
     <div class="exo-aurora-box"><p class="exo-aurora-sum" id="exo-aurora-sum">AURORA · Loading NOAA OVATION…</p><button type="button" class="exo-aurora-toggle" id="exo-aurora-toggle" aria-pressed="true" title="Toggle NOAA OVATION aurora overlay on globe">AURORA ON</button></div>
     <div class="exo-drap-box"><p class="exo-drap-sum" id="exo-drap-sum">HF D-RAP: Loading NOAA SWPC…</p><button type="button" class="exo-drap-toggle" id="exo-drap-toggle" aria-pressed="false" hidden title="Toggle NOAA SWPC D-RAP HF absorption overlay on globe">HF LAYER OFF</button></div>
   </div>
-  <script src="/assets/exo-space-weather.js?v=2" defer></script>
+  <script src="/assets/exo-space-weather.js?v=3" defer></script>
   <script src="/assets/exo-space-weather-ui.js?v=1" defer></script>
   <div id="exo-seis-panel" class="exo-seis-panel" role="region" aria-label="USGS earthquakes, past 24 hours" hidden>
     <div class="exo-seis-head"><span>SEISMIC · USGS M4.5+</span><span class="exo-seis-tools"><button type="button" class="exo-seis-layer" aria-pressed="false">SHOW ON GLOBE</button><button type="button" class="exo-seis-close" aria-label="Close earthquake list">CLOSE</button></span></div>
@@ -1238,13 +1271,14 @@
   <script src="/assets/exo-hazards.js?v=1" defer></script>
   <script src="/assets/exo-hazards-ui.js?v=1" defer></script>
   <div id="exo-alrt-panel" class="exo-alrt-panel" role="region" aria-label="GDACS and NWS active emergency alerts" hidden>
-    <div class="exo-alrt-head"><span>ALERTS · GDACS + NWS</span><span class="exo-alrt-tools"><button type="button" class="exo-alrt-layer" aria-pressed="true">HIDE ON GLOBE</button><button type="button" class="exo-alrt-close" aria-label="CLOSE alerts list">CLOSE</button></span></div>
+    <div class="exo-alrt-head"><span>ALERTS · GDACS + NWS + ECCC</span><span class="exo-alrt-tools"><button type="button" class="exo-alrt-layer" aria-pressed="true">HIDE ON GLOBE</button><button type="button" class="exo-alrt-close" aria-label="CLOSE alerts list">CLOSE</button></span></div>
     <p class="exo-alrt-sum">Loading GDACS and NWS emergency alerts…</p>
     <ul class="exo-alrt-counts" aria-label="Alerts by severity"></ul>
     <ol class="exo-alrt-list" tabindex="0" aria-label="Active emergency alerts"></ol>
   </div>
   <script src="/assets/exo-alerts.js?v=1" defer></script>
-  <script src="/assets/exo-alerts-ui.js?v=1" defer></script>
+  <script src="/assets/exo-ca-alerts.js?v=1" defer></script>
+  <script src="/assets/exo-alerts-ui.js?v=2" defer></script>
   <script src="/assets/exo-aurora.js?v=1" defer></script>
   <script src="/assets/exo-aurora-ui.js?v=1" defer></script>
   <script src="/assets/exo-drap.js?v=1" defer></script>
@@ -1270,6 +1304,21 @@
   <script src="/assets/exo-marine-zones.js?v=1" defer></script>
   <script src="/assets/exo-marine-warnings.js?v=1" defer></script>
   <script src="/assets/exo-marine-warnings-ui.js?v=1" defer></script>
+  <div id="exo-nav-panel" class="exo-nav-panel" role="region" aria-label="NGA maritime broadcast warnings" hidden>
+    <div class="exo-nav-head"><span>NAVWARN · NGA MSI</span><span class="exo-nav-tools"><button type="button" class="exo-nav-layer" aria-pressed="false">SHOW ON GLOBE</button><button type="button" class="exo-nav-close" aria-label="Close NGA maritime warnings list">CLOSE</button></span></div>
+    <p class="exo-nav-sum">Loading NGA maritime broadcast warnings…</p>
+    <div class="exo-nav-filters" role="group" aria-label="Filter NGA warnings by category">
+      <button type="button" class="exo-nav-flt" data-flt="ALL" aria-pressed="true">ALL</button>
+      <button type="button" class="exo-nav-flt" data-flt="ROCKET/SPACE" aria-pressed="false">ROCKET/SPACE</button>
+      <button type="button" class="exo-nav-flt" data-flt="GNSS/AIS" aria-pressed="false">GNSS/AIS</button>
+      <button type="button" class="exo-nav-flt" data-flt="SECURITY" aria-pressed="false">SECURITY</button>
+      <button type="button" class="exo-nav-flt" data-flt="MINES/USV" aria-pressed="false">MINES/USV</button>
+      <button type="button" class="exo-nav-flt" data-flt="HAZARD" aria-pressed="false">HAZARD</button>
+    </div>
+    <ol class="exo-nav-list" tabindex="0" aria-label="Active NGA maritime broadcast warnings"></ol>
+  </div>
+  <script src="/assets/exo-navwarn.js?v=1" defer></script>
+  <script src="/assets/exo-navwarn-ui.js?v=1" defer></script>
   <div id="exo-volc-panel" class="exo-volc-panel" role="region" aria-label="USGS elevated volcanoes and Washington VAAC ash advisories" hidden>
     <div class="exo-volc-head"><span>VOLCANOES · USGS + VAAC</span><span class="exo-volc-tools"><button type="button" class="exo-volc-layer" aria-pressed="true">HIDE ON GLOBE</button><button type="button" class="exo-volc-close" aria-label="Close elevated volcanoes list">CLOSE</button></span></div>
     <p class="exo-volc-sum">Loading USGS elevated volcanoes…</p>

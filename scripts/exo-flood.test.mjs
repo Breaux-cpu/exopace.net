@@ -97,9 +97,9 @@ test("/api/flood returns ok with active gauges and none when empty", async () =>
   assert.equal((await rNone.json()).status, "none");
 });
 
-test("Service Worker bumped to exopace-moc-v182, bypasses /api/forecast & /api/flood, and ? help overlay wired", () => {
+test("Service Worker bumped to exopace-moc-v183, bypasses /api/forecast & /api/flood, and ? help overlay wired", () => {
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert.match(sw, /const CACHE = "exopace-moc-v182";/);
+  assert.match(sw, /const CACHE = "exopace-moc-v183";/);
   assert.match(sw, /\/api\/forecast/);
   assert.match(sw, /\/api\/flood/);
 

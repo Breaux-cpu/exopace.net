@@ -1,34 +1,82 @@
-/* Alerts wiring for /mission/ (ALRT button in the status strip + alerts panel + globe points) and /system/ (status row).
+/* Alerts wiring for /mission/ (ALRT button in the status strip + alerts panel + globe points/polygons) and /system/ (status row).
+   Integrates GDACS + NWS (/api/alerts) and Environment and Climate Change Canada (/api/ca-alerts).
    Markup is in the HTML from first paint, so filling it in never shifts the layout. Fetch is deferred until idle.
-   Globe markers use a lightweight Cesium PointPrimitiveCollection (#EF4444 Red/Extreme, #F97316 Orange/Severe),
-   drawn only after the data arrives, so startup stays cheap. */
+   Globe markers use a lightweight Cesium PointPrimitiveCollection + PolylineCollection (#EF4444 Red/Extreme/Warning, #F97316 Orange/Severe/Watch). */
 (function () {
   var A = window.EXO_ALERTS;
   if (!A) return;
   var last = null;
+  var caLast = null;
   var inflight = null;
   var layerOn = true;
   var selectedId = null;
   var bag = null;
+  var polyBag = null;
   var points = {};
-  var LIST_MAX = 60;
+  var LIST_MAX = 80;
+
+  function fetchJson(url, signal) {
+    return fetch(url, { cache: "no-store", signal: signal })
+      .then(function (res) { return res.json(); })
+      .catch(function () { return null; });
+  }
+
+  function mergeWithCa(baseDesc, caData) {
+    var caAlerts = (caData && Array.isArray(caData.alerts) && caData.status !== "unavailable") ? caData.alerts : [];
+    var baseAlerts = (baseDesc && Array.isArray(baseDesc.alerts)) ? baseDesc.alerts : [];
+    if (!caAlerts.length) {
+      return Object.assign({}, baseDesc, { ecccCount: 0, caAttribution: null });
+    }
+    var merged = baseAlerts.concat(caAlerts);
+    merged.sort(function (a, b) {
+      var ra = a.severity === "RED" ? 0 : 1;
+      var rb = b.severity === "RED" ? 0 : 1;
+      if (ra !== rb) return ra - rb;
+      var ta = a.updated ? Date.parse(a.updated) : 0;
+      var tb = b.updated ? Date.parse(b.updated) : 0;
+      return tb - ta;
+    });
+    var redCount = merged.filter(function (x) { return x.severity === "RED"; }).length;
+    var orangeCount = merged.length - redCount;
+    var level = redCount > 0 ? "critical" : (merged.length > 0 ? "warn" : (baseDesc ? baseDesc.level : "quiet"));
+    if (baseDesc && baseDesc.stale) level = "stale";
+    var caNote = caAlerts.length + " Canada (" + (caData.attribution || "Environment and Climate Change Canada") + ")";
+    var summary = (baseDesc && baseDesc.level !== "unavailable" ? baseDesc.summary + " · +" + caNote : "LIVE · " + caNote);
+    return Object.assign({}, baseDesc, {
+      level: level,
+      pill: "ALRT " + merged.length,
+      short: "ALRT " + merged.length,
+      redCount: redCount,
+      orangeCount: orangeCount,
+      ecccCount: caAlerts.length,
+      caAttribution: caData.attribution || "Environment and Climate Change Canada",
+      summary: summary,
+      alerts: merged,
+    });
+  }
 
   function load() {
     if (inflight) return inflight;
     var ctl = window.AbortController ? new AbortController() : null;
     var timer = ctl ? setTimeout(function () { ctl.abort(); }, 12000) : null;
-    inflight = fetch("/api/alerts", { cache: "no-store", signal: ctl ? ctl.signal : undefined })
-      .then(function (res) { return res.json(); })
-      .catch(function () { return null; })
-      .then(function (data) {
-        if (timer) clearTimeout(timer);
-        inflight = null;
-        last = A.describe(data, Date.now());
-        last.raw = data;
-        window.EXO_ALERTS_DATA = data;
-        paint();
-        return last;
-      });
+    var sig = ctl ? ctl.signal : undefined;
+    var reqs = btn
+      ? [fetchJson("/api/alerts", sig), fetchJson("/api/ca-alerts", sig)]
+      : [fetchJson("/api/alerts", sig), Promise.resolve(null)];
+    inflight = Promise.all(reqs).then(function (pair) {
+      if (timer) clearTimeout(timer);
+      inflight = null;
+      var data = pair[0];
+      var caData = pair[1];
+      caLast = caData;
+      window.EXO_ALERTS_DATA = data;
+      window.EXO_CA_ALERTS_DATA = caData;
+      var desc = A.describe(data, Date.now());
+      last = mergeWithCa(desc, caData);
+      last.raw = data;
+      paint();
+      return last;
+    });
     return inflight;
   }
 
@@ -40,46 +88,75 @@
     return n;
   }
 
-  /* —— Globe points —— */
+  /* —— Globe points + Canada alert polygon outlines —— */
   function viewerReady() { return !!(window.EXOPACE_VIEWER && window.Cesium && window.EXOPACE_VIEWER.scene && window.EXOPACE_VIEWER.scene.primitives); }
-  function ensureBag() {
-    if (bag || !viewerReady()) return bag;
-    bag = window.EXOPACE_VIEWER.scene.primitives.add(new window.Cesium.PointPrimitiveCollection());
-    return bag;
+  function ensureBags() {
+    if (!viewerReady()) return false;
+    var prims = window.EXOPACE_VIEWER.scene.primitives;
+    if (!bag) bag = prims.add(new window.Cesium.PointPrimitiveCollection());
+    if (!polyBag) polyBag = prims.add(new window.Cesium.PolylineCollection());
+    return true;
   }
   function requestRender() {
     try { if (window.EXOPACE_VIEWER) window.EXOPACE_VIEWER.scene.requestRender(); } catch (e) { /* continuous render mode */ }
   }
+  function drawRing(ring, color) {
+    if (!Array.isArray(ring) || ring.length < 2) return;
+    var C = window.Cesium;
+    var flat = [];
+    for (var i = 0; i < ring.length; i++) {
+      var p = ring[i];
+      if (!Array.isArray(p) || p.length < 2) continue;
+      flat.push(p[0], p[1]);
+    }
+    if (flat.length < 4) return;
+    polyBag.add({
+      positions: C.Cartesian3.fromDegreesArray(flat),
+      width: 1.5,
+      material: C.Material.fromType("Color", { color: color.withAlpha(0.75) }),
+    });
+  }
   function drawPoints() {
     if (!btn) return; /* Mission only */
-    if (!layerOn || !last || last.level === "unavailable") { clearPoints(); return; }
+    if (!layerOn || !last || (last.level === "unavailable" && !(last.alerts && last.alerts.length))) { clearPoints(); return; }
     if (!viewerReady()) {
       setTimeout(function () { if (layerOn) drawPoints(); }, 1000);
       return;
     }
-    var b = ensureBag();
-    b.removeAll();
+    ensureBags();
+    bag.removeAll();
+    polyBag.removeAll();
     points = {};
     var C = window.Cesium;
     (last.alerts || []).forEach(function (al) {
-      if (al.lat == null || al.lon == null) return;
-      var p = b.add({
-        id: "alrt:" + al.id,
-        position: C.Cartesian3.fromDegrees(al.lon, al.lat, 0),
-        pixelSize: al.severity === "RED" ? 8 : 7,
-        color: C.Color.fromCssColorString(A.colorFor(al.severity)).withAlpha(0.92),
-        outlineColor: C.Color.fromCssColorString("#07090b"),
-        outlineWidth: 1.5,
-        disableDepthTestDistance: Number.POSITIVE_INFINITY,
-      });
-      points[al.id] = p;
+      var col = C.Color.fromCssColorString(A.colorFor(al.severity));
+      if (al.lat != null && al.lon != null) {
+        var p = bag.add({
+          id: "alrt:" + al.id,
+          position: C.Cartesian3.fromDegrees(al.lon, al.lat, 0),
+          pixelSize: al.severity === "RED" ? 8 : 7,
+          color: col.withAlpha(0.92),
+          outlineColor: C.Color.fromCssColorString("#07090b"),
+          outlineWidth: 1.5,
+          disableDepthTestDistance: Number.POSITIVE_INFINITY,
+        });
+        points[al.id] = p;
+      }
+      var g = al.geometry;
+      if (g && g.type === "Polygon" && Array.isArray(g.coordinates) && g.coordinates[0]) {
+        drawRing(g.coordinates[0], col);
+      } else if (g && g.type === "MultiPolygon" && Array.isArray(g.coordinates)) {
+        g.coordinates.forEach(function (poly) { if (poly && poly[0]) drawRing(poly[0], col); });
+      }
     });
-    b.show = true;
+    bag.show = true;
+    polyBag.show = true;
     highlight(selectedId);
     requestRender();
   }
   function clearPoints() {
     if (bag) { bag.removeAll(); bag.show = false; }
+    if (polyBag) { polyBag.removeAll(); polyBag.show = false; }
     points = {};
     requestRender();
   }
@@ -134,9 +211,8 @@
     btn.appendChild(full);
     btn.appendChild(shortL);
     btn.setAttribute("data-level", last.level);
-    /* Accessible name starts with the visible label so voice control matches (WCAG 2.5.3). */
     btn.setAttribute("aria-label", last.pill + " · Active alerts: " + last.line + ". Show alerts list");
-    btn.title = "GDACS Orange/Red and NWS Extreme/Severe alerts · " + last.line;
+    btn.title = "GDACS Orange/Red, NWS Extreme/Severe, and Environment Canada alerts · " + last.line;
     if (!panel) return;
     setText(panel.querySelector(".exo-alrt-sum"), last.summary);
     var counts = panel.querySelector(".exo-alrt-counts");
@@ -148,7 +224,7 @@
         var rDot = el("span", "exo-alrt-dot");
         rDot.setAttribute("aria-hidden", "true");
         rLi.appendChild(rDot);
-        rLi.appendChild(el("span", null, last.redCount + " red/extreme"));
+        rLi.appendChild(el("span", null, last.redCount + " red/extreme/warning"));
         counts.appendChild(rLi);
       }
       if (last.orangeCount > 0) {
@@ -157,12 +233,13 @@
         var oDot = el("span", "exo-alrt-dot");
         oDot.setAttribute("aria-hidden", "true");
         oLi.appendChild(oDot);
-        oLi.appendChild(el("span", null, last.orangeCount + " orange/severe"));
+        oLi.appendChild(el("span", null, last.orangeCount + " orange/severe/other"));
         counts.appendChild(oLi);
       }
-      if (last.gdacsCount > 0 || last.nwsCount > 0) {
+      if (last.gdacsCount > 0 || last.nwsCount > 0 || last.ecccCount > 0) {
         var sLi = el("li", "exo-alrt-stat");
-        sLi.appendChild(el("span", null, "GDACS " + last.gdacsCount + " · NWS " + last.nwsCount));
+        var srcTxt = "GDACS " + (last.gdacsCount || 0) + " · NWS " + (last.nwsCount || 0) + (last.ecccCount > 0 ? " · ECCC " + last.ecccCount : "");
+        sLi.appendChild(el("span", null, srcTxt));
         counts.appendChild(sLi);
       }
     }
@@ -170,7 +247,7 @@
     if (!list) return;
     list.textContent = "";
     if (!last.alerts.length) {
-      list.appendChild(el("li", "exo-alrt-empty", last.level === "unavailable" ? "No alert data right now. It retries every 5 minutes." : "No active Red/Orange GDACS or Extreme/Severe NWS alerts."));
+      list.appendChild(el("li", "exo-alrt-empty", last.level === "unavailable" ? "No alert data right now. It retries every 5 minutes." : "No active Red/Orange GDACS, Extreme/Severe NWS, or Environment Canada alerts."));
       return;
     }
     var now = Date.now();
@@ -183,7 +260,7 @@
         body.type = "button";
         body.setAttribute("data-id", al.id);
       }
-      var badge = el("span", "exo-alrt-badge", A.badgeFor(al));
+      var badge = el("span", "exo-alrt-badge", al.source === "ECCC" ? "CA" : A.badgeFor(al));
       badge.setAttribute("aria-hidden", "true");
       var text = el("span", "exo-alrt-text");
       text.appendChild(el("span", "exo-alrt-title", al.title));
@@ -194,6 +271,9 @@
         hasPos ? "" : "Area alert",
       ].filter(Boolean);
       text.appendChild(el("span", "exo-alrt-meta", metaParts.join(" · ")));
+      if (al.source === "ECCC" && al.alertTextEn) {
+        text.appendChild(el("span", "exo-alrt-meta", al.alertTextEn));
+      }
       body.appendChild(badge);
       body.appendChild(text);
       var link = el("a", "exo-alrt-link", al.source);
@@ -205,6 +285,9 @@
       li.appendChild(link);
       list.appendChild(li);
     });
+    if (last.alerts.length > LIST_MAX) {
+      list.appendChild(el("li", "exo-alrt-empty", "Showing first " + LIST_MAX + " of " + last.alerts.length + " active alerts (all plotted on globe)."));
+    }
     if (selectedId) list.querySelectorAll(".exo-alrt-go").forEach(function (b) { b.classList.toggle("is-sel", b.getAttribute("data-id") === selectedId); });
   }
 
@@ -216,7 +299,7 @@
     panel.style.maxHeight = Math.max(160, Math.round(window.innerHeight - r.bottom - 12)) + "px";
   }
   function closeOthers() {
-    [["exo-swx-panel", "exo-swx"], ["exo-seis-panel", "exo-seis"], ["exo-conj-panel", "exo-conj"], ["exo-haz-panel", "exo-haz"], ["exo-lnch-panel", "exo-lnch"], ["exo-volc-panel", "exo-volc"]].forEach(function (pair) {
+    [["exo-swx-panel", "exo-swx"], ["exo-seis-panel", "exo-seis"], ["exo-conj-panel", "exo-conj"], ["exo-haz-panel", "exo-haz"], ["exo-mar-panel", "exo-mar"], ["exo-nav-panel", "exo-nav"], ["exo-lnch-panel", "exo-lnch"], ["exo-volc-panel", "exo-volc"]].forEach(function (pair) {
       var p = document.getElementById(pair[0]);
       if (p && !p.hidden) {
         p.hidden = true;
@@ -248,13 +331,12 @@
         var al = ((last && last.alerts) || []).filter(function (x) { return x.id === id; })[0];
         if (al) {
           focus(al);
-          /* Narrow screens: the list covers the globe, so step aside after focusing. */
           if (window.innerWidth <= 719) openPanel(false);
           panel.querySelectorAll(".exo-alrt-go").forEach(function (b) { b.classList.toggle("is-sel", b === go); });
         }
       }
     });
-    ["exo-swx", "exo-seis", "exo-conj", "exo-haz"].forEach(function (id) {
+    ["exo-swx", "exo-seis", "exo-conj", "exo-haz", "exo-mar", "exo-nav"].forEach(function (id) {
       var other = document.getElementById(id);
       if (other) other.addEventListener("click", function () { if (!panel.hidden) openPanel(false); });
     });
@@ -287,7 +369,11 @@
     load();
     setInterval(function () { if (!document.hidden) load(); }, 5 * 60 * 1000);
     document.addEventListener("visibilitychange", function () {
-      if (!document.hidden && last && last.raw) { last = Object.assign(A.describe(last.raw, Date.now()), { raw: last.raw }); paint(); }
+      if (!document.hidden && last && last.raw) {
+        last = mergeWithCa(A.describe(last.raw, Date.now()), caLast);
+        last.raw = last.raw;
+        paint();
+      }
     });
   }
   if (sys) {

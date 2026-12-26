@@ -44,6 +44,52 @@
     return out.g == null && out.r == null && out.s == null ? null : out;
   }
 
+  /* Extract 3-day R/S/G forecast probabilities from noaa-scales.json keys "1".."3" (zero extra requests). */
+  function prob(v) {
+    var n = num(v);
+    if (n == null) return null;
+    n = Math.round(n);
+    return n >= 0 && n <= 100 ? n : null;
+  }
+  function parseForecastScales(payload) {
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;
+    var days = [];
+    for (var d = 1; d <= 3; d++) {
+      var row = payload[String(d)];
+      if (!row || typeof row !== "object") continue;
+      var rMinor = prob(row.R && row.R.MinorProb);
+      var rMajor = prob(row.R && row.R.MajorProb);
+      var sProb = prob(row.S && row.S.Prob);
+      var gScale = scale(row.G && row.G.Scale);
+      var gText = row.G && row.G.Text ? String(row.G.Text) : (gScale != null ? G_TEXT[gScale] : null);
+      if (rMinor == null && rMajor == null && sProb == null && gScale == null) continue;
+      days.push({
+        day: d,
+        date: row.DateStamp ? String(row.DateStamp).trim() : null,
+        rMinorProb: rMinor,
+        rMajorProb: rMajor,
+        sProb: sProb,
+        gScale: gScale,
+        gText: gText,
+      });
+    }
+    return days.length ? days : null;
+  }
+  function forecastScalesLine(fs) {
+    if (!Array.isArray(fs) || !fs.length) return "";
+    var parts = fs.map(function (d) {
+      var tag = d.date ? d.date.slice(5) : ("D+" + d.day);
+      var bits = [];
+      if (d.rMinorProb != null || d.rMajorProb != null) {
+        bits.push("R1-2 " + (d.rMinorProb != null ? d.rMinorProb + "%" : "—") + "/R3+ " + (d.rMajorProb != null ? d.rMajorProb + "%" : "—"));
+      }
+      if (d.sProb != null) bits.push("S1+ " + d.sProb + "%");
+      if (d.gScale != null) bits.push("G" + d.gScale);
+      return tag + ": " + bits.join(" ");
+    });
+    return "3-Day R/S/G Outlook: " + parts.join(" · ");
+  }
+
   /* noaa-planetary-k-index.json: array of {time_tag, Kp, a_running, station_count} (older copies were arrays of arrays). */
   function parseKp(payload) {
     if (!Array.isArray(payload) || !payload.length) return null;
@@ -465,6 +511,7 @@
   /* Build the normalized payload the API returns. scales/kp/flare/forecast may be null independently. */
   function normalize(scalesPayload, kpPayload, nowMs, flarePayload, forecastPayload, solarWindPayload, protonsPayload, dstPayload) {
     var sc = parseScales(scalesPayload);
+    var forecastScales = parseForecastScales(scalesPayload);
     var k = parseKp(kpPayload);
     var now = nowMs || Date.now();
     var flare = parseFlare(flarePayload);
@@ -476,7 +523,7 @@
       return {
         status: "unavailable", kp: null, kpTime: null, gScale: null, rScale: null, sScale: null,
         gText: null, rText: null, sText: null,
-        flare: flare, forecast: forecast, solarWind: solarWind, protons: protons, dst: dst,
+        flare: flare, forecast: forecast, forecastScales: forecastScales, solarWind: solarWind, protons: protons, dst: dst,
         summary: "UNAVAILABLE · NOAA SWPC did not return space weather",
         impact: "Space weather is unknown right now. Orbit tracking still works; try again in a few minutes.",
         updatedAt: new Date(now).toISOString(), source: "NOAA SWPC",
@@ -502,6 +549,7 @@
       level: level,
       flare: flare,
       forecast: forecast,
+      forecastScales: forecastScales,
       solarWind: solarWind,
       protons: protons,
       dst: dst,
@@ -561,6 +609,7 @@
     var pill = "SWX " + level + " · Kp " + fmtKp(data.kp);
     var flText = flareLine(data.flare);
     var fcText = forecastLine(data.forecast);
+    var fsText = forecastScalesLine(data.forecastScales);
     var swText = solarWindLine(data.solarWind);
     var prText = protonsLine(data.protons);
     var dstText = dstLine(data.dst);
@@ -569,6 +618,7 @@
     if (dstText) extras.push(dstText);
     if (flText) extras.push(flText);
     if (fcText) extras.push(fcText);
+    if (fsText) extras.push(fsText);
     if (swText) extras.push(swText);
     var line = (stale ? "STALE · " : "") + (data.summary || level) + (extras.length ? " · " + extras.join(" · ") : "") + (age ? " · " + age : "") + " · NOAA SWPC";
     var detail = [
@@ -579,6 +629,7 @@
     if (dstText) detail.push(dstText);
     if (flText) detail.push(flText);
     if (fcText) detail.push(fcText);
+    if (fsText) detail.push(fsText);
     if (swText) detail.push(swText);
     detail.push(data.impact || impactFor(g || 0, r || 0, s || 0, data.kp));
     if (data.status === "partial") detail.push(!data.kp && data.kp !== 0 ? "Kp did not load; scales are from NOAA." : "NOAA scales did not load; G is estimated from Kp.");
@@ -588,7 +639,7 @@
   }
 
   return {
-    STALE_AFTER_S: STALE_AFTER_S, parseScales: parseScales, parseKp: parseKp,
+    STALE_AFTER_S: STALE_AFTER_S, parseScales: parseScales, parseForecastScales: parseForecastScales, forecastScalesLine: forecastScalesLine, parseKp: parseKp,
     parseFlare: parseFlare, parseKpForecast: parseKpForecast, parseSolarWind: parseSolarWind, solarWindLine: solarWindLine, parseProtons: parseProtons, protonsLine: protonsLine, sScaleFromProtonFlux: sScaleFromProtonFlux, parseDst: parseDst, dstStormLevel: dstStormLevel, dstLine: dstLine, flareTier: flareTier,
     gFromKp: gFromKp, levelFor: levelFor, impactFor: impactFor,
     normalize: normalize, describe: describe, ageWords: ageWords, fmtKp: fmtKp,

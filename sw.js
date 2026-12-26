@@ -1,4 +1,4 @@
-const CACHE = "exopace-moc-v182";
+const CACHE = "exopace-moc-v183";
 // Icons + manifest only. Never pin in-place HUD (index.html / env / overlay) —
 // a stale SW precache is how guests first-painted ?v=11 after ?v=13 published.
 const ASSETS = [
@@ -98,7 +98,7 @@ function skip(url) {
   if (p.startsWith("/api/aurora")) return true;
   // HF radio absorption (NOAA SWPC D-RAP) has a 5 min edge copy; the SW must not keep an older grid.
   if (p.startsWith("/api/hf-blackout")) return true;
-  if (p.startsWith("/api/launches") || p.startsWith("/api/volcanoes") || p.startsWith("/api/smoke") || p.startsWith("/api/marine") || p.startsWith("/api/pireps") || p.startsWith("/api/tides") || p.startsWith("/api/forecast") || p.startsWith("/api/flood") || p.startsWith("/api/hydro") || p.startsWith("/api/airport-events") || p.startsWith("/api/satcat") || p.startsWith("/api/tfr-detail") || p.startsWith("/api/marine-warnings") || p.startsWith("/api/vaac")) return true;
+  if (p.startsWith("/api/launches") || p.startsWith("/api/volcanoes") || p.startsWith("/api/smoke") || p.startsWith("/api/marine") || p.startsWith("/api/pireps") || p.startsWith("/api/tides") || p.startsWith("/api/forecast") || p.startsWith("/api/flood") || p.startsWith("/api/hydro") || p.startsWith("/api/airport-events") || p.startsWith("/api/satcat") || p.startsWith("/api/tfr-detail") || p.startsWith("/api/marine-warnings") || p.startsWith("/api/vaac") || p.startsWith("/api/navwarn") || p.startsWith("/api/ca-alerts")) return true;
   if (p.startsWith("/firmware/")) return true;
   if (/\.(md|csv|geojson)$/i.test(p)) return true;
   return false;
