@@ -1,7 +1,7 @@
-/* Airport weather (METAR) for a map box, from the NOAA Aviation Weather Center
-   Data API (aviationweather.gov, US government, no key). That API sends no CORS
-   header, so the browser asks this same-origin function. Edge copy: 5 minutes.
-   GET /api/weather/metar?bbox=minLat,minLon,maxLat,maxLon  (span up to 25 x 35 degrees) */
+// Airport weather (METAR) for a map box, from the NOAA Aviation Weather Center
+// Data API (aviationweather.gov, US government, no key). That API sends no CORS
+// header, so the browser asks this same-origin function. Edge copy: 5 minutes.
+// GET /api/weather/metar?bbox=minLat,minLon,maxLat,maxLon  (span up to 25 x 35 degrees)
 
 const UPSTREAM = "https://aviationweather.gov/api/data/metar";
 const TTL = 300;
@@ -29,12 +29,49 @@ export function parseBox(raw) {
   return [r(a), r(b), r(c), r(d)];
 }
 
+export function extractAltim(s) {
+  if (s && s.altim != null && s.altim !== "") {
+    const v = Number(s.altim);
+    if (Number.isFinite(v) && v > 800 && v < 1100) return Math.round(v * 10) / 10;
+  }
+  const raw = s && s.rawOb ? String(s.rawOb) : "";
+  const inHg = raw.match(/\bA(\d{4})\b/);
+  if (inHg) {
+    const hpa = (Number(inHg[1]) / 100) * 33.8638866667;
+    if (Number.isFinite(hpa)) return Math.round(hpa * 10) / 10;
+  }
+  const qnh = raw.match(/\bQ(\d{4})\b/);
+  if (qnh) {
+    const hpa = Number(qnh[1]);
+    if (Number.isFinite(hpa) && hpa > 800 && hpa < 1100) return hpa;
+  }
+  return null;
+}
+
+export function extractCeilingFt(clouds) {
+  if (!Array.isArray(clouds) || !clouds.length) return null;
+  let lowest = null;
+  for (const c of clouds) {
+    if (!c) continue;
+    const cov = String(c.cover || "").toUpperCase();
+    if (cov !== "BKN" && cov !== "OVC" && cov !== "VV") continue;
+    if (c.base == null || c.base === "") continue;
+    const base = Number(c.base);
+    if (!Number.isFinite(base) || base < 0) continue;
+    if (lowest === null || base < lowest) lowest = Math.round(base);
+  }
+  return lowest;
+}
+
 export function trim(rows) {
   const out = [];
   for (const s of Array.isArray(rows) ? rows : []) {
     if (!s || !s.icaoId) continue;
     const lat = Number(s.lat), lon = Number(s.lon);
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+    const clouds = Array.isArray(s.clouds)
+      ? s.clouds.slice(0, 4).map((c) => ({ cover: String(c.cover || ""), base: c.base == null ? null : Number(c.base) }))
+      : [];
     out.push({
       id: String(s.icaoId),
       name: s.name ? String(s.name) : "",
@@ -45,8 +82,10 @@ export function trim(rows) {
       wspd: s.wspd == null ? null : Number(s.wspd),
       wgst: s.wgst == null ? null : Number(s.wgst),
       visib: s.visib == null ? null : s.visib,
-      clouds: Array.isArray(s.clouds) ? s.clouds.slice(0, 4).map((c) => ({ cover: String(c.cover || ""), base: c.base == null ? null : Number(c.base) })) : [],
+      clouds,
       temp: s.temp == null ? null : Number(s.temp),
+      altim: extractAltim(s),
+      ceilingFt: extractCeilingFt(s.clouds),
       raw: s.rawOb ? String(s.rawOb) : "",
     });
     if (out.length >= MAX) break;

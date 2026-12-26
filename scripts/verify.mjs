@@ -1019,7 +1019,7 @@ assert(read("sw.js").includes("/tle/"), "MOC SW skips /tle/ so the snapshot is n
 
 {
   const mj = read("mission/mission.js"), mh = read("mission/index.html"), vis = read("assets/exo-visible.js"), pr = read("maps/print.js"), ap = read("maps/app.js"), msw = read("maps/sw.js");
-  assert(mj.includes("VISIBLE PASS REMINDERS") && mj.includes('import("/assets/exo-visible.js?v=1")') && mh.includes("mission.js?v=12"), "Mission STATION offers visible-pass .ics, math loaded on demand");
+  assert(mj.includes("VISIBLE PASS REMINDERS") && mj.includes('import("/assets/exo-visible.js?v=1")') && mh.includes("mission.js?v=13"), "Mission STATION offers visible-pass .ics, math loaded on demand");
   assert(vis.includes("BEGIN:VCALENDAR") && vis.includes("TRIGGER:-PT10M") && vis.includes("SUN_MAX = -6") && vis.includes("function sunlit("), "Visible passes need sunlight, a dark sky, and carry a reminder");
   assert(pr.includes("function routePage(") && pr.includes("ROUTE PROFILE") && ap.includes("routeProfileCanvas()") && ap.includes('print: { file: "print.js?v=8"') && msw.includes('"/maps/print.js?v=8"'), "Field Maps PDF adds the route elevation profile page");
 }

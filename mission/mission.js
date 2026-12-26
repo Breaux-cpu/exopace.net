@@ -229,6 +229,7 @@
      Never auto-prompts geolocation: browser geolocation runs only when the user clicks MY LOCATION / USE MY LOCATION. */
   var GS_OBS = { lat: 35.3418, lon: -89.897, heightKm: 0.09, place: "EXOpace GS, Millington, TN", shortPlace: "EXOpace GS", mode: "gs" };
   var icsObs = Object.assign({}, GS_OBS);
+  window.EXO_OBSERVER = Object.assign({}, icsObs);
   var GS_PLACE = GS_OBS.place;
   var visModPromise = null;
   function loadVisMod() {
@@ -308,9 +309,11 @@
   }
   function setObserver(nextObs, note) {
     icsObs = Object.assign({}, nextObs);
+    window.EXO_OBSERVER = Object.assign({}, icsObs);
     passState.key = "";
     icsSay(note || ("For " + icsObs.place + "."));
     updateDossierPass();
+    metarBlock(true);
   }
   function locateUser(onStatus) {
     if (!navigator.geolocation) {
@@ -503,6 +506,58 @@
     box.querySelector("#mi-ics-get").addEventListener("click", icsDownload);
   }
   function icsSay(t) { var s = document.getElementById("mi-ics-status"); if (s) s.textContent = t; }
+  var metarCache = { key: "", fetchedAt: 0, text: "", inflight: null };
+  function metarKeyFor(o) { return o.lat.toFixed(2) + "," + o.lon.toFixed(2); }
+  function metarBlock(force) {
+    var station = hud && hud.querySelector(".station");
+    if (!station) return;
+    var box = station.querySelector(".mi-metar");
+    if (!box) {
+      box = el("div", { "class": "mi-metar", role: "region", "aria-label": "Nearest airport weather" });
+      box.innerHTML =
+        '<h3>NEAREST AIRPORT WEATHER (METAR)</h3>' +
+        '<p class="mi-metar-line" id="mi-metar-line">Loading nearest airport METAR…</p>';
+      var icsEl = station.querySelector(".mi-ics");
+      if (icsEl) station.insertBefore(box, icsEl);
+      else station.appendChild(box);
+    }
+    var lineEl = box.querySelector("#mi-metar-line");
+    var M = window.EXO_METAR_OBS;
+    if (!M) return;
+    var key = metarKeyFor(icsObs);
+    var now = Date.now();
+    if (!force && metarCache.key === key && metarCache.text && (now - metarCache.fetchedAt) < 300000) {
+      setText(lineEl, metarCache.text);
+      return;
+    }
+    if (metarCache.inflight && metarCache.key === key) return;
+    metarCache.key = key;
+    setText(lineEl, "Loading nearest airport METAR…");
+    var bbox = M.bboxForObserver(icsObs.lat, icsObs.lon, 0.75);
+    var ctl = window.AbortController ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { ctl.abort(); }, 9000) : null;
+    var p = fetch("/api/weather/metar?bbox=" + encodeURIComponent(bbox), { cache: "no-store", signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; })
+      .then(function (j) {
+        if (timer) clearTimeout(timer);
+        if (metarCache.key !== key) return;
+        metarCache.inflight = null;
+        var text;
+        if (!j || !Array.isArray(j.stations)) {
+          text = "Nearest METAR unavailable.";
+        } else {
+          var nearest = M.pickNearestMetar(j.stations, icsObs.lat, icsObs.lon);
+          text = nearest ? M.formatMetarLine(nearest, Date.now()) : ("No recent METAR within ~80 km of " + (icsObs.shortPlace || icsObs.place) + ".");
+        }
+        metarCache.fetchedAt = Date.now();
+        metarCache.text = text;
+        var cur = document.getElementById("mi-metar-line");
+        if (cur) setText(cur, text);
+      });
+    metarCache.inflight = p;
+  }
+
   function icsLocate() { locateUser(); }
   function tleRow(text, norad) {
     var lines = String(text).split(/\r?\n/);
@@ -626,10 +681,11 @@
     new MutationObserver(function () {
       if (PHONE.matches && moved) parkAll();
       sync();
+      if (stationOpen()) { icsBlock(); metarBlock(); }
       schedulePassSync();
       scheduleCesiumInsets();
     }).observe(hud, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
-    setInterval(function () { noHardwareNote(); labelHelp(); icsBlock(); }, 2000);
+    setInterval(function () { noHardwareNote(); labelHelp(); icsBlock(); metarBlock(); }, 2000);
     setInterval(function () {
       if (document.hidden || !window.EXOPACE_LOCKED_SAT) return;
       var d = hud && hud.querySelector(".dossier");
