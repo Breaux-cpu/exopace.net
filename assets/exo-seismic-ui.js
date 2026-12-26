@@ -149,7 +149,8 @@
     btn.appendChild(full);
     btn.appendChild(shortL);
     btn.setAttribute("data-level", last.level);
-    btn.setAttribute("aria-label", "Seismic: " + last.line + ". Show earthquake list and globe layer");
+    /* Accessible name starts with both visible labels (full and short) so voice control matches (WCAG 2.5.3). */
+    btn.setAttribute("aria-label", last.pill + " " + last.short + " · Seismic: " + last.line + ". Show earthquake list and globe layer");
     btn.title = "USGS M4.5+ earthquakes, past 24 h · " + last.line;
     if (!panel) return;
     setText(panel.querySelector(".exo-seis-sum"), last.summary);
@@ -167,7 +168,7 @@
       var go = el("button", "exo-seis-go");
       go.type = "button";
       go.setAttribute("data-id", ev.id);
-      go.setAttribute("aria-label", "Focus " + S.fmtMag(ev.mag) + " " + ev.place + " on the globe");
+      /* No aria-label: the visible badge, place, depth and time are the accessible name. */
       var badge = el("span", "exo-seis-mag", Number(ev.mag).toFixed(1));
       badge.setAttribute("aria-hidden", "true");
       var text = el("span", "exo-seis-text");
