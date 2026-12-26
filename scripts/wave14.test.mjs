@@ -329,4 +329,7 @@ test("Wave 14 wiring: sw.js exopace-moc-v181 bypasses /api/tfr-detail & /api/wea
   assert.ok(mission.includes("v.scene.maximumRenderTimeChange = 1.5;"), "mission/index.html scene property should use 1.5");
   assert.ok(!mission.includes("maximumRenderTimeChange: 0.25"), "old 0.25 option should be removed");
   assert.ok(!mission.includes("v.scene.maximumRenderTimeChange = 0.25"), "old 0.25 scene property should be removed");
+  const mjs = fs.readFileSync(path.join(root, "mission/mission.js"), "utf8");
+  assert.ok(mjs.includes("scene.maximumRenderTimeChange = 1.5;"), "mission/mission.js should use 1.5");
+  assert.ok(!mjs.includes("maximumRenderTimeChange = 0.25"), "mission/mission.js should not reset cadence to 0.25");
 });
