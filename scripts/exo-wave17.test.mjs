@@ -369,9 +369,9 @@ test("wave17 maps: USGS base and ATAK XML use USGSTopo, no retired USGSImageryTo
   assert.ok(read("maps/sw.js").includes("/maps/style.js?v=19"));
 });
 
-test("wave17 wiring: sw.js exopace-moc-v185 bypasses /api/tsunami, Mission loads tsunami scripts, mrtc 1.5, brand, vm.Script syntax", () => {
+test("wave17 wiring: sw.js exopace-moc-v186 bypasses /api/tsunami, Mission loads tsunami scripts, mrtc 1.5, brand, vm.Script syntax", () => {
   const sw = read("sw.js");
-  assert.match(sw, /const CACHE = "exopace-moc-v185";/);
+  assert.match(sw, /const CACHE = "exopace-moc-v186";/);
   assert.ok(sw.includes('p.startsWith("/api/tsunami")'));
   const html = read("mission/index.html");
   assert.ok(html.includes("/assets/exo-tsunami.js?v=1"));

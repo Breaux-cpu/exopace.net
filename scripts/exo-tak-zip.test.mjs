@@ -127,3 +127,39 @@ test("buildTakPackage includes top Urgent PIREPs (UUA) and skips routine UA", ()
   assert.ok(pkg.entries.some(e => e.includes("PIREP-UUA-PWK-0.cot")));
   assert.ok(!pkg.entries.some(e => e.includes("UA-LMT-1")));
 });
+
+test("collectLiveState reads real /api/seismic events schema with PAGER/MMI/felt", async () => {
+  const prevWin = globalThis.window;
+  globalThis.window = {
+    EXO_OBSERVER: { lat: 29.76, lon: -95.36, callsign: "EXOPACE-GS" },
+    EXO_SEISMIC_DATA: {
+      status: "live",
+      source: "USGS",
+      count: 1,
+      events: [{ id: "us-real-1", mag: 5.5, place: "Palu, Indonesia", lat: -0.9, lon: 119.8, pager: "green", mmi: 4.5, felt: 12 }],
+    },
+    EXO_ALERTS_DATA: { alerts: [] },
+    EXO_HAZARDS_DATA: { events: [] },
+    EXO_AIRSPACE_DATA: { sigmets: [], isigmets: [], tfrs: [] },
+    EXO_VOLCANOES_DATA: { volcanoes: [] },
+    EXO_LAUNCHES_DATA: { launches: [] },
+    EXO_SMOKE_DATA: { plumes: [] },
+    EXO_PIREPS_DATA: { reports: [] },
+    EXO_STORMS_DATA: { storms: [], features: [] },
+    EXO_MARINE_WARNINGS_DATA: { warnings: [] },
+    EXO_VAAC_DATA: { advisories: [] },
+    EXO_NAVWARN_DATA: { warnings: [] },
+    EXO_CA_ALERTS_DATA: { alerts: [] },
+    EXO_TSUNAMI_DATA: { status: "quiet", active: [] },
+    EXO_GAIRMET_DATA: { items: [] },
+  };
+  try {
+    const state = await TAK.collectLiveState();
+    assert.equal(state.quakes.length, 1);
+    assert.equal(state.quakes[0].id, "us-real-1");
+    const pkg = TAK.buildTakPackage(state);
+    assert.ok(pkg.entries.some((e) => e.includes("EQ-us-real-1")));
+  } finally {
+    globalThis.window = prevWin;
+  }
+});

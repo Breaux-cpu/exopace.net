@@ -317,10 +317,10 @@ test("Kyoto Dst parsing, storm level classification, and Space Weather integrati
 import fs from "node:fs";
 import path from "node:path";
 
-test("Wave 14 wiring: sw.js exopace-moc-v185 bypasses /api/tfr-detail & /api/weather/storms, mission/index.html uses 1.5s idle cadence", () => {
+test("Wave 14 wiring: sw.js exopace-moc-v186 bypasses /api/tfr-detail & /api/weather/storms, mission/index.html uses 1.5s idle cadence", () => {
   const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
   const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-  assert.match(sw, /const CACHE = "exopace-moc-v185";/);
+  assert.match(sw, /const CACHE = "exopace-moc-v186";/);
   assert.ok(sw.includes('p.startsWith("/api/tfr-detail")'), "sw.js should bypass /api/tfr-detail");
   assert.ok(sw.includes('p.startsWith("/api/weather/storms")'), "sw.js should bypass /api/weather/storms");
 

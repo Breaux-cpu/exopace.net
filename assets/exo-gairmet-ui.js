@@ -155,6 +155,7 @@
         if (!j || typeof j !== "object") j = { ok: false, status: "unavailable", fore: f, items: [], counts: {}, count: 0 };
         if (!Array.isArray(j.items)) j.items = [];
         gData[f] = j;
+        window.EXO_GAIRMET_DATA = j;
         if (!gOn) return j;
         if (f === fore) {
           paintGPanel();
