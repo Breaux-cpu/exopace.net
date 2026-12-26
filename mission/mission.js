@@ -230,6 +230,8 @@
      Works for ANY locked satellite (including 6-digit NORAD spacecraft via live GP JSON satrec). */
   var passState = { key: "", satKey: "", obsKey: "", pass: null, computedAt: 0, loading: false, manualOpen: false };
   function obsKeyOf(o) { return o.mode + ":" + o.lat.toFixed(4) + "," + o.lon.toFixed(4); }
+  function setText(el, val) { if (el && el.textContent !== val) el.textContent = val; }
+  function setOn(el, flag) { if (el && el.classList.contains("on") !== !!flag) el.classList.toggle("on", !!flag); }
   function shortDur(sec) {
     var s = Math.max(0, Math.round(sec || 0));
     var m = Math.floor(s / 60), r = s % 60;
@@ -249,13 +251,12 @@
     var gs = box.querySelector('[data-obs="gs"]');
     var geo = box.querySelector('[data-obs="geo"]');
     var man = box.querySelector('[data-obs="manual"]');
-    if (gs) gs.classList.toggle("on", icsObs.mode === "gs");
-    if (geo) geo.classList.toggle("on", icsObs.mode === "geo");
-    if (man) man.classList.toggle("on", icsObs.mode === "manual" || passState.manualOpen);
+    setOn(gs, icsObs.mode === "gs");
+    setOn(geo, icsObs.mode === "geo");
+    setOn(man, icsObs.mode === "manual" || passState.manualOpen);
     var form = box.querySelector(".mi-pass-form");
-    if (form) form.hidden = !passState.manualOpen;
-    var placeEl = box.querySelector(".mi-pass-place");
-    if (placeEl) placeEl.textContent = icsObs.shortPlace || icsObs.place;
+    if (form && form.hidden !== !passState.manualOpen) form.hidden = !passState.manualOpen;
+    setText(box.querySelector(".mi-pass-place"), icsObs.shortPlace || icsObs.place);
   }
   function renderPassReadout(box, V) {
     if (!box) return;
@@ -263,19 +264,19 @@
     var meta = box.querySelector(".mi-pass-meta");
     if (!cd || !meta) return;
     if (passState.loading) {
-      cd.textContent = "COMPUTING…";
-      meta.textContent = "Scanning next 48 h over " + (icsObs.shortPlace || icsObs.place);
+      setText(cd, "COMPUTING…");
+      setText(meta, "Scanning next 48 h over " + (icsObs.shortPlace || icsObs.place));
       return;
     }
     var p = passState.pass;
     if (!p) {
-      cd.textContent = "NO PASS ≥10° (48 H)";
-      meta.textContent = "No overhead pass above 10° over " + (icsObs.shortPlace || icsObs.place) + " in the next 48 h.";
+      setText(cd, "NO PASS ≥10° (48 H)");
+      setText(meta, "No overhead pass above 10° over " + (icsObs.shortPlace || icsObs.place) + " in the next 48 h.");
       return;
     }
     if (p.continuous) {
-      cd.textContent = "CONTINUOUS · EL " + Math.round(p.maxEl) + "° " + p.maxDir;
-      meta.textContent = "Continuously above 10° over " + (icsObs.shortPlace || icsObs.place) + " (az " + Math.round(p.maxAz) + "° " + p.maxDir + ").";
+      setText(cd, "CONTINUOUS · EL " + Math.round(p.maxEl) + "° " + p.maxDir);
+      setText(meta, "Continuously above 10° over " + (icsObs.shortPlace || icsObs.place) + " (az " + Math.round(p.maxAz) + "° " + p.maxDir + ").");
       return;
     }
     var now = Date.now();
@@ -287,13 +288,13 @@
     }
     var fmt = V && V.formatCountdown ? V.formatCountdown : function (ms) { return Math.max(0, Math.round(ms / 1000)) + "s"; };
     if (now >= p.start) {
-      cd.textContent = "OVERHEAD NOW · LOS IN " + fmt(p.end - now);
+      setText(cd, "OVERHEAD NOW · LOS IN " + fmt(p.end - now));
     } else {
-      cd.textContent = "AOS IN " + fmt(p.start - now);
+      setText(cd, "AOS IN " + fmt(p.start - now));
     }
-    meta.textContent =
+    setText(meta,
       localDayTime(p.start) + " · MAX " + Math.round(p.maxEl) + "° · " +
-      shortDur(p.durationSec) + " · " + p.startDir + " → " + p.endDir;
+      shortDur(p.durationSec) + " · " + p.startDir + " → " + p.endDir);
   }
   function setObserver(nextObs, note) {
     icsObs = Object.assign({}, nextObs);
@@ -396,6 +397,16 @@
     });
     return box;
   }
+  var passSyncQueued = false;
+  function schedulePassSync() {
+    if (passSyncQueued) return;
+    passSyncQueued = true;
+    requestAnimationFrame(function () {
+      passSyncQueued = false;
+      updateDossierPass();
+      syncIcsLockedOption();
+    });
+  }
   function updateDossierPass() {
     var sat = window.EXOPACE_LOCKED_SAT;
     var dossier = hud && hud.querySelector(".dossier");
@@ -456,8 +467,8 @@
       existing.setAttribute("data-locked", "1");
       sel.insertBefore(existing, sel.firstChild);
     }
-    existing.value = norad;
-    existing.textContent = label;
+    if (existing.value !== norad) existing.value = norad;
+    setText(existing, label);
   }
   function icsBlock() {
     var station = hud && hud.querySelector(".station");
@@ -605,8 +616,7 @@
     new MutationObserver(function () {
       if (PHONE.matches && moved) parkAll();
       sync();
-      updateDossierPass();
-      syncIcsLockedOption();
+      schedulePassSync();
       scheduleCesiumInsets();
     }).observe(hud, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
     setInterval(function () { noHardwareNote(); labelHelp(); icsBlock(); }, 2000);
