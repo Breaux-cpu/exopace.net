@@ -18,6 +18,7 @@ const KP_FORECAST = "https://services.swpc.noaa.gov/products/noaa-planetary-k-in
 const SOLAR_WIND = "https://services.swpc.noaa.gov/products/geospace/propagated-solar-wind-1-hour.json";
 const PROTONS_PRIMARY = "https://services.swpc.noaa.gov/json/goes/primary/integral-protons-plot-6-hour.json";
 const PROTONS_SECONDARY = "https://services.swpc.noaa.gov/json/goes/secondary/integral-protons-plot-6-hour.json";
+const KYOTO_DST = "https://services.swpc.noaa.gov/products/kyoto-dst.json";
 const TTL = 300;
 const TIMEOUT_MS = 5000;
 const EXTENDED_TIMEOUT_MS = 8000;
@@ -74,6 +75,7 @@ export async function onRequest(ctx) {
     getJson(KP_FORECAST, EXTENDED_TIMEOUT_MS),
     getJson(SOLAR_WIND, EXTENDED_TIMEOUT_MS),
     getJson(PROTONS_PRIMARY, EXTENDED_TIMEOUT_MS),
+    getJson(KYOTO_DST, EXTENDED_TIMEOUT_MS),
   ]);
   const scales = settled[0].status === "fulfilled" ? settled[0].value : null;
   const kp = settled[1].status === "fulfilled" ? settled[1].value : null;
@@ -81,6 +83,7 @@ export async function onRequest(ctx) {
   const kpForecast = settled[3].status === "fulfilled" ? settled[3].value : null;
   const solarWind = settled[4].status === "fulfilled" ? settled[4].value : null;
   let protons = settled[5].status === "fulfilled" ? settled[5].value : null;
+  const dst = settled[6].status === "fulfilled" ? settled[6].value : null;
   const now = Date.now();
   const parsedPrimary = parseProtons(protons, now);
   if (!parsedPrimary || parsedPrimary.stale) {
@@ -90,7 +93,7 @@ export async function onRequest(ctx) {
       protons = secondary;
     }
   }
-  const body = normalize(scales, kp, now, flares, kpForecast, solarWind, protons);
+  const body = normalize(scales, kp, now, flares, kpForecast, solarWind, protons, dst);
   if (body.status === "unavailable") {
     return reply(body, method, { "cache-control": "no-store", "x-swpc-source": "unavailable", "x-swpc-age-s": "0" });
   }

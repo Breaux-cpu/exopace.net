@@ -1282,6 +1282,16 @@
             : fetch(STORM_URL, { credentials: "omit", cache: "no-store" }).then((res) => (res.ok ? res.json() : null))
           ).then((data) => {
             if (stormOn && data) syncStorms(viewer, data);
+            const btn = Array.from(document.querySelectorAll("#exo-layers button")).find((b) => b.textContent && b.textContent.trim() === "STORMS");
+            if (btn) {
+              const st = (weather && weather.stormStatus) || (data && data.status) || (stormMeta.size ? "active" : "quiet");
+              const cnt = (weather && typeof weather.stormCount === "number") ? weather.stormCount : stormMeta.size;
+              btn.title = st === "unavailable"
+                ? "NOAA NHC tropical cyclone feed unavailable"
+                : cnt > 0
+                  ? "NOAA NHC · " + cnt + " active tropical cyclone" + (cnt === 1 ? "" : "s")
+                  : "NOAA NHC · No active tropical cyclones";
+            }
           })
         : Promise.resolve().then(() => {
             stormSelected = null;

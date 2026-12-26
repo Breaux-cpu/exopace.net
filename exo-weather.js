@@ -27,6 +27,8 @@
         storms = [];
       }
       api.storms = storms;
+      api.stormStatus = data && typeof data.status === "string" ? data.status : (storms.length ? "active" : "quiet");
+      api.stormCount = data && typeof data.count === "number" ? data.count : storms.length;
       return storms;
     });
   }
@@ -106,6 +108,8 @@
     loadStorms: loadStorms,
     loadRadar: loadRadar,
     storms: storms,
+    stormStatus: "quiet",
+    stormCount: 0,
     radar: radar,
   };
 

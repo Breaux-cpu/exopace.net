@@ -157,6 +157,33 @@ export function trimTfrs(list, shapes) {
   return out;
 }
 
+/* FAA TFRs on the current list that have no geometry in the WFS shape layer (text-only notices,
+   such as nationwide FDC notices or US-Mexico border UAS TFRs). Preserves permanent TFRs regardless of issue date. */
+export function trimTextOnlyTfrs(list, mappedTfrs) {
+  const mapped = new Set();
+  for (const t of Array.isArray(mappedTfrs) ? mappedTfrs : []) {
+    if (t && t.notam) mapped.add(String(t.notam));
+  }
+  const out = [];
+  const seen = new Set();
+  for (const item of Array.isArray(list) ? list : []) {
+    if (!item || !item.notam_id) continue;
+    const notam = String(item.notam_id).trim();
+    if (!notam || mapped.has(notam) || seen.has(notam)) continue;
+    seen.add(notam);
+    out.push({
+      notam,
+      type: String(item.type || ""),
+      title: String(item.description || ""),
+      state: String(item.state || ""),
+      facility: String(item.facility || ""),
+      created: item.creation_date ? String(item.creation_date) : "",
+      link: "https://tfr.faa.gov/tfr3/?page=detail_" + notam.replace("/", "_"),
+    });
+  }
+  return out;
+}
+
 async function get(url, ms) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), ms || 9000);
@@ -199,6 +226,7 @@ export async function onRequest(ctx) {
   const sigmets = sig.ok ? trimSigmets(sig.body, nowSec) : [];
   const isigmets = isig.ok ? trimIsigmets(isig.body, nowSec) : [];
   const tfrs = list.ok && shapes.ok ? trimTfrs(list.body, shapes.body) : [];
+  const textOnlyTfrs = list.ok ? trimTextOnlyTfrs(list.body, tfrs) : [];
   const tfrNotams = new Set(tfrs.map((t) => t.notam));
   const tfrListed = list.ok && Array.isArray(list.body) ? list.body.length : null;
 
@@ -212,9 +240,11 @@ export async function onRequest(ctx) {
     sigmets,
     isigmets,
     tfrs,
+    textOnlyTfrs,
     usSigmetCount: sigmets.length,
     isigmetCount: isigmets.length,
     tfrCount: tfrNotams.size,
+    tfrTextOnlyCount: textOnlyTfrs.length,
     tfrListed,
     errors,
   };
