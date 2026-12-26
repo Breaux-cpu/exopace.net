@@ -162,3 +162,27 @@ test("Mission and Service Worker wire LNCH cleanly and bump cache to exopace-moc
   assert.match(mission, /\/assets\/exo-launches-ui\.js/);
   assert.match(sw, /const CACHE = "exopace-moc-v175";/);
 });
+
+test("/api/launches falls back to lldev mirror on cold-start HTTP 429 when cache and KV are empty", async () => {
+  _resetMemCacheForTest();
+  const edge = new Map();
+  const cache = {
+    async match(req) { return edge.get(req.url) ? edge.get(req.url).clone() : undefined; },
+    async put(req, res) { edge.set(req.url, res.clone()); },
+  };
+  const mirrorFetch = async (url) => {
+    if (url.includes("ll.thespacedevs.com")) return new Response("Too Many Requests", { status: 429 });
+    assert.match(url, /lldev\.thespacedevs\.com\/2\.3\.0\/launches\/upcoming\/\?limit=10/);
+    return new Response(JSON.stringify(SAMPLE_LL2), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  const res = await handleLaunches(
+    { request: new Request("https://exopace.net/api/launches"), env: {} },
+    { fetch: mirrorFetch, cache, now: () => Date.parse("2026-12-26T02:00:00Z") }
+  );
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("x-exo-launches"), "mirror");
+  assert.match(res.headers.get("cache-control"), /max-age=2700/);
+  const body = await res.json();
+  assert.equal(body.count, 3);
+  assert.equal(body.mirror, true);
+});
