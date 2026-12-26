@@ -328,9 +328,9 @@ test("wave16 SWPC 3-day R/S/G forecast: extracts keys 1..3 from noaa-scales.json
 
 /* --- 4. Wiring, Brand Compliance, and Browser Asset Syntax --- */
 
-test("wave16: sw.js exopace-moc-v184, mission/index.html wiring, brand compliance, and vm.Script syntax", () => {
+test("wave16: sw.js exopace-moc-v185, mission/index.html wiring, brand compliance, and vm.Script syntax", () => {
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert.match(sw, /const CACHE = "exopace-moc-v184";/);
+  assert.match(sw, /const CACHE = "exopace-moc-v185";/);
   assert.ok(sw.includes('p.startsWith("/api/navwarn")'));
   assert.ok(sw.includes('p.startsWith("/api/ca-alerts")'));
 
