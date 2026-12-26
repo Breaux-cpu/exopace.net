@@ -171,6 +171,19 @@
     <link rel="stylesheet" href="/assets/exo-tokens.css" />
     <link rel="stylesheet" href="/assets/exo-layout.css?v=10" data-exo-layout="1" />
     <link rel="stylesheet" href="/mission/mission.css?v=20" />
+    <style>
+      /* Space weather: button lives in the fixed-height status pill; details float over the globe (no layout shift). */
+      #exo-swx .exo-swx-short { display: none; }
+      @media (max-width: 480px) { #exo-swx .exo-swx-full { display: none; } #exo-swx .exo-swx-short { display: inline; } }
+      #exo-swx { max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      #exo-swx[data-level="storm"], #exo-swx[data-level="stale"] { color: #e5a23c !important; }
+      #exo-swx[data-level="quiet"] { color: #5ec985 !important; }
+      .exo-swx-panel { position: fixed; right: 8px; z-index: 60; width: min(360px, calc(100vw - 16px)); box-sizing: border-box; padding: 10px 12px; background: rgba(9, 12, 16, 0.97); border: 1px solid rgba(126, 182, 212, 0.35); border-radius: 2px; color: #e6ebf0; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; line-height: 1.45; }
+      .exo-swx-panel[hidden] { display: none; }
+      .exo-swx-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #7eb6d4; letter-spacing: 0.08em; }
+      .exo-swx-close { min-height: 44px; min-width: 44px; padding: 0 10px; background: #0d1115; border: 1px solid rgba(126, 182, 212, 0.35); color: #7eb6d4; font: inherit; letter-spacing: 0.08em; cursor: pointer; }
+      .exo-swx-body p { margin: 6px 0 0; overflow-wrap: anywhere; }
+    </style>
     <meta property="og:image:type" content="image/png" />
   <meta name="twitter:image:alt" content="EXOpace Mission Control — an Earth limb and orbit track over the void palette." />
 </head>
@@ -211,6 +224,7 @@
         <span id="exo-pill-target" aria-live="polite"></span>
       </div>
       <div class="exo-pill-actions">
+        <button type="button" class="exo-btn" id="exo-swx" aria-expanded="false" aria-controls="exo-swx-panel" aria-label="SWX — · Space weather: loading NOAA SWPC. Show details" title="Space weather from NOAA SWPC"><span class="exo-swx-full">SWX —</span><span class="exo-swx-short" aria-hidden="true">SWX —</span></button>
         <button type="button" class="exo-btn" id="exo-pill-copy" title="Copy the clock, position and locked target as text" aria-label="Copy the clock, position and locked target as text">COPY</button>
       </div>
     </div>
@@ -767,5 +781,11 @@
   <script src="/assets/exo-rotator.js" defer></script>
   <script src="/assets/exo-layout.js?v=11" data-exo-layout="1" defer></script>
   <script src="/assets/exo-cmd.js?v=4" defer></script>
+  <div id="exo-swx-panel" class="exo-swx-panel" role="region" aria-label="Space weather details" hidden>
+    <div class="exo-swx-head"><span>SPACE WEATHER</span><button type="button" class="exo-swx-close" aria-label="Close space weather details">CLOSE</button></div>
+    <div class="exo-swx-body"><p>Loading NOAA SWPC space weather…</p></div>
+  </div>
+  <script src="/assets/exo-space-weather.js?v=1" defer></script>
+  <script src="/assets/exo-space-weather-ui.js?v=1" defer></script>
 </body>
 </html>
