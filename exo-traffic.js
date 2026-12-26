@@ -6,7 +6,7 @@
   const CAMS = "/api/cameras.geojson";
   const RADAR_CREDIT = "Radar © RainViewer";
   const RADAR_SUFFIX = "/256/{z}/{x}/{y}/2/1_1.png";
-  const LEGEND = "Dots: satellites. Planes: aircraft. Amber points: ships (Baltic Sea feed only).";
+  const LEGEND = "Cyan points: aircraft (red: emergency squawk). Small dots: satellites. Amber points: ships (Baltic Sea feed only).";
   let airOn = true;
   let seaOn = true;
   let radarOn = true;
@@ -30,13 +30,15 @@
   let radarTimer = null;
   let radarHold = false;
   let airColor = null;
+  let airMilColor = null;
+  let airEmergColor = null;
   let airPick = null;
+  let airOutline = null;
   let seaColor = null;
   let stormColor = null;
   let camColor = null;
   let trackColor = null;
   let coneColor = null;
-  let planeImage = null;
   let planeScale = null;
   let stormSelected = null;
   let stormCardId = "";
@@ -52,90 +54,42 @@
   let camWait = 0;
   const airTrack = new Map();
 
+  const MIL_CALL_RE = /^(?:RCH|REACH|CNV|NAVY|USAF|RAF|NATO|RRR|EVAC|SAM|AF[12]|EXEC|PAT|ARMY|SPAR|DUKE|KING|JOLLY|PEDRO|GHOST|VIPER|HAWK|BONE|DOOM)\d/;
+
   function colors() {
     if (airColor || !window.Cesium) return;
     airColor = Cesium.Color.fromCssColorString("#7ee0ff");
+    airMilColor = Cesium.Color.fromCssColorString("#b8f28a");
+    airEmergColor = Cesium.Color.fromCssColorString("#ff5252");
     airPick = Cesium.Color.fromCssColorString("#ffe08a");
+    airOutline = Cesium.Color.fromCssColorString("#061018");
     seaColor = Cesium.Color.fromCssColorString("#ffe08a");
     stormColor = Cesium.Color.fromCssColorString("#ff7043");
     camColor = Cesium.Color.fromCssColorString("#7ee0ff");
     trackColor = Cesium.Color.fromCssColorString("#ffe08a");
     coneColor = trackColor.withAlpha(0.2);
-    planeScale = new Cesium.NearFarScalar(8.0e5, 1, 1.5e7, 0.55);
+    planeScale = new Cesium.NearFarScalar(8.0e5, 1.15, 1.5e7, 0.55);
+  }
+
+  function classifyAir(track) {
+    const sq = track && track.squawk ? String(track.squawk).trim() : "";
+    if (sq === "7500" || sq === "7600" || sq === "7700") return "emergency";
+    const call = track && track.call ? String(track.call).trim().toUpperCase() : "";
+    if (call && MIL_CALL_RE.test(call)) return "military";
+    return "normal";
+  }
+
+  function airStyle(tier, picked) {
+    if (picked) return { color: airPick, pixelSize: 11 };
+    if (tier === "emergency") return { color: airEmergColor, pixelSize: 9 };
+    if (tier === "military") return { color: airMilColor, pixelSize: 7 };
+    return { color: airColor, pixelSize: 5 };
   }
 
   function points(viewer) {
     const bag = viewer.scene.primitives.add(new Cesium.PointPrimitiveCollection());
     bag._exo = new Map();
     return bag;
-  }
-
-  function planes(viewer) {
-    const bag = viewer.scene.primitives.add(new Cesium.BillboardCollection());
-    bag._exo = new Map();
-    return bag;
-  }
-
-  function planeMark() {
-    if (planeImage) return planeImage;
-    const canvas = document.createElement("canvas");
-    canvas.width = 64;
-    canvas.height = 64;
-    const pen = canvas.getContext("2d");
-    function shape() {
-      pen.beginPath();
-      pen.moveTo(32, 5);
-      pen.lineTo(36, 20);
-      pen.lineTo(58, 32);
-      pen.lineTo(58, 37);
-      pen.lineTo(37, 33);
-      pen.lineTo(37, 46);
-      pen.lineTo(48, 54);
-      pen.lineTo(48, 58);
-      pen.lineTo(32, 51);
-      pen.lineTo(16, 58);
-      pen.lineTo(16, 54);
-      pen.lineTo(27, 46);
-      pen.lineTo(27, 33);
-      pen.lineTo(6, 37);
-      pen.lineTo(6, 32);
-      pen.lineTo(28, 20);
-      pen.closePath();
-    }
-    pen.fillStyle = "#061018";
-    pen.save();
-    pen.translate(0, 1.5);
-    shape();
-    pen.fill();
-    pen.restore();
-    pen.fillStyle = "#ffffff";
-    shape();
-    pen.fill();
-    planeImage = canvas;
-    return canvas;
-  }
-
-  // Screen rotation for a nose-up icon. Positive Cesium rotation is counter-clockwise.
-  function nose(lon, lat, headingDeg, camera) {
-    const rad = Math.PI / 180;
-    const lonRad = lon * rad;
-    const latRad = lat * rad;
-    const sinLon = Math.sin(lonRad);
-    const cosLon = Math.cos(lonRad);
-    const sinLat = Math.sin(latRad);
-    const cosLat = Math.cos(latRad);
-    const heading = headingDeg * rad;
-    const sinH = Math.sin(heading);
-    const cosH = Math.cos(heading);
-    const x = -sinLon * sinH - sinLat * cosLon * cosH;
-    const y = cosLon * sinH - sinLat * sinLon * cosH;
-    const z = cosLat * cosH;
-    const right = camera.right;
-    const up = camera.up;
-    const dx = x * right.x + y * right.y + z * right.z;
-    const dy = x * up.x + y * up.y + z * up.z;
-    if (dx * dx + dy * dy < 1e-8) return 0;
-    return -Math.atan2(dx, dy);
   }
 
   function bearing(lon1, lat1, lon2, lat2) {
@@ -1116,46 +1070,51 @@
       if (viewer.scene.requestRenderMode) viewer.scene.requestRender();
       return;
     }
+    if (airTrack.size === 0 && (!airPlanes || airPlanes._exo.size === 0)) return;
     colors();
-    if (!airPlanes) airPlanes = planes(viewer);
+    if (!airPlanes) airPlanes = points(viewer);
     const live = airPlanes._exo;
-    const image = planeMark();
     const seen = new Set();
     const now = Date.now();
+    let changed = false;
     for (const track of airTrack.values()) {
       seen.add(track.id);
+      const picked = selected === track.id;
+      const tier = classifyAir(track);
+      const prim = live.get(track.id);
+      const settled = prim && now >= track.sample && prim._exoSample === track.sample && prim._exoPicked === picked && prim._exoTier === tier;
+      if (settled) continue;
+      changed = true;
       const at = pose(track, now);
       const position = Cesium.Cartesian3.fromDegrees(at.lon, at.lat, at.alt);
-      const picked = selected === track.id;
-      const size = picked ? 22 : 15;
-      const prim = live.get(track.id);
+      const style = airStyle(tier, picked);
       if (prim) {
         prim.position = position;
-        prim.rotation = nose(at.lon, at.lat, track.heading, viewer.camera);
-        prim.width = size;
-        prim.height = size;
-        prim.color = picked ? airPick : airColor;
+        prim.pixelSize = style.pixelSize;
+        prim.color = style.color;
+        prim._exoSample = track.sample;
+        prim._exoPicked = picked;
+        prim._exoTier = tier;
       } else {
-        live.set(track.id, airPlanes.add({
+        const added = airPlanes.add({
           id: track.id,
           position,
-          image,
-          width: size,
-          height: size,
-          rotation: nose(at.lon, at.lat, track.heading, viewer.camera),
-          color: picked ? airPick : airColor,
-          scaleByDistance: planeScale,
-          verticalOrigin: Cesium.VerticalOrigin.CENTER,
-          horizontalOrigin: Cesium.HorizontalOrigin.CENTER,
-        }));
+          pixelSize: style.pixelSize,
+          color: style.color,
+        });
+        added._exoSample = track.sample;
+        added._exoPicked = picked;
+        added._exoTier = tier;
+        live.set(track.id, added);
       }
     }
     for (const [id, prim] of live) {
       if (seen.has(id)) continue;
+      changed = true;
       airPlanes.remove(prim);
       live.delete(id);
     }
-    if (viewer.scene.requestRenderMode) viewer.scene.requestRender();
+    if (changed && viewer.scene.requestRenderMode) viewer.scene.requestRender();
   }
 
   function hitId(hit) {
@@ -1231,57 +1190,56 @@
     colors();
     hook(viewer);
     refreshCameras(true);
+    const weather = window.EXOPACE_WEATHER;
     try {
-      if (airOn) {
-        const body = await (await fetch(AIR)).json();
-        remember(body.aircraft, Date.now());
-      } else {
-        airTrack.clear();
-        selected = null;
-        clearBag(airPlanes);
-      }
-      if (seaOn) {
-        const body = await (await fetch(SEA)).json();
-        if (body && body.region) {
-          seaRegion = String(body.region);
-          const caption = document.getElementById("exo-sea-caption");
-          if (caption) caption.textContent = seaRegion + " only";
-        }
-        syncShips(viewer, body.ships);
-      } else clearBag(seaPoints);
+      const airJob = airOn
+        ? fetch(AIR).then((r) => r.json()).then((body) => {
+            if (airOn && body) remember(body.aircraft, Date.now());
+          })
+        : Promise.resolve().then(() => {
+            airTrack.clear();
+            selected = null;
+            clearBag(airPlanes);
+          });
+      const seaJob = seaOn
+        ? fetch(SEA).then((r) => r.json()).then((body) => {
+            if (!seaOn || !body) return;
+            if (body.region) {
+              seaRegion = String(body.region);
+              const caption = document.getElementById("exo-sea-caption");
+              if (caption) caption.textContent = seaRegion + " only";
+            }
+            syncShips(viewer, body.ships);
+          })
+        : Promise.resolve().then(() => clearBag(seaPoints));
+      const radarJob = radarOn && weather && typeof weather.loadRadar === "function"
+        ? weather.loadRadar().then((info) => {
+            if (radarOn) adoptRadar(viewer, info);
+          })
+        : Promise.resolve().then(() => {
+            stopRadarPlay();
+            radarFrames = [];
+            radarHold = false;
+            clearRadar(viewer);
+            paintRadarClock();
+          });
+      const stormJob = stormOn
+        ? (weather && typeof weather.loadStorms === "function"
+            ? weather.loadStorms()
+            : fetch(STORM_URL, { credentials: "omit", cache: "no-store" }).then((res) => (res.ok ? res.json() : null))
+          ).then((data) => {
+            if (stormOn && data) syncStorms(viewer, data);
+          })
+        : Promise.resolve().then(() => {
+            stormSelected = null;
+            stormMeta.clear();
+            clearBag(stormPoints);
+            clearStormShapes(viewer);
+          });
+      await Promise.allSettled([airJob, seaJob, radarJob, stormJob]);
       step();
     } catch (err) {
       /* a failed feed leaves the last points in place */
-    }
-    try {
-      const weather = window.EXOPACE_WEATHER;
-      if (radarOn && weather && typeof weather.loadRadar === "function") {
-        const info = await weather.loadRadar();
-        if (radarOn) adoptRadar(viewer, info);
-      } else {
-        stopRadarPlay();
-        radarFrames = [];
-        radarHold = false;
-        clearRadar(viewer);
-        paintRadarClock();
-      }
-      if (stormOn) {
-        let data = null;
-        if (weather && typeof weather.loadStorms === "function") data = await weather.loadStorms();
-        else {
-          const res = await fetch(STORM_URL, { credentials: "omit", cache: "no-store" });
-          if (res.ok) data = await res.json();
-        }
-        if (stormOn && data) syncStorms(viewer, data);
-      } else {
-        stormSelected = null;
-        stormMeta.clear();
-        clearBag(stormPoints);
-        clearStormShapes(viewer);
-      }
-      step();
-    } catch (err) {
-      /* a failed weather feed leaves the last layer in place */
     } finally {
       loading = false;
       if (pending) {
@@ -1604,9 +1562,14 @@
     return true;
   }
 
-  const timer = setInterval(() => {
-    if (mount()) void load();
-  }, 1000);
+  function boot() {
+    if (!mount()) return false;
+    clearInterval(timer);
+    void load();
+    return true;
+  }
+  const timer = setInterval(boot, 200);
+  boot();
   setInterval(() => {
     if (window.EXOPACE_VIEWER) void load();
   }, 20000);
