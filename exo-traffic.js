@@ -1563,7 +1563,8 @@
   }
 
   function boot() {
-    if (!mount()) return false;
+    mount();
+    if (!window.EXOPACE_VIEWER || !window.Cesium) return false;
     clearInterval(timer);
     void load();
     return true;
