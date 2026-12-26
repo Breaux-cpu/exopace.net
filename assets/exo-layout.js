@@ -224,7 +224,7 @@
     /* Centre the current surface now, not at window load. Load waits for every
        frame and image, so on Cameras the nav jumped seconds after first paint. */
     centre();
-    if (document.readyState !== "complete") global.addEventListener("load", centre);
+    if (document.readyState !== "complete") global.addEventListener("load", function () { requestAnimationFrame(centre); });
   }
 
   /* Signed-in probe. The sign-in itself lives on cams (Google). One answer per

@@ -43,6 +43,7 @@
      the full-size globe. Resize only after the host has a real box, and only
      when that box or the viewer actually changes. */
   var insetTimer = 0;
+  var insetFrame = 0;
   var lastGlobeBox = "";
   var lastViewer = null;
   function applyCesiumInsets() {
@@ -51,13 +52,22 @@
     if (!globe) return;
     var gr = globe.getBoundingClientRect();
     if (gr.width < 40 || gr.height < 40) return;
-    globe.style.padding = "0px";
+    var padDirty = globe.style.padding && globe.style.padding !== "0px";
+    if (padDirty) globe.style.padding = "0px";
     var key = Math.round(gr.width) + "x" + Math.round(gr.height);
     if (key === lastGlobeBox && v === lastViewer) return;
     lastGlobeBox = key;
     lastViewer = v;
-    if (v && typeof v.resize === "function") v.resize();
-    if (v && v.scene && typeof v.scene.requestRender === "function") v.scene.requestRender();
+    if (!v || typeof v.resize !== "function") return;
+    var cv = v.canvas;
+    var needsResize = padDirty || !cv || Math.abs(cv.clientWidth - gr.width) > 1 || Math.abs(cv.clientHeight - gr.height) > 1;
+    if (!needsResize) return;
+    if (insetFrame) cancelAnimationFrame(insetFrame);
+    insetFrame = requestAnimationFrame(function () {
+      insetFrame = 0;
+      if (v && typeof v.resize === "function") v.resize();
+      if (v && v.scene && typeof v.scene.requestRender === "function") v.scene.requestRender();
+    });
   }
   function scheduleCesiumInsets() {
     if (insetTimer) clearTimeout(insetTimer);
