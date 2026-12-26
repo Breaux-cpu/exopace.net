@@ -436,6 +436,53 @@
       .exo-smk-empty { padding: 8px 0; color: #9aa8b6; }
       #exo-pill-tak-zip { white-space: nowrap; }
       #exo-pill-tak-zip:focus-visible { outline: 2px solid #e5a23c; outline-offset: -2px; }
+      #exo-prp .exo-prp-short { display: none; }
+      @media (max-width: 719px) { #exo-prp .exo-prp-full { display: none; } #exo-prp .exo-prp-short { display: inline; } }
+      #exo-prp { white-space: nowrap; }
+      #exo-prp[data-level="urgent"] { color: #EF4444 !important; }
+      #exo-prp[data-level="active"] { color: #F59E0B !important; }
+      #exo-prp[data-level="quiet"] { color: #5ec985 !important; }
+      #exo-prp[data-level="unavailable"] { color: #e5a23c !important; }
+      #exo-prp[aria-expanded="true"] { border-color: #EF4444; }
+      .exo-prp-panel { position: fixed; right: 8px; z-index: 92; width: min(460px, calc(100vw - 16px)); box-sizing: border-box; padding: 10px 12px; background: rgba(9, 12, 16, 0.97); border: 1px solid rgba(239, 68, 68, 0.45); border-radius: 2px; color: #e6ebf0; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; line-height: 1.45; display: flex; flex-direction: column; }
+      .exo-prp-panel[hidden] { display: none; }
+      .exo-prp-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; color: #F59E0B; letter-spacing: 0.08em; }
+      .exo-prp-head > span:first-child { white-space: nowrap; }
+      .exo-prp-tools { display: flex; gap: 6px; margin-left: auto; }
+      .exo-prp-close, .exo-prp-layer { min-height: 44px; min-width: 44px; padding: 0 10px; white-space: nowrap; background: #0d1115; border: 1px solid rgba(126, 182, 212, 0.35); color: #7eb6d4; font: inherit; letter-spacing: 0.08em; cursor: pointer; }
+      .exo-prp-layer[aria-pressed="true"] { color: #EF4444; border-color: rgba(239, 68, 68, 0.6); }
+      .exo-prp-sum { margin: 6px 0; color: #9aa8b6; overflow-wrap: anywhere; }
+      .exo-prp-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; min-height: 0; }
+      .exo-prp-item { border-top: 1px solid #1a222b; }
+      .exo-prp-go { width: 100%; display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 8px 4px; background: transparent; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+      .exo-prp-go:hover, .exo-prp-go.is-sel { background: rgba(239, 68, 68, 0.1); }
+      .exo-prp-go:focus-visible, .exo-prp-close:focus-visible, .exo-prp-layer:focus-visible { outline: 2px solid #e5a23c; outline-offset: -2px; }
+      .exo-prp-badge { flex: none; min-width: 42px; padding: 3px 6px; text-align: center; font-weight: 600; font-size: 11px; letter-spacing: 0.05em; color: #07090b; background: #F59E0B; border-radius: 2px; white-space: nowrap; }
+      .exo-prp-go[data-code="UUA"] .exo-prp-badge { background: #EF4444; color: #ffffff; }
+      .exo-prp-text { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+      .exo-prp-name { font-weight: 600; overflow-wrap: anywhere; }
+      .exo-prp-meta { color: #9aa8b6; font-size: 11px; overflow-wrap: anywhere; }
+      .exo-prp-empty { padding: 8px 0; color: #9aa8b6; }
+      #exo-pill-export { white-space: nowrap; }
+      #exo-pill-export:focus-visible { outline: 2px solid #e5a23c; outline-offset: -2px; }
+      #exo-pill-export[aria-expanded="true"] { border-color: #7eb6d4; }
+      .exo-export-panel { position: fixed; right: 8px; z-index: 93; width: min(300px, calc(100vw - 16px)); box-sizing: border-box; padding: 10px 12px; background: rgba(9, 12, 16, 0.97); border: 1px solid rgba(126, 182, 212, 0.45); border-radius: 2px; color: #e6ebf0; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; line-height: 1.45; display: flex; flex-direction: column; gap: 6px; }
+      .exo-export-panel[hidden] { display: none; }
+      .exo-export-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #7eb6d4; letter-spacing: 0.08em; }
+      .exo-export-close, .exo-export-act { min-height: 44px; min-width: 44px; padding: 0 10px; background: #0d1115; border: 1px solid rgba(126, 182, 212, 0.35); color: #e6ebf0; font: inherit; letter-spacing: 0.06em; text-align: left; cursor: pointer; }
+      .exo-export-close { color: #7eb6d4; text-align: center; }
+      .exo-export-act:hover { background: rgba(126, 182, 212, 0.14); border-color: #7eb6d4; }
+      .exo-export-act:focus-visible, .exo-export-close:focus-visible { outline: 2px solid #e5a23c; outline-offset: -2px; }
+      .exo-print-sitrep { display: none; }
+      @media print {
+        html, body { background: #ffffff !important; color: #000000 !important; height: auto !important; overflow: visible !important; }
+        body > :not(#exo-print-sitrep) { display: none !important; }
+        #exo-print-sitrep { display: block !important; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 11pt; line-height: 1.45; color: #000000; background: #ffffff; padding: 12mm; }
+        #exo-print-sitrep h1 { font-size: 16pt; margin: 0 0 4pt; letter-spacing: 0.06em; border-bottom: 2px solid #000000; padding-bottom: 4pt; }
+        #exo-print-sitrep h2 { font-size: 11pt; margin: 12pt 0 4pt; letter-spacing: 0.08em; border-bottom: 1px solid #333333; padding-bottom: 2pt; }
+        #exo-print-sitrep ul { margin: 4pt 0 8pt 16pt; padding: 0; }
+        #exo-print-sitrep li { margin: 2pt 0; break-inside: avoid; }
+      }
 </style>
     <meta property="og:image:type" content="image/png" />
   <meta name="twitter:image:alt" content="EXOpace Mission Control — an Earth limb and orbit track over the void palette." />
@@ -485,9 +532,11 @@
         <button type="button" class="exo-btn" id="exo-lnch" aria-expanded="false" aria-controls="exo-lnch-panel" aria-label="LNCH — · Orbital launches: loading The Space Devs. Show launch list" title="Upcoming orbital launches (The Space Devs LL2)"><span class="exo-lnch-full">LNCH —</span><span class="exo-lnch-short" aria-hidden="true">LNCH</span></button>
         <button type="button" class="exo-btn" id="exo-volc" aria-expanded="false" aria-controls="exo-volc-panel" aria-label="VOLC — · USGS elevated volcanoes: loading. Show volcano list" title="USGS elevated US volcanoes with Aviation Color Codes"><span class="exo-volc-full">VOLC —</span><span class="exo-volc-short" aria-hidden="true">VOLC</span></button>
         <button type="button" class="exo-btn" id="exo-smk" aria-expanded="false" aria-controls="exo-smk-panel" aria-label="SMK — · NOAA HMS wildfire smoke: loading. Show smoke plumes" title="NOAA Hazard Mapping System wildfire smoke plumes"><span class="exo-smk-full">SMK —</span><span class="exo-smk-short" aria-hidden="true">SMK</span></button>
+        <button type="button" class="exo-btn" id="exo-prp" aria-expanded="false" aria-controls="exo-prp-panel" aria-label="PRP — · AviationWeather PIREPs: loading. Show pilot reports" title="AviationWeather Pilot Reports (UUA / UA)"><span class="exo-prp-full">PRP —</span><span class="exo-prp-short" aria-hidden="true">PRP</span></button>
         <button type="button" class="exo-btn" id="exo-pill-copy" title="Copy the clock, position and locked target as text" aria-label="Copy the clock, position and locked target as text">COPY</button>
         <button type="button" class="exo-btn" id="exo-pill-cot" title="Download ATAK Cursor on Target XML" aria-label="CoT · Download ATAK Cursor on Target XML">CoT</button>
         <button type="button" class="exo-btn" id="exo-pill-tak-zip" title="Download ATAK Data Package (.zip)" aria-label="TAK .ZIP · Download ATAK Data Package">TAK .ZIP</button>
+        <button type="button" class="exo-btn" id="exo-pill-export" aria-expanded="false" aria-controls="exo-export-panel" title="Export Mission GeoJSON, KML, GPX or Print SITREP" aria-label="EXPORT · Download GeoJSON, KML, GPX or Print SITREP">EXPORT</button>
       </div>
     </div>
     <main id="exo-main"><span id="exo-hint-needs-lock" style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0">Unavailable until a satellite is locked. Search for a satellite or tap one on the globe first.</span><span id="exo-hint-needs-rf" style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0">Unavailable without a connected station radio and rotator.</span><h1 style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0">Mission</h1><h2 style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0">Globe and controls</h2><div id="root" inert></div></main>
@@ -1037,6 +1086,7 @@
   <script src="/assets/exo-bearing.js?v=1" defer></script>
   <script src="/assets/exo-metar-obs.js?v=1" defer></script>
   <script src="/assets/exo-marine.js?v=1" defer></script>
+  <script src="/assets/exo-tides.js?v=1" defer></script>
   <script src="/mission/mission.js?v=13" defer></script>
   <script src="/maps/mgrs.js" defer></script>
   <script src="/assets/exo-bus.js?v=2" defer></script>
@@ -1111,5 +1161,21 @@
   <script src="/assets/exo-smoke-ui.js?v=1" defer></script>
   <script src="/assets/exo-cot.js?v=1" defer></script>
   <script src="/assets/exo-tak-zip.js?v=1" defer></script>
+  <div id="exo-prp-panel" class="exo-prp-panel" role="region" aria-label="AviationWeather pilot reports" hidden>
+    <div class="exo-prp-head"><span>PILOT REPORTS · AWC PIREP</span><span class="exo-prp-tools"><button type="button" class="exo-prp-layer" aria-pressed="false">SHOW ON GLOBE</button><button type="button" class="exo-prp-close" aria-label="Close pilot reports list">CLOSE</button></span></div>
+    <p class="exo-prp-sum">Loading AviationWeather PIREPs…</p>
+    <ol class="exo-prp-list" tabindex="0" aria-label="Active AviationWeather pilot reports"></ol>
+  </div>
+  <div id="exo-export-panel" class="exo-export-panel" role="region" aria-label="Offline mission exports" hidden>
+    <div class="exo-export-head"><span>MISSION EXPORT</span><button type="button" class="exo-export-close" aria-label="Close mission export menu">CLOSE</button></div>
+    <button type="button" class="exo-export-act" data-export-fmt="geojson">GEOJSON (.geojson)</button>
+    <button type="button" class="exo-export-act" data-export-fmt="kml">KML · GOOGLE EARTH / ATAK (.kml)</button>
+    <button type="button" class="exo-export-act" data-export-fmt="gpx">GPX · GARMIN / OSMAND (.gpx)</button>
+    <button type="button" class="exo-export-act" data-export-fmt="print">PRINT / PDF SITREP</button>
+  </div>
+  <div id="exo-print-sitrep" class="exo-print-sitrep" aria-hidden="true"></div>
+  <script src="/assets/exo-pireps.js?v=1" defer></script>
+  <script src="/assets/exo-pireps-ui.js?v=1" defer></script>
+  <script src="/assets/exo-mission-export.js?v=1" defer></script>
 </body>
 </html>

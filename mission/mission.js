@@ -316,6 +316,7 @@
     updateDossierBearing();
     metarBlock(true);
     marineBlock(true);
+        tidesBlock(true);
     try { window.dispatchEvent(new CustomEvent("exo:observer-changed", { detail: window.EXO_OBSERVER })); } catch (e) { /* ignore */ }
   }
   function locateUser(onStatus) {
@@ -609,6 +610,54 @@
     marineCache.inflight = p;
   }
 
+  /* Compact COASTAL TIDES (NOAA CO-OPS) block inside STATION alongside METAR & MARINE BUOY. */
+  var tidesCache = { key: "", fetchedAt: 0, text: "", inflight: null };
+  function tidesBlock(force) {
+    var station = stationOpen();
+    if (!station) return;
+    var box = station.querySelector(".mi-tides");
+    if (!box) {
+      box = el("div", { "class": "mi-tides", role: "region", "aria-label": "Nearest coastal tide station" });
+      box.innerHTML =
+        '<h3>COASTAL TIDES (NOAA CO-OPS)</h3>' +
+        '<p class="mi-metar-line" id="mi-tides-line">Loading nearest NOAA CO-OPS tide station…</p>';
+      var marineBox = station.querySelector(".mi-marine");
+      var icsBox = station.querySelector(".mi-ics");
+      if (marineBox && marineBox.nextSibling) station.insertBefore(box, marineBox.nextSibling);
+      else if (icsBox) station.insertBefore(box, icsBox);
+      else station.appendChild(box);
+    }
+    var lineEl = box.querySelector("#mi-tides-line");
+    var T = window.EXO_TIDES;
+    if (!lineEl || !T || !icsObs) return;
+    var key = metarKeyFor(icsObs);
+    var now = Date.now();
+    if (!force && tidesCache.key === key && tidesCache.text && (now - tidesCache.fetchedAt) < 900000) {
+      setText(lineEl, tidesCache.text);
+      return;
+    }
+    if (tidesCache.inflight && tidesCache.key === key) return;
+    tidesCache.key = key;
+    setText(lineEl, "Loading nearest NOAA CO-OPS tide station…");
+    var ctl = typeof AbortController === "function" ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { ctl.abort(); }, 10000) : null;
+    var url = "/api/tides?lat=" + encodeURIComponent(icsObs.lat.toFixed(4)) + "&lon=" + encodeURIComponent(icsObs.lon.toFixed(4));
+    var p = fetch(url, { cache: "no-store", signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; })
+      .then(function (j) {
+        if (timer) clearTimeout(timer);
+        if (tidesCache.key !== key) return;
+        tidesCache.inflight = null;
+        var text = j ? T.formatTidesLine(j) : "Nearest NOAA CO-OPS tide station unavailable.";
+        tidesCache.fetchedAt = Date.now();
+        tidesCache.text = text;
+        var cur = document.getElementById("mi-tides-line");
+        if (cur) setText(cur, text);
+      });
+    tidesCache.inflight = p;
+  }
+
   /* Observer-to-target great-circle bearing (°T) & range (km / NM) in locked target dossier. */
   function updateDossierBearing() {
     var dossier = hud && hud.querySelector(".dossier");
@@ -766,12 +815,12 @@
     new MutationObserver(function () {
       if (PHONE.matches && moved) parkAll();
       sync();
-      if (stationOpen()) { icsBlock(); metarBlock(); marineBlock(); }
+      if (stationOpen()) { icsBlock(); metarBlock(); marineBlock(); tidesBlock(); }
       updateDossierBearing();
       schedulePassSync();
       scheduleCesiumInsets();
     }).observe(hud, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
-    setInterval(function () { noHardwareNote(); labelHelp(); icsBlock(); metarBlock(); marineBlock(); updateDossierBearing(); }, 2000);
+    setInterval(function () { noHardwareNote(); labelHelp(); icsBlock(); metarBlock(); marineBlock(); tidesBlock(); updateDossierBearing(); }, 2000);
     setInterval(function () {
       if (document.hidden || !window.EXOPACE_LOCKED_SAT) return;
       var d = hud && hud.querySelector(".dossier");

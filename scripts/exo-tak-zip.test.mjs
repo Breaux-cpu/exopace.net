@@ -114,3 +114,16 @@ test("buildTakPackage includes Heavy and Medium smoke plumes and skips Light smo
   assert.ok(pkg.entries.some(e => e.includes("hms-2")));
   assert.ok(!pkg.entries.some(e => e.includes("hms-3")));
 });
+
+test("buildTakPackage includes top Urgent PIREPs (UUA) and skips routine UA", () => {
+  const pkg = TAK.buildTakPackage({
+    now: Date.parse("2026-12-26T04:00:00Z"),
+    observer: { lat: 29.76, lon: -95.36, callsign: "OPS" },
+    pireps: [
+      { id: "UUA-PWK-0", urgent: true, station: "PWK", altitudeLabel: "SFC", aircraft: "C700", hazard: "LLWS", lat: 42.1143, lon: -87.9015, raw: "PWK UUA /RM LLWS" },
+      { id: "UA-LMT-1", urgent: false, station: "LMT", altitudeLabel: "FL380", aircraft: "B738", hazard: "TB LGT", lat: 40.49, lon: -121.61, raw: "LMT UA" },
+    ],
+  });
+  assert.ok(pkg.entries.some(e => e.includes("PIREP-UUA-PWK-0.cot")));
+  assert.ok(!pkg.entries.some(e => e.includes("UA-LMT-1")));
+});
