@@ -347,3 +347,139 @@
 
             go.appendChild(badge);
             go.appendChild(text);
+
+            var link = el("a", "exo-volc-link", "USGS");
+            link.href = v.url;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.setAttribute("aria-label", "USGS notice for " + v.name + " (opens in a new tab)");
+
+            li.appendChild(go);
+            li.appendChild(link);
+            list.appendChild(li);
+          });
+        }
+      }
+    }
+    paintVaac();
+  }
+
+  function placePanel() {
+    if (!panel || !btn) return;
+    var pill = document.getElementById("exo-pill");
+    var r = (pill || btn).getBoundingClientRect();
+    panel.style.top = Math.round(r.bottom + 4) + "px";
+    panel.style.maxHeight = Math.max(160, Math.round(window.innerHeight - r.bottom - 12)) + "px";
+  }
+
+  function closeOthers() {
+    [
+      ["exo-swx-panel", "exo-swx"],
+      ["exo-seis-panel", "exo-seis"],
+      ["exo-conj-panel", "exo-conj"],
+      ["exo-haz-panel", "exo-haz"],
+      ["exo-alrt-panel", "exo-alrt"],
+      ["exo-mar-panel", "exo-mar"],
+      ["exo-lnch-panel", "exo-lnch"],
+      ["exo-smk-panel", "exo-smk"],
+      ["exo-prp-panel", "exo-prp"],
+      ["exo-nas-panel", "exo-nas"],
+      ["exo-export-panel", "exo-pill-export"],
+    ].forEach(function (pair) {
+      var p = document.getElementById(pair[0]);
+      if (p && !p.hidden) {
+        p.hidden = true;
+        var b = document.getElementById(pair[1]);
+        if (b) b.setAttribute("aria-expanded", "false");
+      }
+    });
+  }
+
+  function openPanel(open) {
+    if (!panel || !btn) return;
+    if (open) {
+      closeOthers();
+      placePanel();
+    }
+    panel.hidden = !open;
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+
+  function paint() {
+    paintMission();
+    drawPoints();
+  }
+
+  if (btn && panel) {
+    btn.addEventListener("click", function () {
+      var opening = panel.hidden;
+      openPanel(opening);
+      if (opening) {
+        if (!last || last.level === "unavailable") load();
+        if (!lastVaac || lastVaac.level === "unavailable") loadVaac();
+      }
+    });
+    panel.addEventListener("click", function (e) {
+      var t = e.target;
+      if (!t || !t.closest) return;
+      if (t.closest(".exo-volc-close")) { openPanel(false); btn.focus(); return; }
+      if (t.closest(".exo-volc-layer")) { setLayer(!layerOn); return; }
+      var hbtn = t.closest(".exo-vaac-hz");
+      if (hbtn) {
+        vaacHorizon = hbtn.getAttribute("data-hz") || "ALL";
+        panel.querySelectorAll(".exo-vaac-hz").forEach(function (b) {
+          b.setAttribute("aria-pressed", b === hbtn ? "true" : "false");
+        });
+        drawVaacPolygons();
+        requestRender();
+        return;
+      }
+      var go = t.closest(".exo-volc-go");
+      if (go) {
+        var vnum = go.getAttribute("data-vnum");
+        var vaacId = go.getAttribute("data-vaac-id");
+        if (vnum && last) {
+          var v = (last.volcanoes || []).find(function (x) { return x.vnum === vnum; });
+          if (v) {
+            focus(v.lat, v.lon, v.vnum);
+            panel.querySelectorAll(".exo-volc-go").forEach(function (b) { b.classList.toggle("is-sel", b === go); });
+          }
+        } else if (vaacId && lastVaac) {
+          var adv = (lastVaac.advisories || []).find(function (x) { return x.id === vaacId; });
+          if (adv) {
+            focus(adv.lat, adv.lon, "vaac:" + adv.id);
+            panel.querySelectorAll(".exo-volc-go").forEach(function (b) { b.classList.toggle("is-sel", b === go); });
+          }
+        }
+      }
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && !panel.hidden) { openPanel(false); btn.focus(); }
+    });
+    document.addEventListener("click", function (e) {
+      if (!panel.hidden && !panel.contains(e.target) && !btn.contains(e.target)) openPanel(false);
+    });
+    window.addEventListener("resize", function () {
+      if (!panel.hidden) placePanel();
+      paintMission();
+    });
+    window.addEventListener("exo-cesium", function () { if (layerOn && (last || lastVaac)) drawPoints(); });
+    window.addEventListener("exo:observer-changed", function () { if (last || lastVaac) paintMission(); });
+  }
+
+  function kick() {
+    load();
+    loadVaac();
+    setInterval(function () { if (!document.hidden) load(); }, 15 * 60 * 1000);
+    setInterval(function () { if (!document.hidden) loadVaac(); }, 10 * 60 * 1000);
+  }
+  if (typeof requestIdleCallback === "function") {
+    requestIdleCallback(kick, { timeout: 3000 });
+  } else {
+    setTimeout(kick, 1700);
+  }
+
+  window.EXO_VOLCANOES_RELOAD = load;
+  window.EXO_VAAC_RELOAD = loadVaac;
+  window.EXO_VOLCANOES_SET_LAYER = setLayer;
+})();
