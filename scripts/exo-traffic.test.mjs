@@ -30,8 +30,8 @@ test("mission.js and exo-layout.js avoid startup forced-layout resize stalls", (
   assert.match(layoutJs, /requestAnimationFrame\(centre\)/);
 });
 
-test("service worker cache is bumped to exopace-moc-v175", () => {
-  assert.match(sw, /const CACHE = "exopace-moc-v175";/);
+test("service worker cache is bumped to exopace-moc-v176", () => {
+  assert.match(sw, /const CACHE = "exopace-moc-v176";/);
 });
 
 test("exo-traffic defers RainViewer radar layer reveal until idle or user interaction", () => {
