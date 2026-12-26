@@ -17,7 +17,7 @@
     if (scene.sun) scene.sun.show = false;
     if (scene.moon) scene.moon.show = false;
     scene.requestRenderMode = true;
-    scene.maximumRenderTimeChange = 0.25; /* re-render when sim time moves >=0.25 s so satellites stay live (~4 fps at 1x, every frame at 10x/60x) */
+    scene.maximumRenderTimeChange = 1.5; /* slow idle redraw cadence (~1.5 s); user input and data updates still call requestRender() immediately */
     if (!v.__exoIdleHeartbeat) {
       v.__exoIdleHeartbeat = true;
       var lastInputAt = 0;
