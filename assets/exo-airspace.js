@@ -1,9 +1,10 @@
 /* AIRSPACE on the Mission globe: FAA temporary flight restrictions (TFRs), US NOAA SIGMETs/AIRMETs,
    and International SIGMETs (including Volcanic Ash) as outlined areas. Loaded only when AIRSPACE is turned on.
-   Data: /api/weather/airspace (same-origin copy of tfr.faa.gov and aviationweather.gov, 5 min). */
+   Data: /api/weather/airspace (5 min) and on-demand /api/tfr-detail?notam=<id> (30 min). */
 (function () {
   "use strict";
   var API = "/api/weather/airspace";
+  var TFR_DETAIL_API = "/api/tfr-detail?notam=";
   var COLOR = {
     TFR: "#ff4f4f",
     SIGMET: "#ffb84d",
@@ -23,7 +24,11 @@
     MTW: "mountain wave",
     LLWS: "low-level wind shear",
   };
-  var on = false, src = null, handler = null, viewer = null, timer = 0, token = 0, items = new Map();
+  var on = false, src = null, handler = null, viewer = null, timer = 0, token = 0, detailToken = 0;
+  var items = new Map();
+  var detailCache = new Map();
+  var textOnlyList = [];
+  var textOnlyOpen = false;
 
   function status(text) {
     var n = document.getElementById("exo-airsp-status");
@@ -50,18 +55,87 @@
   }
   function feet(n) { return n == null ? null : n === 0 ? "the surface" : Number(n).toLocaleString() + " ft"; }
   function hazardText(h) { return HAZ[h] || (h ? h.toLowerCase() : "a weather hazard"); }
+
+  function renderTfrDetailBlock(d) {
+    if (!d) return "<p class=\"exo-avwx-src\">Loading FAA NOTAM altitudes and effective times…</p>";
+    if (d.status !== "live" && d.status !== "stale") {
+      return "<p class=\"exo-avwx-src\">FAA NOTAM detail unavailable right now. Open the official FAA link below.</p>";
+    }
+    var rows = [];
+    var badges = [];
+    if (d.upcoming) badges.push('<span class="exo-tfr-badge">UPCOMING</span>');
+    if (d.untilFurtherNotice) badges.push('<span class="exo-tfr-badge">UNTIL FURTHER NOTICE</span>');
+    if (d.status === "stale") badges.push('<span class="exo-tfr-badge">CACHED</span>');
+    if (badges.length) rows.push('<p class="exo-tfr-badges">' + badges.join(" ") + "</p>");
+
+    var eff = d.effective && d.effective.label ? d.effective.label : "Active per NOTAM";
+    var exp = d.expire && d.expire.label ? d.expire.label : "Until further notice";
+    rows.push("<p><b>Effective:</b> " + esc(eff) + "<br><b>Expires:</b> " + esc(exp) + "</p>");
+
+    if (Array.isArray(d.areas) && d.areas.length === 1 && d.areas[0].altitudeLabel) {
+      rows.push("<p><b>Altitude:</b> " + esc(d.areas[0].altitudeLabel) + "</p>");
+    } else if (Array.isArray(d.areas) && d.areas.length > 1) {
+      var list = d.areas.map(function (a) {
+        return "<li><b>" + esc(a.name || "Area") + ":</b> " + esc(a.altitudeLabel || "Per NOTAM") + "</li>";
+      }).join("");
+      rows.push('<p><b>Altitudes:</b></p><ul class="exo-tfr-areas">' + list + "</ul>");
+    } else if (d.summaryAltitude) {
+      rows.push("<p><b>Altitude:</b> " + esc(d.summaryAltitude) + "</p>");
+    } else {
+      rows.push("<p><b>Altitude:</b> Text-only notice (see NOTAM text below)</p>");
+    }
+
+    if (d.text) {
+      rows.push('<p class="exo-avwx-raw"><code>' + esc(d.text.slice(0, 700)) + (d.text.length > 700 ? "…" : "") + "</code></p>");
+    }
+    return rows.join("");
+  }
+
+  function showTfr(t, isTextOnly) {
+    var c = card();
+    var mine = ++detailToken;
+    var cached = detailCache.get(t.notam);
+    var head = '<p class="exo-avwx-h"><span class="exo-avwx-dot" style="background:' + COLOR.TFR + '"></span><b>TFR ' + esc(t.notam) + "</b>" +
+      (t.type ? " · " + esc(t.type) : "") + (isTextOnly ? " · Text-only" : "") + "</p>" +
+      (t.title ? "<p>" + esc(t.title) + "</p>" : "") +
+      (t.state || t.facility ? '<p class="exo-avwx-src">' + esc([t.state, t.facility].filter(Boolean).join(" · ")) + "</p>" : "");
+    var tail = '<p><a href="' + esc(t.link) + '" target="_blank" rel="noopener">Open official FAA NOTAM</a></p>' +
+      '<p class="exo-avwx-src">FAA tfr.faa.gov. Not for flight planning; get an official briefing (1800wxbrief.com).</p>' +
+      '<button type="button" class="btn" id="exo-airsp-close">CLOSE</button>';
+
+    c.innerHTML = head + '<div id="exo-tfr-detail-slot">' + renderTfrDetailBlock(cached || null) + "</div>" + tail;
+    c.hidden = false;
+    var closeBtn = document.getElementById("exo-airsp-close");
+    if (closeBtn) closeBtn.addEventListener("click", function () { c.hidden = true; });
+
+    if (cached) return;
+    fetch(TFR_DETAIL_API + encodeURIComponent(t.notam), { credentials: "omit" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (detail) {
+        if (detail && (detail.status === "live" || detail.status === "stale")) {
+          detailCache.set(t.notam, detail);
+        }
+        if (mine !== detailToken || c.hidden) return;
+        var slot = document.getElementById("exo-tfr-detail-slot");
+        if (slot) slot.innerHTML = renderTfrDetailBlock(detail || { status: "unavailable" });
+      })
+      .catch(function () {
+        if (mine !== detailToken || c.hidden) return;
+        var slot = document.getElementById("exo-tfr-detail-slot");
+        if (slot) slot.innerHTML = renderTfrDetailBlock({ status: "unavailable" });
+      });
+  }
+
   function show(id) {
     var it = items.get(id);
     var c = card();
     if (!it) { c.hidden = true; return; }
-    var html;
     if (it.k === "TFR") {
-      var t = it.d;
-      html = '<p class="exo-avwx-h"><span class="exo-avwx-dot" style="background:' + COLOR.TFR + '"></span><b>TFR ' + esc(t.notam) + "</b> · " + esc(t.type) + "</p>" +
-        "<p>" + esc(t.title) + "</p>" +
-        "<p>A temporary flight restriction: aircraft, including drones, may not enter without permission while it is active. Times and altitudes are in the NOTAM.</p>" +
-        '<p><a href="' + esc(t.link) + '" target="_blank" rel="noopener">Read the FAA NOTAM for times and altitudes</a></p>';
-    } else if (it.k === "ISIGMET" || it.k === "VA") {
+      showTfr(it.d, false);
+      return;
+    }
+    var html;
+    if (it.k === "ISIGMET" || it.k === "VA") {
       var s = it.d;
       var dotColor = s.hazard === "VA" ? COLOR.VA : COLOR.ISIGMET;
       var alt = s.lo != null && s.hi != null ? "<br>From " + feet(s.lo) + " to " + feet(s.hi)
@@ -82,11 +156,61 @@
         (u.raw ? '<p class="exo-avwx-raw"><code>' + esc(u.raw) + "</code></p>" : "");
     }
     c.innerHTML = html +
-      '<p class="exo-avwx-src">' + (it.k === "TFR" ? "FAA tfr.faa.gov" : "NOAA Aviation Weather Center") + ". Not for flight planning; get an official briefing (1800wxbrief.com).</p>" +
+      '<p class="exo-avwx-src">NOAA Aviation Weather Center. Not for flight planning; get an official briefing (1800wxbrief.com).</p>' +
       '<button type="button" class="btn" id="exo-airsp-close">CLOSE</button>';
     c.hidden = false;
     document.getElementById("exo-airsp-close").addEventListener("click", function () { c.hidden = true; });
   }
+
+  function clearTextOnlyUi() {
+    textOnlyOpen = false;
+    var wrap = document.getElementById("exo-tfr-text-wrap");
+    if (wrap && wrap.parentNode) wrap.parentNode.removeChild(wrap);
+  }
+
+  function paintTextOnlyUi(list) {
+    textOnlyList = Array.isArray(list) ? list : [];
+    var statusNode = document.getElementById("exo-airsp-status");
+    if (!statusNode || !statusNode.parentNode || !textOnlyList.length) {
+      clearTextOnlyUi();
+      return;
+    }
+    var wrap = document.getElementById("exo-tfr-text-wrap");
+    if (!wrap) {
+      wrap = document.createElement("div");
+      wrap.id = "exo-tfr-text-wrap";
+      statusNode.parentNode.insertBefore(wrap, statusNode.nextSibling);
+    }
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "exo-tfr-text-btn";
+    btn.setAttribute("aria-expanded", textOnlyOpen ? "true" : "false");
+    btn.textContent = (textOnlyOpen ? "Hide " : "Show ") + textOnlyList.length + " text-only TFR" + (textOnlyList.length === 1 ? "" : "s") + " (no map shape)";
+    var panel = document.createElement("div");
+    panel.id = "exo-tfr-text-list";
+    panel.hidden = !textOnlyOpen;
+    textOnlyList.forEach(function (t) {
+      var row = document.createElement("button");
+      row.type = "button";
+      row.className = "exo-tfr-text-row";
+      row.innerHTML = "<b>" + esc(t.notam) + "</b>" +
+        (t.type ? " · " + esc(t.type) : "") +
+        (t.state ? " (" + esc(t.state) + ")" : "") +
+        (t.title ? " — " + esc(t.title.slice(0, 84)) + (t.title.length > 84 ? "…" : "") : "");
+      row.addEventListener("click", function () { showTfr(t, true); });
+      panel.appendChild(row);
+    });
+    btn.addEventListener("click", function () {
+      textOnlyOpen = !textOnlyOpen;
+      btn.setAttribute("aria-expanded", textOnlyOpen ? "true" : "false");
+      btn.textContent = (textOnlyOpen ? "Hide " : "Show ") + textOnlyList.length + " text-only TFR" + (textOnlyList.length === 1 ? "" : "s") + " (no map shape)";
+      panel.hidden = !textOnlyOpen;
+    });
+    wrap.innerHTML = "";
+    wrap.appendChild(btn);
+    wrap.appendChild(panel);
+  }
+
   function add(id, kind, ring, data) {
     if (!Array.isArray(ring) || ring.length < 3) return;
     var C = Cesium.Color;
@@ -113,6 +237,8 @@
       rings.forEach(function (r, idx) { add("as:i:" + s.id + ":" + idx, kind, r, s); });
     });
     (j.tfrs || []).forEach(function (t) { add("as:t:" + t.id, "TFR", t.ring, t); });
+    paintTextOnlyUi(j.textOnlyTfrs || []);
+    if (viewer && viewer.scene && typeof viewer.scene.requestRender === "function") viewer.scene.requestRender();
   }
   function ago(ms) {
     var m = Math.max(0, Math.round((Date.now() - ms) / 60000));
@@ -131,13 +257,14 @@
         var tfrNotams = {};
         (j.tfrs || []).forEach(function (t) { tfrNotams[t.notam] = 1; });
         var nT = j.tfrCount != null ? j.tfrCount : Object.keys(tfrNotams).length;
+        var nTextOnly = Array.isArray(j.textOnlyTfrs) ? j.textOnlyTfrs.length : 0;
         var nS = (j.sigmets || []).filter(function (s) { return s.kind === "SIGMET"; }).length;
         var nA = (j.sigmets || []).length - nS;
         var isigs = j.isigmets || [];
         var nI = j.isigmetCount != null ? j.isigmetCount : isigs.length;
         var nVa = isigs.filter(function (s) { return s.hazard === "VA"; }).length;
         var parts = [];
-        parts.push(e.tfr ? "TFRs did not load (" + e.tfr + ")" : nT + (nT === 1 ? " TFR" : " TFRs") + (j.tfrListed != null && j.tfrListed > nT ? " drawn of " + j.tfrListed + " listed" : ""));
+        parts.push(e.tfr ? "TFRs did not load (" + e.tfr + ")" : nT + (nT === 1 ? " TFR" : " TFRs") + (nTextOnly ? " + " + nTextOnly + " text-only" : ""));
         parts.push(e.sigmet ? "US SIGMETs did not load (" + e.sigmet + ")" : nS + " US SIGMET" + (nS === 1 ? "" : "s") + (nA ? " · " + nA + " AIRMET" + (nA === 1 ? "" : "s") : ""));
         parts.push(e.isigmet ? "Intl SIGMETs did not load (" + e.isigmet + ")" : nI + " Intl SIGMET" + (nI === 1 ? "" : "s") + (nVa ? " (" + nVa + " volcanic ash)" : ""));
         status(parts.join(" · ") + " · checked " + ago(j.fetched || Date.now()) + " · Tap an area for details.");
@@ -163,15 +290,18 @@
   }
   function stop() {
     token++;
+    detailToken++;
     clearInterval(timer);
     if (handler) handler.destroy();
     handler = null;
     if (src && viewer) viewer.dataSources.remove(src, true);
     src = null;
     items.clear();
+    clearTextOnlyUi();
     var c = document.getElementById("exo-airsp");
     if (c) c.hidden = true;
     status("");
+    if (viewer && viewer.scene && typeof viewer.scene.requestRender === "function") viewer.scene.requestRender();
   }
   window.EXO_AIRSPACE = {
     set: function (next) {
@@ -179,6 +309,6 @@
       on = next;
       if (on) start(); else stop();
     },
-    _test: { hazardText: hazardText, feet: feet, COLOR: COLOR, show: show, ids: function () { return Array.from(items.keys()); } },
+    _test: { hazardText: hazardText, feet: feet, COLOR: COLOR, show: show, showTfr: showTfr, renderTfrDetailBlock: renderTfrDetailBlock, ids: function () { return Array.from(items.keys()); } },
   };
 })();

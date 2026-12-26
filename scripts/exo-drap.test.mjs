@@ -140,7 +140,7 @@ test("Pages Function /api/hf-blackout handles GET, HEAD, 405, and upstream failu
   }
 });
 
-test("Mission, System, and Service Worker wire D-RAP cleanly and bump cache to exopace-moc-v180", () => {
+test("Mission, System, and Service Worker wire D-RAP cleanly and bump cache to exopace-moc-v181", () => {
   const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
   const mission = fs.readFileSync(path.join(root, "mission/index.html"), "utf8");
   const sys = fs.readFileSync(path.join(root, "system/index.html"), "utf8");
@@ -152,6 +152,6 @@ test("Mission, System, and Service Worker wire D-RAP cleanly and bump cache to e
   assert.match(mission, /assets\/exo-drap-ui\.js/);
   assert.match(sys, /id="sys-drap"/);
   assert.match(sys, /HF radio absorption/);
-  assert.match(sw, /const CACHE = "exopace-moc-v180";/);
+  assert.match(sw, /const CACHE = "exopace-moc-v181";/);
   assert.match(sw, /p\.startsWith\("\/api\/hf-blackout"\)/);
 });

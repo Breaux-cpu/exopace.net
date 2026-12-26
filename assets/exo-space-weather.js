@@ -352,6 +352,84 @@
     };
   }
 
+  /* Classify Kyoto Dst geomagnetic ring current index (nT).
+     Bands: QUIET (> -20), MODERATE (-20 to -50), STORM (-50 to -100), SEVERE (< -100). */
+  function dstStormLevel(valueNt) {
+    if (valueNt == null || !Number.isFinite(valueNt)) return null;
+    if (valueNt < -100) return "SEVERE";
+    if (valueNt <= -50) return "STORM";
+    if (valueNt <= -20) return "MODERATE";
+    return "QUIET";
+  }
+
+  /* Parse NOAA SWPC Kyoto Dst JSON (https://services.swpc.noaa.gov/products/kyoto-dst.json).
+     Object rows: [{ time_tag: "2026-12-26T04:00:00", dst: -22 }, ...].
+     Also tolerates legacy array-of-arrays [["time_tag","dst"], ...]. */
+  function parseDst(payload, nowMs) {
+    if (!Array.isArray(payload) || !payload.length) return null;
+    var rows = [];
+    for (var i = 0; i < payload.length; i++) {
+      var r = payload[i];
+      if (!r) continue;
+      var rawTime = null;
+      var rawVal = null;
+      if (Array.isArray(r)) {
+        if (i === 0 && String(r[0] || "").toLowerCase().indexOf("time") !== -1) continue;
+        rawTime = r[0];
+        rawVal = r[1];
+      } else if (typeof r === "object") {
+        rawTime = r.time_tag != null ? r.time_tag : r.timeTag;
+        rawVal = r.dst;
+      }
+      if (rawTime == null || rawVal === null || rawVal === undefined || rawVal === "") continue;
+      var val = Number(rawVal);
+      if (!Number.isFinite(val)) continue;
+      var ts = String(rawTime).trim().replace(" ", "T");
+      if (!/(Z|[+-]\d{2}:?\d{2})$/i.test(ts)) ts += "Z";
+      var tMs = Date.parse(ts);
+      if (!Number.isFinite(tMs)) continue;
+      rows.push({ tMs: tMs, tIso: new Date(tMs).toISOString(), val: Math.round(val * 10) / 10 });
+    }
+    if (!rows.length) return null;
+    rows.sort(function (a, b) { return a.tMs - b.tMs; });
+    var latest = rows[rows.length - 1];
+    var change3hNt = null;
+    var target3h = latest.tMs - 3 * 3600 * 1000;
+    var ref3h = null;
+    for (var j = rows.length - 2; j >= 0; j--) {
+      if (rows[j].tMs <= target3h + 30 * 60 * 1000 && rows[j].tMs >= target3h - 90 * 60 * 1000) {
+        ref3h = rows[j];
+        break;
+      }
+    }
+    if (ref3h) change3hNt = Math.round((latest.val - ref3h.val) * 10) / 10;
+    var now = nowMs || Date.now();
+    var ageMin = Math.max(0, Math.round((now - latest.tMs) / 60000));
+    var stale = (now - latest.tMs) > 6 * 3600 * 1000;
+    return {
+      valueNt: latest.val,
+      timeTag: latest.tIso,
+      stormLevel: dstStormLevel(latest.val),
+      change3hNt: change3hNt,
+      ageMin: ageMin,
+      stale: stale,
+      source: "WDC Kyoto via NOAA SWPC",
+    };
+  }
+
+  function dstLine(d) {
+    if (!d || d.valueNt == null || !Number.isFinite(d.valueNt)) return "";
+    var sign = d.valueNt > 0 ? "+" : "";
+    var text = "Kyoto Dst " + sign + d.valueNt + " nT";
+    var meta = [];
+    if (d.stormLevel) meta.push(d.stormLevel);
+    if (d.change3hNt != null && Number.isFinite(d.change3hNt)) {
+      meta.push("3h " + (d.change3hNt > 0 ? "+" : "") + d.change3hNt + " nT");
+    }
+    if (meta.length) text += " (" + meta.join(" · ") + ")";
+    return text + (d.stale ? " [stale]" : "");
+  }
+
   function protonsLine(p) {
     if (!p || p.flux10 == null) return "";
     var parts = ["Protons >=10 MeV " + fmtProtonFlux(p.flux10) + " pfu"];
@@ -385,7 +463,7 @@
   }
 
   /* Build the normalized payload the API returns. scales/kp/flare/forecast may be null independently. */
-  function normalize(scalesPayload, kpPayload, nowMs, flarePayload, forecastPayload, solarWindPayload, protonsPayload) {
+  function normalize(scalesPayload, kpPayload, nowMs, flarePayload, forecastPayload, solarWindPayload, protonsPayload, dstPayload) {
     var sc = parseScales(scalesPayload);
     var k = parseKp(kpPayload);
     var now = nowMs || Date.now();
@@ -393,11 +471,12 @@
     var forecast = parseKpForecast(forecastPayload, now);
     var solarWind = parseSolarWind(solarWindPayload, now);
     var protons = parseProtons(protonsPayload, now);
+    var dst = parseDst(dstPayload, now);
     if (!sc && !k) {
       return {
         status: "unavailable", kp: null, kpTime: null, gScale: null, rScale: null, sScale: null,
         gText: null, rText: null, sText: null,
-        flare: flare, forecast: forecast, solarWind: solarWind, protons: protons,
+        flare: flare, forecast: forecast, solarWind: solarWind, protons: protons, dst: dst,
         summary: "UNAVAILABLE · NOAA SWPC did not return space weather",
         impact: "Space weather is unknown right now. Orbit tracking still works; try again in a few minutes.",
         updatedAt: new Date(now).toISOString(), source: "NOAA SWPC",
@@ -425,6 +504,7 @@
       forecast: forecast,
       solarWind: solarWind,
       protons: protons,
+      dst: dst,
       summary: head + " · " + scales + " — " + impact,
       impact: impact,
       scalesIssuedAt: sc ? sc.issuedAt : null,
@@ -483,8 +563,10 @@
     var fcText = forecastLine(data.forecast);
     var swText = solarWindLine(data.solarWind);
     var prText = protonsLine(data.protons);
+    var dstText = dstLine(data.dst);
     var extras = [];
     if (prText) extras.push(prText);
+    if (dstText) extras.push(dstText);
     if (flText) extras.push(flText);
     if (fcText) extras.push(fcText);
     if (swText) extras.push(swText);
@@ -494,6 +576,7 @@
       "Geomagnetic G" + (g == null ? "–" : g) + " · Radio blackout R" + (r == null ? "–" : r) + " · Solar radiation S" + (s == null ? "–" : s),
     ];
     if (prText) detail.push(prText);
+    if (dstText) detail.push(dstText);
     if (flText) detail.push(flText);
     if (fcText) detail.push(fcText);
     if (swText) detail.push(swText);
@@ -506,7 +589,7 @@
 
   return {
     STALE_AFTER_S: STALE_AFTER_S, parseScales: parseScales, parseKp: parseKp,
-    parseFlare: parseFlare, parseKpForecast: parseKpForecast, parseSolarWind: parseSolarWind, solarWindLine: solarWindLine, parseProtons: parseProtons, protonsLine: protonsLine, sScaleFromProtonFlux: sScaleFromProtonFlux, flareTier: flareTier,
+    parseFlare: parseFlare, parseKpForecast: parseKpForecast, parseSolarWind: parseSolarWind, solarWindLine: solarWindLine, parseProtons: parseProtons, protonsLine: protonsLine, sScaleFromProtonFlux: sScaleFromProtonFlux, parseDst: parseDst, dstStormLevel: dstStormLevel, dstLine: dstLine, flareTier: flareTier,
     gFromKp: gFromKp, levelFor: levelFor, impactFor: impactFor,
     normalize: normalize, describe: describe, ageWords: ageWords, fmtKp: fmtKp,
   };

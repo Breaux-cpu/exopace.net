@@ -77,6 +77,6 @@ test("/api/smoke serves live GeoJSON and falls back to TLE_KV stale on upstream 
   }
 
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.match(sw, /const CACHE = "exopace-moc-v180";/);
+  assert.match(sw, /const CACHE = "exopace-moc-v181";/);
   assert.ok(sw.includes("/api/smoke"));
 });

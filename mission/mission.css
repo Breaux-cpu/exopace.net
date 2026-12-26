@@ -534,6 +534,16 @@ body[data-mi-open] #exo-craft, body[data-mi-open] #exo-storm, body[data-mi-open]
    so the two never sit on top of each other (most visible in short landscape). */
 body:has(.cesium-widget-errorPanel) #exo-install { display: none !important; }
 #exo-airsp a, #exo-sonde a { color: var(--mi-cyan, #7eb6d4); text-decoration: underline; display: inline-block; min-height: 24px; }
+#exo-airsp .exo-tfr-badges { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 6px; }
+#exo-airsp .exo-tfr-badge { display: inline-block; padding: 1px 6px; border: 1px solid rgba(255, 79, 79, 0.55); background: rgba(255, 79, 79, 0.14); color: #ffb3b3; font: 600 10px/1.4 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: 0.08em; }
+#exo-airsp .exo-tfr-areas { margin: 0 0 6px; padding-left: 16px; }
+#exo-airsp .exo-tfr-areas li { margin: 2px 0; }
+#exo-tfr-text-wrap { margin-top: 4px; }
+.exo-tfr-text-btn { appearance: none; border: 1px solid rgba(126, 182, 212, 0.35); background: rgba(6, 14, 20, 0.85); color: var(--mi-cyan, #7eb6d4); font: 600 11px/1.2 "IBM Plex Mono", ui-monospace, monospace; padding: 4px 8px; cursor: pointer; min-height: 28px; }
+#exo-tfr-text-list { margin-top: 4px; max-height: 180px; overflow: auto; border: 1px solid rgba(126, 182, 212, 0.25); background: rgba(6, 14, 20, 0.92); padding: 4px; display: flex; flex-direction: column; gap: 3px; }
+#exo-tfr-text-list[hidden] { display: none !important; }
+.exo-tfr-text-row { appearance: none; text-align: left; border: 0; border-bottom: 1px solid rgba(126, 182, 212, 0.12); background: transparent; color: #e6ebf0; font: 11px/1.35 "IBM Plex Sans", system-ui, sans-serif; padding: 4px 6px; cursor: pointer; }
+.exo-tfr-text-row:hover, .exo-tfr-text-row:focus-visible { background: rgba(126, 182, 212, 0.14); outline: none; }
 
 #exo-sonde-status a { color: inherit; text-decoration: underline; }
 #exo-sonde-status .exo-sonde-credit[hidden] { display: none; }
