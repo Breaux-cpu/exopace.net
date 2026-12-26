@@ -506,6 +506,8 @@ body[data-mi-open] #exo-craft, body[data-mi-open] #exo-storm, body[data-mi-open]
 #mi-thumb button small { font-size: 10.5px !important; }
 
 /* VISIBLE PASS REMINDERS (STATION panel) */
+.hud .station .mi-metar { margin-top: 14px; padding-top: 10px; border-top: 1px solid rgba(126, 182, 212, 0.2); }
+.hud .station .mi-metar-line { margin: 4px 0 0; font: 12px/1.45 "IBM Plex Mono", ui-monospace, monospace; color: #e6ebf0; overflow-wrap: anywhere; }
 .hud .station .mi-ics { margin-top: 16px; }
 .hud .station .mi-ics-note { margin: 0 0 8px; font: 12px/1.45 "IBM Plex Sans", system-ui, sans-serif; color: #9aa8b6; }
 .hud .station .mi-ics-label { display: block; font: 600 11px/1.2 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: 0.12em; color: #9aa8b6; margin: 4px 0 4px; }

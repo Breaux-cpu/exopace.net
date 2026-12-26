@@ -90,6 +90,14 @@
       .sys-haz.sys-row { flex-wrap: wrap; }
       .sys-haz .sys-v { flex-basis: 100%; }
     }
+    .sys-drap .sys-v { overflow-wrap: anywhere; min-width: 0; }
+    .sys-drap [data-level="live"] { color: #5ec985; }
+    .sys-drap [data-level="warn"], .sys-drap [data-level="stale"], .sys-drap [data-level="unavailable"] { color: #e5a23c; }
+    .sys-drap [data-level="critical"] { color: #f06860; }
+    @media (max-width: 719px) {
+      .sys-drap.sys-row { flex-wrap: wrap; }
+      .sys-drap .sys-v { flex-basis: 100%; }
+    }
     .sys-alrt .sys-v { overflow-wrap: anywhere; min-width: 0; }
     .sys-alrt [data-level="critical"] { color: #f06860; }
     .sys-alrt [data-level="active"] { color: #e6ebf0; }
@@ -159,6 +167,7 @@
     <p class="sys-row exo-slab sys-orbit"><span class="sys-k">Orbit data</span><span class="sys-v" id="sys-orbit"><span class="sys-orbit-sum" id="sys-orbit-sum">CHECKING · reading orbit feed status</span><span class="sys-orbit-lines" id="sys-orbit-lines"><span class="sys-orbit-line" data-group="stations">Stations · checking</span><span class="sys-orbit-line" data-group="visual">Visual · checking</span><span class="sys-orbit-line" data-group="weather">Weather · checking</span></span><span class="sys-orbit-alert" id="sys-orbit-alert" role="status" hidden></span></span><span class="sys-acts"><a href="/mission/">Open Mission</a></span></p>
     <p class="sys-row exo-slab sys-swx"><span class="sys-k">Space weather</span><span class="sys-v" id="sys-swx">CHECKING · reading NOAA SWPC space weather</span><span class="sys-acts"><a href="/mission/">See it on Mission</a></span></p>
     <p class="sys-row exo-slab sys-aurora"><span class="sys-k">Aurora forecast</span><span class="sys-v" id="sys-aurora">CHECKING · reading NOAA SWPC OVATION aurora</span><span class="sys-acts"><a href="/mission/">See it on Mission</a></span></p>
+    <p class="sys-row exo-slab sys-drap"><span class="sys-k">HF radio absorption</span><span class="sys-v" id="sys-drap">CHECKING · reading NOAA SWPC D-RAP HF absorption</span><span class="sys-acts"><a href="/mission/">See it on Mission</a></span></p>
     <p class="sys-row exo-slab sys-seis"><span class="sys-k">Seismic feed</span><span class="sys-v" id="sys-seis">CHECKING · reading USGS M4.5+ earthquakes</span><span class="sys-acts"><a href="/mission/">See it on Mission</a></span></p>
     <p class="sys-row exo-slab sys-haz"><span class="sys-k">Natural hazards</span><span class="sys-v" id="sys-haz">CHECKING · reading NASA EONET natural hazards</span><span class="sys-acts"><a href="/mission/">See it on Mission</a></span></p>
     <p class="sys-row exo-slab sys-alrt"><span class="sys-k">Active alerts</span><span class="sys-v" id="sys-alrt">CHECKING · reading GDACS and NWS emergency alerts</span><span class="sys-acts"><a href="/mission/">See it on Mission</a></span></p>
@@ -185,6 +194,8 @@
 <script src="/assets/exo-alerts-ui.js?v=1" defer></script>
 <script src="/assets/exo-aurora.js?v=1" defer></script>
 <script src="/assets/exo-aurora-ui.js?v=1" defer></script>
+<script src="/assets/exo-drap.js?v=1" defer></script>
+<script src="/assets/exo-drap-ui.js?v=1" defer></script>
 <script src="/assets/exo-bus.js"></script>
 <script src="/assets/exo-state.js"></script>
 <script src="/assets/exo-layout.js?v=11"></script>

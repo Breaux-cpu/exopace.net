@@ -132,6 +132,14 @@
       .exo-aurora-toggle[aria-pressed="true"] { color: #34D399; border-color: rgba(52, 211, 153, 0.55); }
       .exo-aurora-toggle:focus-visible, #exo-pill-cot:focus-visible { outline: 2px solid #e5a23c; outline-offset: -2px; }
       #exo-pill-cot { white-space: nowrap; }
+      .exo-drap-box { margin-top: 8px; padding-top: 8px; border-top: 1px solid #1a222b; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .exo-drap-sum { margin: 0; color: #9aa8b6; font-size: 11px; overflow-wrap: anywhere; flex: 1 1 auto; }
+      .exo-drap-sum[data-level="warn"] { color: #e5a23c; }
+      .exo-drap-sum[data-level="critical"] { color: #f06860; }
+      .exo-drap-toggle { flex: none; min-height: 44px; min-width: 44px; padding: 0 10px; white-space: nowrap; background: #0d1115; border: 1px solid rgba(229, 162, 60, 0.45); color: #e5a23c; font: inherit; font-size: 11px; letter-spacing: 0.08em; cursor: pointer; }
+      .exo-drap-toggle[aria-pressed="true"] { color: #f06860; border-color: rgba(240, 104, 96, 0.65); }
+      .exo-drap-toggle[hidden] { display: none; }
+      .exo-drap-toggle:focus-visible { outline: 2px solid #e5a23c; outline-offset: -2px; }
 </style>
     <link rel="modulepreload" crossorigin href="/assets/index-B5yAHF7-.js?v=104">
     <link rel="modulepreload" crossorigin href="/assets/sat-CIpmmEb5.js">
@@ -177,7 +185,7 @@
     <link rel="stylesheet" href="/assets/exo-modern.css?v=19" />
     <link rel="stylesheet" href="/assets/exo-tokens.css" />
     <link rel="stylesheet" href="/assets/exo-layout.css?v=10" data-exo-layout="1" />
-    <link rel="stylesheet" href="/mission/mission.css?v=20" />
+    <link rel="stylesheet" href="/mission/mission.css?v=21" />
     <style>
       /* Space weather: button lives in the fixed-height status pill; details float over the globe (no layout shift). */
       #exo-swx .exo-swx-short { display: none; }
@@ -929,7 +937,8 @@
     <script src="/exo-weather.js?v=90" defer></script>
     <script src="/exo-traffic.js?v=99" defer></script>
     <script type="module" src="/assets/exo-feed.js?v=6"></script>
-  <script src="/mission/mission.js?v=12" defer></script>
+  <script src="/assets/exo-metar-obs.js?v=1" defer></script>
+  <script src="/mission/mission.js?v=13" defer></script>
   <script src="/maps/mgrs.js" defer></script>
   <script src="/assets/exo-bus.js?v=2" defer></script>
   <script src="/assets/exo-state.js?v=4" defer></script>
@@ -942,6 +951,7 @@
     <div class="exo-swx-head"><span>SPACE WEATHER</span><button type="button" class="exo-swx-close" aria-label="Close space weather details">CLOSE</button></div>
     <div class="exo-swx-body"><p>Loading NOAA SWPC space weather…</p></div>
     <div class="exo-aurora-box"><p class="exo-aurora-sum" id="exo-aurora-sum">AURORA · Loading NOAA OVATION…</p><button type="button" class="exo-aurora-toggle" id="exo-aurora-toggle" aria-pressed="true" title="Toggle NOAA OVATION aurora overlay on globe">AURORA ON</button></div>
+    <div class="exo-drap-box"><p class="exo-drap-sum" id="exo-drap-sum">HF D-RAP: Loading NOAA SWPC…</p><button type="button" class="exo-drap-toggle" id="exo-drap-toggle" aria-pressed="false" hidden title="Toggle NOAA SWPC D-RAP HF absorption overlay on globe">HF LAYER OFF</button></div>
   </div>
   <script src="/assets/exo-space-weather.js?v=1" defer></script>
   <script src="/assets/exo-space-weather-ui.js?v=1" defer></script>
@@ -977,6 +987,8 @@
   <script src="/assets/exo-alerts-ui.js?v=1" defer></script>
   <script src="/assets/exo-aurora.js?v=1" defer></script>
   <script src="/assets/exo-aurora-ui.js?v=1" defer></script>
+  <script src="/assets/exo-drap.js?v=1" defer></script>
+  <script src="/assets/exo-drap-ui.js?v=1" defer></script>
   <script src="/assets/exo-cot.js?v=1" defer></script>
 </body>
 </html>
