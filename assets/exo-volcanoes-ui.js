@@ -310,14 +310,15 @@
     if (!btn) return;
     if (last) {
       var vaacCount = lastVaac && lastVaac.count ? lastVaac.count : 0;
+      var baseLabel = last.pill || "VOLC —";
       var fullLabel = vaacCount > 0 && last.level !== "unavailable"
-        ? (last.buttonLabel + " · " + vaacCount + " VA")
-        : last.buttonLabel;
+        ? (baseLabel + " · " + vaacCount + " VA")
+        : baseLabel;
       var level = last.level;
       if (level === "quiet" && vaacCount > 0) level = "orange";
       btn.setAttribute("data-level", level);
       setText(btn.querySelector(".exo-volc-full"), fullLabel);
-      setText(btn.querySelector(".exo-volc-short"), last.shortLabel);
+      setText(btn.querySelector(".exo-volc-short"), last.short || "VOLC");
       btn.setAttribute("aria-label", fullLabel + " · " + last.summary + " Show volcanoes and Washington VAAC ash advisories");
       if (sum) setText(sum, last.summary);
       if (list) {
