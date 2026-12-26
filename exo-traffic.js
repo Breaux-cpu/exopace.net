@@ -29,6 +29,9 @@
   let radarPlaying = false;
   let radarTimer = null;
   let radarHold = false;
+  let radarRevealed = false;
+  let radarRevealTimer = null;
+  let radarRevealIdle = null;
   let airColor = null;
   let airMilColor = null;
   let airEmergColor = null;
@@ -585,7 +588,47 @@
     return out;
   }
 
+  function cancelRadarReveal() {
+    if (radarRevealTimer) {
+      clearTimeout(radarRevealTimer);
+      radarRevealTimer = null;
+    }
+    if (radarRevealIdle && typeof cancelIdleCallback === "function") {
+      cancelIdleCallback(radarRevealIdle);
+      radarRevealIdle = null;
+    }
+  }
+
+  function revealRadar(viewer) {
+    cancelRadarReveal();
+    radarRevealed = true;
+    const v = viewer || window.EXOPACE_VIEWER;
+    if (radarOn && radarLayer && !radarLayer.show) {
+      radarLayer.show = true;
+      if (v && v.scene && v.scene.requestRenderMode) v.scene.requestRender();
+    }
+  }
+
+  function scheduleRadarReveal(viewer) {
+    if (radarRevealed || radarRevealTimer || radarRevealIdle) return;
+    const run = () => {
+      radarRevealTimer = null;
+      radarRevealIdle = null;
+      if (radarOn) revealRadar(viewer || window.EXOPACE_VIEWER);
+    };
+    radarRevealTimer = setTimeout(() => {
+      radarRevealTimer = null;
+      if (!radarOn || radarRevealed) return;
+      if (typeof requestIdleCallback === "function") {
+        radarRevealIdle = requestIdleCallback(run, { timeout: 1000 });
+      } else {
+        run();
+      }
+    }, 3500);
+  }
+
   function clearRadar(viewer) {
+    cancelRadarReveal();
     if (radarLayer && viewer && viewer.imageryLayers) {
       viewer.imageryLayers.remove(radarLayer, true);
     }
@@ -595,7 +638,13 @@
 
   function showRadar(viewer, url) {
     if (!url || !viewer) return;
-    if (radarLayer && radarUrl === url) return;
+    if (radarLayer && radarUrl === url) {
+      if (radarRevealed && !radarLayer.show) {
+        radarLayer.show = true;
+        if (viewer.scene.requestRenderMode) viewer.scene.requestRender();
+      }
+      return;
+    }
     clearRadar(viewer);
     const provider = new Cesium.UrlTemplateImageryProvider({
       url,
@@ -607,7 +656,9 @@
     });
     radarLayer = viewer.imageryLayers.addImageryProvider(provider);
     radarLayer.alpha = 0.55;
+    radarLayer.show = radarRevealed;
     radarUrl = url;
+    if (!radarRevealed) scheduleRadarReveal(viewer);
     if (viewer.scene.requestRenderMode) viewer.scene.requestRender();
   }
 
@@ -668,6 +719,7 @@
   }
 
   function startRadarPlay() {
+    revealRadar(window.EXOPACE_VIEWER);
     if (radarPlaying || radarHold || radarFrames.length < 2) return;
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     radarPlaying = true;
@@ -687,6 +739,7 @@
     radarHold = false;
     radarIndex = (radarIndex + dir + radarFrames.length) % radarFrames.length;
     const viewer = window.EXOPACE_VIEWER;
+    revealRadar(viewer);
     if (viewer) showRadar(viewer, radarFrames[radarIndex].tileUrl);
     paintRadarClock();
     step();
@@ -1311,7 +1364,7 @@
       if (status) status.textContent = "Loading airspace…";
       airspLoad = new Promise((resolve, reject) => {
         const s = document.createElement("script");
-        s.src = "/assets/exo-airspace.js?v=2";
+        s.src = "/assets/exo-airspace.js?v=3";
         s.onload = resolve;
         s.onerror = reject;
         document.head.appendChild(s);
@@ -1376,7 +1429,7 @@
     if (!node) return;
     node.textContent = (camsOn ? LEGEND + " Cyan dots are cameras." : LEGEND) +
       (avwxOn ? " Airport dots show flying weather: green good, blue marginal, red poor, magenta very poor, grey no category; tap one for the report." : "") +
-      (airspOn ? " Airspace: red TFR (no entry without permission), orange SIGMET, yellow AIRMET; tap an area." : "") +
+      (airspOn ? " Airspace: red TFR (no entry without permission), bright orange-red Volcanic Ash, amber US/Intl SIGMET, yellow AIRMET; tap an area." : "") +
       (sondeOn ? " Amber dots are weather balloons at their height, with a line down to the ground; tap one." : "");
   }
 
@@ -1455,6 +1508,8 @@
       seaCaption,
       button("RADAR", () => {
         radarOn = !radarOn;
+        if (radarOn) revealRadar(window.EXOPACE_VIEWER);
+        else cancelRadarReveal();
         void load();
         return radarOn;
       }),

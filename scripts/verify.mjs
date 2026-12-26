@@ -137,7 +137,7 @@ assert(!cam.includes("fonts.googleapis.com") && cam.includes("/assets/exo-fonts.
     assert(!h.includes("fonts.googleapis.com") && !h.includes("fonts.gstatic.com") && h.includes('href="/assets/exo-fonts.css"'), `${f} uses self-hosted IBM Plex (no Google Fonts stylesheet or connections)`);
   }
 }
-assert(read("exo-traffic.js").includes("/assets/exo-airspace.js?v=2") && existsSync(join(root, "functions/api/weather/airspace.js")), "Mission AIRSPACE loads exo-airspace.js on demand from the airspace function");
+assert(read("exo-traffic.js").includes("/assets/exo-airspace.js?v=3") && existsSync(join(root, "functions/api/weather/airspace.js")), "Mission AIRSPACE loads exo-airspace.js on demand from the airspace function");
 assert(read("mission/index.html").includes('aria-label="Device status"') && read("mission/mission.js").includes("Selected object"), "Mission landmarks are all named (axe region / landmark-unique)");
 assert(read("exo-traffic.js").includes("/assets/exo-sondes.js?v=2") && existsSync(join(root, "functions/api/weather/sondes.js")) && read("sw.js").includes("/api/weather/sondes"), "Mission BALLOONS loads exo-sondes.js on demand and the SW skips the sondes API");
 assert(read("mission/mission.css").includes("body:has(.cesium-widget-errorPanel) #exo-install { display: none !important; }"), "INSTALL APP steps aside while the Cesium no-WebGL panel is open");

@@ -2,6 +2,8 @@
    Public-domain NOAA sources, no key:
    - https://services.swpc.noaa.gov/products/noaa-scales.json (current R/S/G scales, key "0")
    - https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json (3-hour planetary Kp)
+   - https://services.swpc.noaa.gov/json/goes/primary/xray-flares-latest.json (GOES X-ray flare class)
+   - https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json (72h Kp forecast)
    Edge copy: 5 minutes (caches.default). Always answers JSON; when NOAA is unreachable it returns
    HTTP 200 with status "unavailable" so the browser console stays clean and the pages explain it.
    GET|HEAD /api/space-weather */
@@ -11,8 +13,11 @@ const { normalize } = SpaceWeather;
 
 const SCALES = "https://services.swpc.noaa.gov/products/noaa-scales.json";
 const KP = "https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json";
+const FLARES = "https://services.swpc.noaa.gov/json/goes/primary/xray-flares-latest.json";
+const KP_FORECAST = "https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json";
 const TTL = 300;
 const TIMEOUT_MS = 5000;
+const EXTENDED_TIMEOUT_MS = 8000;
 const UA = { accept: "application/json", "user-agent": "exopace.net (https://exopace.net)" };
 const CACHE_KEY = "https://exopace.net/api/space-weather";
 
@@ -25,9 +30,9 @@ function reply(body, method, extra) {
   return new Response(method === "HEAD" ? null : JSON.stringify(body), { status: 200, headers });
 }
 
-async function getJson(url) {
+async function getJson(url, timeoutMs) {
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => ctl.abort(), timeoutMs || TIMEOUT_MS);
   try {
     const res = await fetch(url, { headers: UA, signal: ctl.signal });
     if (!res.ok) return null;
@@ -59,8 +64,17 @@ export async function onRequest(ctx) {
       }
     } catch { /* cache trouble never blocks the live read */ }
   }
-  const [scales, kp] = await Promise.all([getJson(SCALES), getJson(KP)]);
-  const body = normalize(scales, kp, Date.now());
+  const settled = await Promise.allSettled([
+    getJson(SCALES, TIMEOUT_MS),
+    getJson(KP, TIMEOUT_MS),
+    getJson(FLARES, EXTENDED_TIMEOUT_MS),
+    getJson(KP_FORECAST, EXTENDED_TIMEOUT_MS),
+  ]);
+  const scales = settled[0].status === "fulfilled" ? settled[0].value : null;
+  const kp = settled[1].status === "fulfilled" ? settled[1].value : null;
+  const flares = settled[2].status === "fulfilled" ? settled[2].value : null;
+  const kpForecast = settled[3].status === "fulfilled" ? settled[3].value : null;
+  const body = normalize(scales, kp, Date.now(), flares, kpForecast);
   if (body.status === "unavailable") {
     return reply(body, method, { "cache-control": "no-store", "x-swpc-source": "unavailable", "x-swpc-age-s": "0" });
   }

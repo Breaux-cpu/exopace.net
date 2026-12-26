@@ -227,7 +227,7 @@ test("Pages Function: returns HTTP 200 unavailable with no-store when both upstr
   }
 });
 
-test("Mission, System, and Service Worker wire ALRT cleanly and bump cache to exopace-moc-v173", () => {
+test("Mission, System, and Service Worker wire ALRT cleanly and bump cache to exopace-moc-v174", () => {
   const mission = fs.readFileSync(path.join(ROOT, "mission/index.html"), "utf8");
   const system = fs.readFileSync(path.join(ROOT, "system/index.html"), "utf8");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
@@ -239,7 +239,7 @@ test("Mission, System, and Service Worker wire ALRT cleanly and bump cache to ex
   assert.match(system, /id="sys-alrt"/);
   assert.match(system, /Active alerts/);
   assert.ok(system.includes("/assets/exo-alerts.js"));
-  assert.match(sw, /const CACHE = "exopace-moc-v173";/);
+  assert.match(sw, /const CACHE = "exopace-moc-v174";/);
   assert.ok(sw.includes('p.startsWith("/api/alerts")'));
   assert.match(ui, /PointPrimitiveCollection/);
   assert.doesNotMatch(ui, /#9333ea|#a855f7|purple/i);
