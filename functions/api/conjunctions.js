@@ -156,13 +156,17 @@ function dropPartialLastLine(text) {
    - sort-minRange.csv is sorted by TCA_RANGE ascending, sort-maxProb.csv by MAX_PROB descending,
      so the first 64 KB always contains the top 30 for that order.
    - Range: bytes=0-65535 -> 206 with the head. If the server ignores Range (200), stream and stop early. */
+let lastDiag = "";
+
 async function getFeed(sort) {
+  lastDiag = "";
+  const t0 = Date.now();
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
   try {
     const url = sort === "prob" ? FEED_PROB : FEED;
     const res = await fetch(url, { headers: Object.assign({}, UA, { range: "bytes=0-" + (RANGE_BYTES - 1) }), signal: ctl.signal });
-    if (!res.ok || !res.body) return null;
+    if (!res.ok || !res.body) { lastDiag = "upstream-status-" + res.status + "-" + (Date.now() - t0) + "ms"; return null; }
     let text, partial;
     if (res.status === 206) {
       text = await res.text();
@@ -175,10 +179,11 @@ async function getFeed(sort) {
       partial = !got.complete;
     }
     const parsed = await parseStream(new Blob([text]).stream());
-    if (!parsed) return null;
+    if (!parsed) { lastDiag = "parse-empty-http-" + res.status + "-bytes-" + text.length; return null; }
     const lm = Date.parse(res.headers.get("last-modified") || "");
     return { count: parsed.count, minRangeKm: parsed.minRangeKm, events: sort === "prob" ? parsed.probEvents : parsed.events, generatedMs: Number.isFinite(lm) ? lm : null, partial };
-  } catch {
+  } catch (e) {
+    lastDiag = "exception-" + (e && e.name ? e.name : "unknown") + "-" + (Date.now() - t0) + "ms";
     return null;
   } finally {
     clearTimeout(timer);
@@ -229,7 +234,7 @@ export async function onRequest(ctx) {
   const now = Date.now();
   if (!got) {
     const body = Object.assign(unavailable(now), { sort });
-    return reply(body, method, { "cache-control": "no-store", "x-conjunctions-source": "unavailable", "x-conjunctions-age-s": "0" });
+    return reply(body, method, { "cache-control": "no-store", "x-conjunctions-source": "unavailable", "x-conjunctions-age-s": "0", "x-conjunctions-diag": lastDiag || "none" });
   }
   const updatedAtMs = got.generatedMs || now;
   const stored = {
