@@ -226,6 +226,25 @@
       .exo-seis-meta { color: #9aa8b6; font-size: 11px; overflow-wrap: anywhere; }
       .exo-seis-link { flex: none; align-self: center; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 6px; color: #7eb6d4; }
       .exo-seis-empty { padding: 8px 0; color: #9aa8b6; }
+      /* Wave 17: USGS PAGER / MMI / felt impact, tsunami status line, globe card. */
+      .exo-seis-impact { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 3px; font-size: 11px; color: #c9d3dc; overflow-wrap: anywhere; }
+      .exo-seis-pager { display: inline-block; padding: 1px 6px; border-radius: 2px; font-weight: 600; letter-spacing: 0.05em; color: #07090b; background: #5ec985; }
+      .exo-seis-pager[data-pager="yellow"] { background: #f2d24b; }
+      .exo-seis-pager[data-pager="orange"] { background: #f5a04a; }
+      .exo-seis-pager[data-pager="red"] { background: #ff7b72; }
+      .exo-seis-impact-text { color: #c9d3dc; }
+      .exo-seis-tsu, .exo-alrt-tsu { margin: 0 0 6px; padding: 6px 8px; border-left: 3px solid #5ec985; background: #1a212a; color: #c9d3dc; font-size: 11px; overflow-wrap: anywhere; }
+      .exo-seis-tsu[data-level="warn"], .exo-alrt-tsu[data-level="warn"] { border-left-color: #F97316; color: #f5c08a; }
+      .exo-seis-tsu[data-level="critical"], .exo-alrt-tsu[data-level="critical"] { border-left-color: #EF4444; color: #ff9b94; }
+      .exo-seis-tsu[data-level="stale"], .exo-alrt-tsu[data-level="stale"], .exo-seis-tsu[data-level="unavailable"], .exo-alrt-tsu[data-level="unavailable"] { border-left-color: #e5a23c; color: #e8c27a; }
+      .exo-seis-pop { position: fixed; left: 8px; bottom: 64px; z-index: 93; width: min(340px, calc(100vw - 16px)); box-sizing: border-box; padding: 8px 10px; background: #1a212a; border: 1px solid rgba(229, 162, 60, 0.5); border-radius: 2px; color: #e6ebf0; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; line-height: 1.45; }
+      .exo-seis-pop[hidden] { display: none; }
+      .exo-seis-pop-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+      .exo-seis-pop-head > span { overflow-wrap: anywhere; }
+      .exo-seis-pop-close { flex: none; min-height: 44px; min-width: 44px; padding: 0 8px; background: #0d1115; border: 1px solid rgba(126, 182, 212, 0.35); color: #7eb6d4; font: inherit; cursor: pointer; }
+      .exo-seis-pop-close:focus-visible, .exo-seis-pop-link:focus-visible { outline: 2px solid #e5a23c; outline-offset: -2px; }
+      .exo-seis-pop-meta { margin: 4px 0; color: #c9d3dc; overflow-wrap: anywhere; }
+      .exo-seis-pop-link { display: inline-flex; align-items: center; min-height: 44px; color: #7eb6d4; }
       /* Folded cover screens and narrow tablets (<= 919 px): the 44 px strip could not fit the clock, lock status and buttons,
          so "Nothing locked" was clipped. Two compact rows: clock + lock status, then the buttons. */
       @media (max-width: 919px) {
@@ -1251,10 +1270,12 @@
   <div id="exo-seis-panel" class="exo-seis-panel" role="region" aria-label="USGS earthquakes, past 24 hours" hidden>
     <div class="exo-seis-head"><span>SEISMIC · USGS M4.5+</span><span class="exo-seis-tools"><button type="button" class="exo-seis-layer" aria-pressed="false">SHOW ON GLOBE</button><button type="button" class="exo-seis-close" aria-label="Close earthquake list">CLOSE</button></span></div>
     <p class="exo-seis-sum">Loading USGS earthquakes…</p>
+    <p class="exo-seis-tsu" data-level="quiet">TSUNAMI · checking NOAA Tsunami.gov (NTWC/PTWC)…</p>
     <ol class="exo-seis-list"></ol>
   </div>
-  <script src="/assets/exo-seismic.js?v=1" defer></script>
-  <script src="/assets/exo-seismic-ui.js?v=2" defer></script>
+  <script src="/assets/exo-tsunami.js?v=1" defer></script>
+  <script src="/assets/exo-seismic.js?v=2" defer></script>
+  <script src="/assets/exo-seismic-ui.js?v=3" defer></script>
   <div id="exo-conj-panel" class="exo-conj-panel" role="region" aria-label="CelesTrak SOCRATES close approaches" hidden>
     <div class="exo-conj-head"><span>CONJUNCTIONS · SOCRATES</span><button type="button" class="exo-conj-close" aria-label="CLOSE conjunction watchlist">CLOSE</button></div>
     <p class="exo-conj-sum">Loading CelesTrak SOCRATES conjunctions…</p>
@@ -1273,12 +1294,13 @@
   <div id="exo-alrt-panel" class="exo-alrt-panel" role="region" aria-label="GDACS and NWS active emergency alerts" hidden>
     <div class="exo-alrt-head"><span>ALERTS · GDACS + NWS + ECCC</span><span class="exo-alrt-tools"><button type="button" class="exo-alrt-layer" aria-pressed="true">HIDE ON GLOBE</button><button type="button" class="exo-alrt-close" aria-label="CLOSE alerts list">CLOSE</button></span></div>
     <p class="exo-alrt-sum">Loading GDACS and NWS emergency alerts…</p>
+    <p class="exo-alrt-tsu" data-level="quiet">TSUNAMI · checking NOAA Tsunami.gov (NTWC/PTWC)…</p>
     <ul class="exo-alrt-counts" aria-label="Alerts by severity"></ul>
     <ol class="exo-alrt-list" tabindex="0" aria-label="Active emergency alerts"></ol>
   </div>
   <script src="/assets/exo-alerts.js?v=1" defer></script>
   <script src="/assets/exo-ca-alerts.js?v=1" defer></script>
-  <script src="/assets/exo-alerts-ui.js?v=2" defer></script>
+  <script src="/assets/exo-alerts-ui.js?v=3" defer></script>
   <script src="/assets/exo-aurora.js?v=1" defer></script>
   <script src="/assets/exo-aurora-ui.js?v=1" defer></script>
   <script src="/assets/exo-drap.js?v=1" defer></script>

@@ -1509,6 +1509,39 @@
     EXO.contours = state.contours;
     EXO.mapStyle.apply(map, state);
     paintChips();
+    checkUsgsBase();
+  }
+
+  /* USGS base health: the retired USGS imagery+topo service failed silently (blank map).
+     When USGS is the base, probe one tile and say so in the status line if it does not answer with an image. */
+  var usgsProbe = { state: "idle", at: 0 };
+  function usgsTileUrl() {
+    try {
+      var src = map.getStyle().sources.usgs;
+      var t = src && src.tiles && src.tiles[0];
+      return t ? t.replace("{z}", "8").replace("{y}", "105").replace("{x}", "60") : null;
+    } catch (e) { return null; }
+  }
+  function checkUsgsBase(force) {
+    if (!map || state.base !== "usgs") return;
+    var now = Date.now();
+    if (!force && usgsProbe.state !== "idle" && now - usgsProbe.at < 60000) {
+      if (usgsProbe.state === "down") setStatus("USGS BASE UNAVAILABLE · USGS Topo tiles did not load");
+      else if (usgsProbe.state === "ok") setStatus("USGS TOPO · USGS The National Map");
+      return;
+    }
+    var url = usgsTileUrl();
+    if (!url || typeof fetch !== "function") return;
+    usgsProbe.at = now;
+    usgsProbe.state = "checking";
+    fetch(url, { mode: "cors" }).then(function (r) {
+      var ct = String(r.headers.get("content-type") || "");
+      return r.ok && /^image\//i.test(ct);
+    }).catch(function () { return false; }).then(function (ok) {
+      usgsProbe.state = ok ? "ok" : "down";
+      if (state.base !== "usgs") return;
+      setStatus(ok ? "USGS TOPO · USGS The National Map" : "USGS BASE UNAVAILABLE · USGS Topo tiles did not load");
+    });
   }
 
   function zoomToScale() {
@@ -2835,6 +2868,11 @@
       var id = ev && ev.sourceId;
       var msg = ev && ev.error ? String(ev.error.message || ev.error) : "";
       if (id === "contours" || /contour/i.test(msg)) disableContours("Contours off · tiles failed to load");
+      if (id === "usgs" && state.base === "usgs") {
+        usgsProbe.state = "down";
+        usgsProbe.at = Date.now();
+        setStatus("USGS BASE UNAVAILABLE · USGS Topo tiles did not load");
+      }
     });
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
     map.addControl(new maplibregl.ScaleControl({ maxWidth: 120, unit: "metric" }), "bottom-left");

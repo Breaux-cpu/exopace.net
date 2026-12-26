@@ -7,6 +7,8 @@
   if (!A) return;
   var last = null;
   var caLast = null;
+  var tsuLast = null;
+  var T = window.EXO_TSUNAMI || null;
   var inflight = null;
   var layerOn = true;
   var selectedId = null;
@@ -55,24 +57,54 @@
     });
   }
 
+  /* NOAA Tsunami.gov: only active (unexpired) Warning/Advisory/Watch/Potential Threat bulletins become ALRT rows.
+     Information statements never become rows. */
+  function mergeWithTsunami(desc, tsuData) {
+    if (!T) return desc;
+    var rows = [];
+    try { rows = T.alertRows(tsuData && tsuData.status === "stale" ? Object.assign({}, T.reevaluate(tsuData, Date.now()), { status: "stale", stale: true }) : T.reevaluate(tsuData, Date.now())); } catch (e) { rows = []; }
+    var td = T.describe(tsuData, Date.now());
+    var base = (desc && Array.isArray(desc.alerts)) ? desc.alerts : [];
+    if (!rows.length) return Object.assign({}, desc, { tsunamiCount: 0, tsunamiLine: td.line, tsunamiLevel: td.level });
+    var merged = rows.concat(base);
+    var red = merged.filter(function (x) { return x.severity === "RED"; }).length;
+    var level = red > 0 ? "critical" : "warn";
+    if (desc && desc.stale) level = "stale";
+    var n = merged.length;
+    return Object.assign({}, desc, {
+      level: level,
+      pill: "ALRT " + n,
+      short: "ALRT " + n,
+      redCount: red,
+      orangeCount: merged.length - red,
+      tsunamiCount: rows.length,
+      tsunamiLine: td.line,
+      tsunamiLevel: td.level,
+      summary: (desc && desc.level !== "unavailable" ? desc.summary + " · " : "") + "+" + rows.length + " tsunami (NOAA Tsunami.gov)",
+      alerts: merged,
+    });
+  }
+
   function load() {
     if (inflight) return inflight;
     var ctl = window.AbortController ? new AbortController() : null;
     var timer = ctl ? setTimeout(function () { ctl.abort(); }, 12000) : null;
     var sig = ctl ? ctl.signal : undefined;
     var reqs = btn
-      ? [fetchJson("/api/alerts", sig), fetchJson("/api/ca-alerts", sig)]
-      : [fetchJson("/api/alerts", sig), Promise.resolve(null)];
+      ? [fetchJson("/api/alerts", sig), fetchJson("/api/ca-alerts", sig), T ? fetchJson("/api/tsunami", sig) : Promise.resolve(null)]
+      : [fetchJson("/api/alerts", sig), Promise.resolve(null), Promise.resolve(null)];
     inflight = Promise.all(reqs).then(function (pair) {
       if (timer) clearTimeout(timer);
       inflight = null;
       var data = pair[0];
       var caData = pair[1];
       caLast = caData;
+      tsuLast = pair[2];
+      window.EXO_TSUNAMI_DATA = pair[2] || window.EXO_TSUNAMI_DATA;
       window.EXO_ALERTS_DATA = data;
       window.EXO_CA_ALERTS_DATA = caData;
       var desc = A.describe(data, Date.now());
-      last = mergeWithCa(desc, caData);
+      last = mergeWithTsunami(mergeWithCa(desc, caData), tsuLast);
       last.raw = data;
       paint();
       return last;
@@ -215,6 +247,11 @@
     btn.title = "GDACS Orange/Red, NWS Extreme/Severe, and Environment Canada alerts · " + last.line;
     if (!panel) return;
     setText(panel.querySelector(".exo-alrt-sum"), last.summary);
+    var tsuLine = panel.querySelector(".exo-alrt-tsu");
+    if (tsuLine && last.tsunamiLine) {
+      setText(tsuLine, last.tsunamiLine);
+      tsuLine.setAttribute("data-level", last.tsunamiLevel || "quiet");
+    }
     var counts = panel.querySelector(".exo-alrt-counts");
     if (counts) {
       counts.textContent = "";
@@ -236,9 +273,9 @@
         oLi.appendChild(el("span", null, last.orangeCount + " orange/severe/other"));
         counts.appendChild(oLi);
       }
-      if (last.gdacsCount > 0 || last.nwsCount > 0 || last.ecccCount > 0) {
+      if (last.gdacsCount > 0 || last.nwsCount > 0 || last.ecccCount > 0 || last.tsunamiCount > 0) {
         var sLi = el("li", "exo-alrt-stat");
-        var srcTxt = "GDACS " + (last.gdacsCount || 0) + " · NWS " + (last.nwsCount || 0) + (last.ecccCount > 0 ? " · ECCC " + last.ecccCount : "");
+        var srcTxt = "GDACS " + (last.gdacsCount || 0) + " · NWS " + (last.nwsCount || 0) + (last.ecccCount > 0 ? " · ECCC " + last.ecccCount : "") + (last.tsunamiCount > 0 ? " · TSUNAMI " + last.tsunamiCount : "");
         sLi.appendChild(el("span", null, srcTxt));
         counts.appendChild(sLi);
       }
@@ -260,7 +297,7 @@
         body.type = "button";
         body.setAttribute("data-id", al.id);
       }
-      var badge = el("span", "exo-alrt-badge", al.source === "ECCC" ? "CA" : A.badgeFor(al));
+      var badge = el("span", "exo-alrt-badge", al.source === "ECCC" ? "CA" : al.source === "TSUNAMI" ? al.badge : A.badgeFor(al));
       badge.setAttribute("aria-hidden", "true");
       var text = el("span", "exo-alrt-text");
       text.appendChild(el("span", "exo-alrt-title", al.title));
@@ -370,7 +407,7 @@
     setInterval(function () { if (!document.hidden) load(); }, 5 * 60 * 1000);
     document.addEventListener("visibilitychange", function () {
       if (!document.hidden && last && last.raw) {
-        last = mergeWithCa(A.describe(last.raw, Date.now()), caLast);
+        last = mergeWithTsunami(mergeWithCa(A.describe(last.raw, Date.now()), caLast), tsuLast);
         last.raw = last.raw;
         paint();
       }

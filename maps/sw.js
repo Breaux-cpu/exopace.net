@@ -1,4 +1,4 @@
-const CACHE = "exopace-maps-v82";
+const CACHE = "exopace-maps-v83";
 const SHARED = ["/assets/exo-modern.css", "/assets/exo-tokens.css", "/assets/exo-tabs.js", "/assets/exo-cmd.js", "/assets/exo-link.js", "/assets/exo-bus.js",
   // Also loaded by /maps/ at start; without them an offline reload came up unstyled.
   "/assets/exo-layout.css", "/assets/exo-layout.js", "/assets/exo-dem.js", "/assets/exo-state.js", "/assets/exo-decide.js", "/assets/exo-config.js"];
@@ -13,7 +13,7 @@ const SHELL = [
   "/maps/sheets.js?v=10",
   "/maps/terrain.js?v=8",
   "/maps/contour-worker.js?v=1",
-  "/maps/style.js?v=18",
+  "/maps/style.js?v=19",
   "/maps/print.js?v=8",
   "/maps/atak.js?v=3",
   "/maps/search.js?v=1",
@@ -25,7 +25,7 @@ const SHELL = [
   "/maps/field.js?v=4",
   "/maps/tracks.js?v=1",
   "/maps/marks.js?v=1",
-  "/maps/app.js?v=45",
+  "/maps/app.js?v=46",
   "/maps/routewx.js?v=2",
   "/maps/routecams.js?v=1",
   "/maps/vendor/maplibre-gl.js?v=1",

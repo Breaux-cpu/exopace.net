@@ -93,6 +93,6 @@ test("/api/tides serves coastal predictions, inland status for Denver, and 400 o
   }
 
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.match(sw, /const CACHE = "exopace-moc-v183";/);
+  assert.match(sw, /const CACHE = "exopace-moc-v184";/);
   assert.ok(sw.includes("/api/tides"));
 });

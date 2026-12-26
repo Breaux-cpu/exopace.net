@@ -18,10 +18,11 @@
         },
         usgs: {
           type: "raster",
-          tiles: ["https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryTopo/MapServer/tile/{z}/{y}/{x}"],
+          /* USGS retired USGSImageryTopo on Nov 16, 2026 (HTTP 404). USGSTopo is the current topo base. */
+          tiles: ["https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}"],
           tileSize: 256,
           maxzoom: 16,
-          attribution: "USGS",
+          attribution: "USGS The National Map: Topo",
         },
         "hill-esri": {
           type: "raster",

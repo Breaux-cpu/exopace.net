@@ -11,14 +11,24 @@
   var selectedId = null;
   var src = null;
   var entities = {};
+  var tsu = null; /* last /api/tsunami payload, for honest tsunami-flag wording */
+  var T = window.EXO_TSUNAMI || null;
+
+  function activeTsunamiFor(ev) {
+    if (!T || !tsu || !ev) return null;
+    try { return T.matchEvent(tsu, ev, Date.now()); } catch (e) { return null; }
+  }
 
   function load() {
     if (inflight) return inflight;
     var ctl = window.AbortController ? new AbortController() : null;
     var timer = ctl ? setTimeout(function () { ctl.abort(); }, 8000) : null;
-    inflight = fetch("/api/seismic", { cache: "no-store", signal: ctl ? ctl.signal : undefined })
+    var sig = ctl ? ctl.signal : undefined;
+    var tsuReq = T ? fetch("/api/tsunami", { cache: "no-store", signal: sig }).then(function (res) { return res.json(); }).catch(function () { return null; }) : Promise.resolve(null);
+    inflight = Promise.all([fetch("/api/seismic", { cache: "no-store", signal: sig })
       .then(function (res) { return res.json(); })
-      .catch(function () { return null; })
+      .catch(function () { return null; }), tsuReq])
+      .then(function (pair) { tsu = pair[1]; window.EXO_TSUNAMI_DATA = pair[1] || window.EXO_TSUNAMI_DATA; return pair[0]; })
       .then(function (data) {
         if (timer) clearTimeout(timer);
         inflight = null;
@@ -69,7 +79,7 @@
     entities = {};
     var events = (last && last.events) || [];
     events.forEach(function (ev) {
-      var band = S.band(ev);
+      var band = S.band(ev, !!activeTsunamiFor(ev));
       var col = colorFor(band);
       var ent = s.entities.add({
         id: "eq:" + ev.id,
@@ -96,9 +106,75 @@
       entities[ev.id] = ent;
     });
     highlight(selectedId);
+    wirePopup();
     try { window.EXOPACE_VIEWER.scene.requestRender(); } catch (e) { /* continuous render mode */ }
   }
+
+  /* —— Globe card for a tapped quake marker (Cesium infoBox is off on Mission) —— */
+  var popHandler = null;
+  function popCard() {
+    var c = document.getElementById("exo-seis-pop");
+    if (c) return c;
+    c = el("div", "exo-seis-pop");
+    c.id = "exo-seis-pop";
+    c.hidden = true;
+    c.setAttribute("role", "status");
+    document.body.appendChild(c);
+    c.addEventListener("click", function (e) {
+      if (e.target && e.target.closest && e.target.closest(".exo-seis-pop-close")) { c.hidden = true; }
+    });
+    return c;
+  }
+  function showPopup(ev) {
+    var c = popCard();
+    c.textContent = "";
+    var head = el("div", "exo-seis-pop-head");
+    head.appendChild(el("span", null, S.fmtMag(ev.mag) + " · " + ev.place));
+    var close = el("button", "exo-seis-pop-close", "CLOSE");
+    close.type = "button";
+    close.setAttribute("aria-label", "Close earthquake details");
+    head.appendChild(close);
+    c.appendChild(head);
+    c.appendChild(el("p", "exo-seis-pop-meta", S.depthWords(ev.depthKm) + " · " + S.localTime(ev.time) + " (" + S.agoWords(ev.time, Date.now()) + ")"));
+    var act = activeTsunamiFor(ev);
+    var impact = S.impactWords(ev);
+    var tw = S.tsunamiWords(ev, act);
+    if (impact.length || tw) {
+      var line = el("p", "exo-seis-pop-meta");
+      if (ev.pager) {
+        var pb = el("span", "exo-seis-pager", "PAGER " + String(ev.pager).toUpperCase());
+        pb.setAttribute("data-pager", ev.pager);
+        line.appendChild(pb);
+        line.appendChild(document.createTextNode(" "));
+      }
+      var rest = impact.filter(function (w) { return w.indexOf("PAGER") !== 0; });
+      if (tw) rest.push(tw);
+      line.appendChild(document.createTextNode(rest.join(" · ")));
+      c.appendChild(line);
+    }
+    var a = el("a", "exo-seis-pop-link", "USGS event page");
+    a.href = ev.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+    c.appendChild(a);
+    c.hidden = false;
+  }
+  function wirePopup() {
+    if (popHandler || !viewerReady() || !window.Cesium.ScreenSpaceEventHandler) return;
+    popHandler = new window.Cesium.ScreenSpaceEventHandler(window.EXOPACE_VIEWER.scene.canvas);
+    popHandler.setInputAction(function (click) {
+      if (!layerOn) return;
+      var hit = null;
+      try { hit = window.EXOPACE_VIEWER.scene.pick(click.position); } catch (e) { hit = null; }
+      var id = hit && hit.id && typeof hit.id.id === "string" ? hit.id.id : "";
+      var c = document.getElementById("exo-seis-pop");
+      if (id.indexOf("eq:") !== 0) { if (c) c.hidden = true; return; }
+      var qid = id.slice(3);
+      var ev = ((last && last.events) || []).filter(function (x) { return x.id === qid; })[0];
+      if (ev) { selectedId = ev.id; highlight(ev.id); showPopup(ev); }
+    }, window.Cesium.ScreenSpaceEventType.LEFT_CLICK);
+  }
   function clearMarkers() {
+    var pc = document.getElementById("exo-seis-pop");
+    if (pc) pc.hidden = true;
     if (src) src.entities.removeAll();
     entities = {};
     try { if (window.EXOPACE_VIEWER) window.EXOPACE_VIEWER.scene.requestRender(); } catch (e) { /* ignore */ }
@@ -155,6 +231,12 @@
     btn.title = "USGS M4.5+ earthquakes, past 24 h · " + last.line;
     if (!panel) return;
     setText(panel.querySelector(".exo-seis-sum"), last.summary);
+    var tl = panel.querySelector(".exo-seis-tsu");
+    if (tl && T) {
+      var td = T.describe(tsu, Date.now());
+      setText(tl, td.line);
+      tl.setAttribute("data-level", td.level);
+    }
     var list = panel.querySelector(".exo-seis-list");
     if (!list) return;
     list.textContent = "";
@@ -165,7 +247,9 @@
     var now = Date.now();
     last.events.forEach(function (ev) {
       var li = el("li", "exo-seis-item");
-      li.setAttribute("data-band", S.band(ev));
+      var tsuActive = activeTsunamiFor(ev);
+      li.setAttribute("data-band", S.band(ev, !!tsuActive));
+      if (ev.pager) li.setAttribute("data-pager", ev.pager);
       var go = el("button", "exo-seis-go");
       go.type = "button";
       go.setAttribute("data-id", ev.id);
@@ -174,8 +258,22 @@
       badge.setAttribute("aria-hidden", "true");
       var text = el("span", "exo-seis-text");
       text.appendChild(el("span", "exo-seis-place", ev.place));
-      var meta = S.fmtMag(ev.mag) + " · " + S.depthWords(ev.depthKm) + " · " + S.localTime(ev.time) + " (" + S.agoWords(ev.time, now) + ")" + (ev.tsunami ? " · TSUNAMI FLAG" : "");
+      var meta = S.fmtMag(ev.mag) + " · " + S.depthWords(ev.depthKm) + " · " + S.localTime(ev.time) + " (" + S.agoWords(ev.time, now) + ")";
       text.appendChild(el("span", "exo-seis-meta", meta));
+      var impact = S.impactWords(ev);
+      var tsuWord = S.tsunamiWords(ev, tsuActive);
+      if (impact.length || tsuWord) {
+        var imp = el("span", "exo-seis-impact");
+        if (ev.pager) {
+          var pb = el("span", "exo-seis-pager", "PAGER " + String(ev.pager).toUpperCase());
+          pb.setAttribute("data-pager", ev.pager);
+          imp.appendChild(pb);
+        }
+        var rest = impact.filter(function (w) { return w.indexOf("PAGER") !== 0; });
+        if (tsuWord) rest.push(tsuWord);
+        if (rest.length) imp.appendChild(el("span", "exo-seis-impact-text", (ev.pager ? " " : "") + rest.join(" · ")));
+        text.appendChild(imp);
+      }
       go.appendChild(badge);
       go.appendChild(text);
       var link = el("a", "exo-seis-link", "USGS");

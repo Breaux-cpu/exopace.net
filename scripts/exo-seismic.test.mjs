@@ -35,6 +35,7 @@ test("normalizes the USGS GeoJSON schema into the clean event shape, newest firs
   assert.deepEqual(out.events[0], {
     id: "us7000u8jv", mag: 5.5, place: "199 km N of Palu, Indonesia", time: "2026-12-25T21:52:23.612Z",
     lat: 0.8933, lon: 119.93, depthKm: 35, tsunami: false, url: "https://earthquake.usgs.gov/earthquakes/eventpage/us7000u8jv",
+    pager: null, mmi: null, cdi: null, felt: null, sig: null,
   });
   assert.equal(out.events[2].tsunami, true);
   assert.equal(out.events[2].depthKm, 114.6);
@@ -101,7 +102,9 @@ test("descriptions format the toggle, the System row, bands and depth", () => {
   assert.equal(S.describe(null, NOW).pill, "SEISMIC —");
   assert.equal(S.band({ mag: 4.9 }), "moderate");
   assert.equal(S.band({ mag: 5.5 }), "major");
-  assert.equal(S.band({ mag: 4.6, tsunami: true }), "tsunami");
+  /* Wave 17: the USGS tsunami flag alone no longer marks the band; only a matched active Tsunami.gov bulletin does. */
+  assert.equal(S.band({ mag: 4.6, tsunami: true }), "moderate");
+  assert.equal(S.band({ mag: 4.6, tsunami: true }, true), "tsunami");
   assert.equal(S.depthWords(35), "35 km deep");
   assert.equal(S.depthWords(null), "depth unknown");
   assert.equal(S.fmtMag(5), "M5.0");
@@ -203,7 +206,7 @@ test("Pages Function serves the 5-minute edge copy and can re-sort it by magnitu
 test("service worker is v170, skips /api/seismic, and pages load the seismic scripts without banned styling", async () => {
   const fs = await import("node:fs");
   const sw = fs.readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.match(sw, /exopace-moc-v183/);
+  assert.match(sw, /exopace-moc-v184/);
   assert.match(sw, /p\.startsWith\("\/api\/seismic"\)\) return true/);
   const mission = fs.readFileSync(new URL("../mission/index.html", import.meta.url), "utf8");
   const system = fs.readFileSync(new URL("../system/index.html", import.meta.url), "utf8");

@@ -1,0 +1,63 @@
+{
+ "eventDir": "/events/PHEB/2026/12/18/26352001/1/WEPA40/",
+ "thisDocGenerated": "Fri Dec 18 13:04:35 UTC 2026",
+ "thisDoc": "/tsunami_ops_data/web/htdocs/events/json/PHEBWEPA40.json",
+ "TWCID": "PHEB",
+ "WMOID": "WEPA40",
+ "eventMagnitude": 7.2,
+ "eventMagnitudeType": "Mwp",
+ "eventDepth": 65,
+ "eventDepthType": "kilometers",
+ "eventLat": 43.779,
+ "eventLon": 147.689,
+ "originTime": "2026-12-18T12:54:45Z",
+ "bulletinIssueTime": "2026-12-18T13:04:06Z",
+ "quakeLocation": "KURIL ISLANDS",
+ "issueYear": "2026",
+ "issueMonth": "12",
+ "issueDay": "18",
+ "twcEventID": "26352001",
+ "bulletinNr": "1",
+ "rootURL": "/events/",
+ "alerts": {
+  "areaList": [
+   [
+    {
+     "twc": "PHEB",
+     "zone": "Japan",
+     "productDef": "Potential Threat",
+     "WMOID": "WEPA40",
+     "lon": 139.76666259765625,
+     "recommendedActions": " ",
+     "category": "Potential Threat",
+     "lat": 35.68333435058594,
+     "headLine": " &lt;![CDATA[ ...PTWC TSUNAMI THREAT MESSAGE... ]]&gt; "
+    }
+   ]
+  ]
+ },
+ "segments": [
+  {
+   "id": 1,
+   "category": "Potential Threat",
+   "NWSZones": "",
+   "headline": " &lt;![CDATA[ ...PTWC TSUNAMI THREAT MESSAGE... ]]&gt; ",
+   "bkp_start_location": "",
+   "bkp_start_lat": 0,
+   "bkp_start_lon": 0,
+   "bkp_end_location": "",
+   "bkp_end_lat": 0,
+   "bkp_end_lon": 0,
+   "recommendedActions": " ",
+   "productDefinition": ""
+  }
+ ],
+ "actions": [
+  {
+   "otherCenterActions": "N/A",
+   "nextActions": " N/A "
+  }
+ ],
+ "breakpointZones": [],
+ "breakpointLocations": []
+}

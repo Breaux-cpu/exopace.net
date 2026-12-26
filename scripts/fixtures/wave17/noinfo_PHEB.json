@@ -1,0 +1,35 @@
+{
+ "eventDir": "/events/PHEB/2026/11/30/26334000/2/WEPA40/",
+ "thisDocGenerated": "Mon Nov 30 04:31:18 UTC 2026",
+ "thisDoc": "/tsunami_ops_data/web/htdocs/events/json/PHEBWEPA40.json",
+ "TWCID": "PHEB",
+ "WMOID": "WEPA40",
+ "eventMagnitude": 7.4,
+ "eventMagnitudeType": "Mwp",
+ "eventDepth": 10,
+ "eventDepthType": "kilometers",
+ "eventLat": 51.769,
+ "eventLon": 177.149,
+ "originTime": "2026-11-30T03:07:41Z",
+ "bulletinIssueTime": "2026-11-30T04:31:08Z",
+ "quakeLocation": "RAT ISLANDS  ALEUTIAN ISLANDS  ALASKA",
+ "issueYear": "2026",
+ "issueMonth": "11",
+ "issueDay": "30",
+ "twcEventID": "26334000",
+ "bulletinNr": "2",
+ "rootURL": "/events/",
+ "alerts": {
+  "areaList": [
+   []
+  ]
+ },
+ "actions": [
+  {
+   "otherCenterActions": "N/A",
+   "nextActions": " N/A "
+  }
+ ],
+ "breakpointZones": [],
+ "breakpointLocations": []
+}

@@ -12,7 +12,7 @@ First open
 Accept the agreement and set a callsign. This setup cannot tap those screens. Allow location and storage when ATAK asks.
 
 Basemaps
-usgs-imagery-topo.xml    EXOpace USGS Imagery Topo
+usgs-imagery-topo.xml    EXOpace USGS Topo (USGS The National Map)
 world-imagery.xml         EXOpace World Imagery
 world-hillshade.xml       EXOpace Hillshade
 
