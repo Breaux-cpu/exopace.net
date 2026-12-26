@@ -1,9 +1,12 @@
 /* Live CelesTrak SOCRATES close approaches for /mission/, /system/ and exopace-android.
    Public CelesTrak source, no key:
    - https://celestrak.org/SOCRATES/sort-minRange.csv (~21 MB, ~187k rows, regenerated a few times a day)
-   The CSV is parsed as a stream and only the best 30 rows per sort are kept, so memory stays small
-   (holding the whole file would exceed the Worker memory limit).
-   Edge copy: 15 minutes (caches.default). The cached copy carries both orders; ?sort=prob is served from it.
+   Only the first 64 KB is fetched with Range: bytes=0-65535 (HTTP 206). sort-minRange.csv is pre-sorted by
+   minimum range ascending and sort-maxProb.csv by MAX_PROB descending, so the head holds the top 30.
+   Downloading the whole ~21 MB file timed out on Cloudflare Pages. If Range is ignored (HTTP 200), the
+   stream is stopped after ~60 valid rows.
+   count = valid rows read from that head (partial: true), not the whole file.
+   Edge copy: 15 minutes (caches.default), one per sort.
    Always answers JSON; when CelesTrak is unreachable it returns HTTP 200 with status "unavailable" so the
    browser console stays clean and the pages explain it.
    GET|HEAD /api/conjunctions             closest approach first (minRangeKm ascending)
@@ -116,16 +119,65 @@ export async function parseStream(stream) {
   return { count, minRangeKm: min, events: byRange.top, probEvents: byProb.top };
 }
 
-async function getFeed() {
+const FEED_PROB = "https://celestrak.org/SOCRATES/sort-maxProb.csv";
+const RANGE_BYTES = 65536; /* ~575 rows: far more than the top 30, and ~64 KB instead of ~21 MB */
+const EARLY_STOP_ROWS = 60;
+
+/* Reads a stream, optionally stopping once EARLY_STOP_ROWS valid rows are parsed. */
+async function readPrefix(stream, stopAfter) {
+  const reader = stream.getReader();
+  const dec = new TextDecoder();
+  let text = "";
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      text += dec.decode(value, { stream: true });
+      if (stopAfter) {
+        /* A chunk can hold far more than needed: cut to the first stopAfter + 2 lines (a quoted newline only makes the cut earlier). */
+        let idx = -1;
+        for (let k = 0, from = 0; k < stopAfter + 2; k++) { idx = text.indexOf("\n", from); if (idx < 0) break; from = idx + 1; }
+        if (idx >= 0) { try { await reader.cancel(); } catch { /* ignore */ } return { text: text.slice(0, idx + 1), complete: false }; }
+      }
+    }
+  } finally {
+    text += dec.decode();
+  }
+  return { text, complete: true };
+}
+
+function dropPartialLastLine(text) {
+  if (/\r?\n$/.test(text)) return text;
+  const nl = text.lastIndexOf("\n");
+  return nl >= 0 ? text.slice(0, nl + 1) : "";
+}
+
+/* Fetches only the head of the pre-sorted file:
+   - sort-minRange.csv is sorted by TCA_RANGE ascending, sort-maxProb.csv by MAX_PROB descending,
+     so the first 64 KB always contains the top 30 for that order.
+   - Range: bytes=0-65535 -> 206 with the head. If the server ignores Range (200), stream and stop early. */
+async function getFeed(sort) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
   try {
-    const res = await fetch(FEED, { headers: UA, signal: ctl.signal });
+    const url = sort === "prob" ? FEED_PROB : FEED;
+    const res = await fetch(url, { headers: Object.assign({}, UA, { range: "bytes=0-" + (RANGE_BYTES - 1) }), signal: ctl.signal });
     if (!res.ok || !res.body) return null;
-    const parsed = await parseStream(res.body);
+    let text, partial;
+    if (res.status === 206) {
+      text = await res.text();
+      const m = /bytes\s+(\d+)-(\d+)\/(\d+|\*)/i.exec(res.headers.get("content-range") || "");
+      partial = !(m && m[3] !== "*" && Number(m[2]) + 1 >= Number(m[3]));
+      if (partial) text = dropPartialLastLine(text);
+    } else {
+      const got = await readPrefix(res.body, EARLY_STOP_ROWS);
+      text = got.complete ? got.text : dropPartialLastLine(got.text);
+      partial = !got.complete;
+    }
+    const parsed = await parseStream(new Blob([text]).stream());
     if (!parsed) return null;
     const lm = Date.parse(res.headers.get("last-modified") || "");
-    return Object.assign(parsed, { generatedMs: Number.isFinite(lm) ? lm : null });
+    return { count: parsed.count, minRangeKm: parsed.minRangeKm, events: sort === "prob" ? parsed.probEvents : parsed.events, generatedMs: Number.isFinite(lm) ? lm : null, partial };
   } catch {
     return null;
   } finally {
@@ -142,7 +194,8 @@ function publicBody(stored, sort) {
     count: stored.count,
     minRangeKm: stored.minRangeKm,
     sort,
-    events: sort === "prob" ? (stored.probEvents || stored.events) : stored.events,
+    partial: !!stored.partial,
+    events: stored.events,
   };
   return out;
 }
@@ -165,14 +218,14 @@ export async function onRequest(ctx) {
   }
   const sort = new URL(ctx.request.url).searchParams.get("sort") === "prob" ? "prob" : "range";
   const cache = typeof caches !== "undefined" && caches.default ? caches.default : null;
-  const key = new Request(CACHE_KEY);
+  const key = new Request(sort === "prob" ? CACHE_KEY + "?sort=prob" : CACHE_KEY);
   if (cache) {
     try {
       const hit = await cache.match(key);
       if (hit) return await fromCache(hit, sort, method);
     } catch { /* cache trouble never blocks the live read */ }
   }
-  const got = await getFeed();
+  const got = await getFeed(sort);
   const now = Date.now();
   if (!got) {
     const body = Object.assign(unavailable(now), { sort });
@@ -187,7 +240,7 @@ export async function onRequest(ctx) {
     count: got.count,
     minRangeKm: got.minRangeKm,
     events: got.events,
-    probEvents: got.probEvents,
+    partial: got.partial,
   };
   const cacheRes = new Response(JSON.stringify(stored), { status: 200, headers: {
     "content-type": "application/json; charset=utf-8",

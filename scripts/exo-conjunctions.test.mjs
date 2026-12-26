@@ -120,11 +120,17 @@ test("descriptions format the CONJ button and the System row", () => {
 function csvResponse(text, status = 200) {
   return new Response(text, { status, headers: { "content-type": "application/octet-stream", "last-modified": "Fri, 25 Dec 2026 23:57:50 GMT" } });
 }
+function csvRange(text, status = 206, extra = {}) {
+  const headers = Object.assign({ "content-type": "application/octet-stream", "last-modified": "Fri, 25 Dec 2026 23:57:50 GMT" }, extra);
+  if (status === 206 && !headers["content-range"]) headers["content-range"] = "bytes 0-" + (text.length - 1) + "/21234854";
+  return new Response(text, { status, headers });
+}
+const PROB_CSV = [HEADER, ROWS[0], ROWS[2], ROWS[1], ROWS[3]].join("\n") + "\n";
 
 test("Pages Function streams live CSV into normalized JSON with cache and CORS headers; HEAD has no body", async () => {
   const real = globalThis.fetch;
   let calls = 0;
-  globalThis.fetch = async (url) => { calls++; assert.equal(url, "https://celestrak.org/SOCRATES/sort-minRange.csv"); return csvResponse(CSV); };
+  globalThis.fetch = async (url, init) => { calls++; assert.equal(url, "https://celestrak.org/SOCRATES/sort-minRange.csv"); assert.equal(init.headers.range, "bytes=0-65535"); return csvRange(CSV); };
   try {
     const res = await onRequest({ request: new Request("https://exopace.net/api/conjunctions"), waitUntil() {} });
     assert.equal(res.status, 200);
@@ -139,6 +145,7 @@ test("Pages Function streams live CSV into normalized JSON with cache and CORS h
     assert.equal(body.sort, "range");
     assert.equal(body.probEvents, undefined);
     assert.equal(body.events[0].norad2, "100157");
+    assert.equal(body.partial, true);
     const head = await onRequest({ request: new Request("https://exopace.net/api/conjunctions", { method: "HEAD" }), waitUntil() {} });
     assert.equal(head.status, 200);
     assert.equal(await head.text(), "");
@@ -175,7 +182,7 @@ test("Pages Function answers HTTP 200 unavailable JSON when CelesTrak fails", as
   }
 });
 
-test("Pages Function serves the 15-minute edge copy and the probability order from it", async () => {
+test("Pages Function serves the 15-minute edge copy per sort", async () => {
   const real = globalThis.fetch;
   const store = new Map();
   globalThis.caches = { default: {
@@ -183,7 +190,7 @@ test("Pages Function serves the 15-minute edge copy and the probability order fr
     async put(k, v) { store.set(k.url, v); },
   } };
   let calls = 0;
-  globalThis.fetch = async () => { calls++; return csvResponse(CSV); };
+  globalThis.fetch = async (url) => { calls++; return csvRange(url.includes("sort-maxProb") ? PROB_CSV : CSV); };
   try {
     const waits = [];
     const first = await onRequest({ request: new Request("https://exopace.net/api/conjunctions"), waitUntil(p) { waits.push(p); } });
@@ -203,17 +210,17 @@ test("Pages Function serves the 15-minute edge copy and the probability order fr
     const head = await onRequest({ request: new Request("https://exopace.net/api/conjunctions?sort=prob", { method: "HEAD" }), waitUntil() {} });
     assert.equal(head.status, 200);
     assert.equal(await head.text(), "");
-    assert.equal(calls, 1);
+    assert.equal(calls, 2);
   } finally {
     globalThis.fetch = real;
     delete globalThis.caches;
   }
 });
 
-test("service worker is v165, skips /api/conjunctions, and pages load the scripts without banned styling", async () => {
+test("service worker is v166, skips /api/conjunctions, and pages load the scripts without banned styling", async () => {
   const fs = await import("node:fs");
   const sw = fs.readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.match(sw, /exopace-moc-v165/);
+  assert.match(sw, /exopace-moc-v166/);
   assert.match(sw, /p\.startsWith\("\/api\/conjunctions"\)\) return true/);
   const mission = fs.readFileSync(new URL("../mission/index.html", import.meta.url), "utf8");
   const system = fs.readFileSync(new URL("../system/index.html", import.meta.url), "utf8");
@@ -228,4 +235,36 @@ test("service worker is v165, skips /api/conjunctions, and pages load the script
     assert.doesNotMatch(src, /font-family:[^;]*Inter|purple/i);
   }
   assert.doesNotMatch(mission, /font-family:[^;"]*Inter|purple/i);
+});
+
+test("Range prefix drops the cut-off last line, and a 200 fallback stops early", async () => {
+  const real = globalThis.fetch;
+  try {
+    const cut = CSV + "55555,CUT OFF MID";
+    globalThis.fetch = async () => csvRange(cut, 206, { "content-range": "bytes 0-65535/21234854" });
+    let res = await onRequest({ request: new Request("https://exopace.net/api/conjunctions"), waitUntil() {} });
+    let body = await res.json();
+    assert.equal(body.status, "live");
+    assert.equal(body.count, 4);
+    assert.equal(body.partial, true);
+
+    const many = [HEADER];
+    for (let i = 0; i < 400; i++) many.push(String(3000 + i) + ",A,1," + String(4000 + i) + ",B,1,2026-12-27 00:00:00," + (i / 10).toFixed(1) + ",1,0.01,0");
+    globalThis.fetch = async () => csvRange(many.join("\n") + "\n", 200);
+    res = await onRequest({ request: new Request("https://exopace.net/api/conjunctions"), waitUntil() {} });
+    body = await res.json();
+    assert.equal(body.status, "live");
+    assert.equal(body.partial, true);
+    assert.ok(body.count >= 60 && body.count < 400, "stopped early, read " + body.count);
+    assert.equal(body.events.length, 30);
+    assert.equal(body.events[0].minRangeKm, 0);
+
+    globalThis.fetch = async (url) => { assert.equal(url, "https://celestrak.org/SOCRATES/sort-maxProb.csv"); return csvRange(PROB_CSV); };
+    res = await onRequest({ request: new Request("https://exopace.net/api/conjunctions?sort=prob"), waitUntil() {} });
+    body = await res.json();
+    assert.equal(body.sort, "prob");
+    assert.deepEqual(body.events.map((e) => e.maxProb), [1, 0.05, 0.0012, 0.00001]);
+  } finally {
+    globalThis.fetch = real;
+  }
 });
