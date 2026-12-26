@@ -25,6 +25,7 @@
         inflight = null;
         last = A.describe(data, Date.now());
         last.raw = data;
+        window.EXO_ALERTS_DATA = data;
         paint();
         return last;
       });
@@ -215,7 +216,7 @@
     panel.style.maxHeight = Math.max(160, Math.round(window.innerHeight - r.bottom - 12)) + "px";
   }
   function closeOthers() {
-    [["exo-swx-panel", "exo-swx"], ["exo-seis-panel", "exo-seis"], ["exo-conj-panel", "exo-conj"], ["exo-haz-panel", "exo-haz"]].forEach(function (pair) {
+    [["exo-swx-panel", "exo-swx"], ["exo-seis-panel", "exo-seis"], ["exo-conj-panel", "exo-conj"], ["exo-haz-panel", "exo-haz"], ["exo-lnch-panel", "exo-lnch"], ["exo-volc-panel", "exo-volc"]].forEach(function (pair) {
       var p = document.getElementById(pair[0]);
       if (p && !p.hidden) {
         p.hidden = true;

@@ -1,0 +1,101 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, writeFileSync, unlinkSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const TAK = require("../assets/exo-tak-zip.js");
+const root = join(import.meta.dirname, "..");
+
+test("IEEE 802.3 CRC-32 matches standard check value 0xcbf43926", () => {
+  assert.equal(TAK.crc32("123456789"), 0xcbf43926);
+});
+
+test("ringCentroid computes true centroid and handles antimeridian-crossing rings", () => {
+  const box = [[8, 18], [12, 18], [12, 22], [8, 22], [8, 18]];
+  const c1 = TAK.ringCentroid(box);
+  assert.ok(Math.abs(c1.lon - 10) < 0.01, "expected lon ~10, got " + c1.lon);
+  assert.ok(Math.abs(c1.lat - 20) < 0.01, "expected lat ~20, got " + c1.lat);
+
+  const anti = [[179, -18], [-179, -18], [-179, -16], [179, -16], [179, -18]];
+  const c2 = TAK.ringCentroid(anti);
+  assert.ok(Math.abs(c2.lon) > 179.5, "expected antimeridian lon near +/-180, got " + c2.lon);
+  assert.ok(Math.abs(c2.lat - (-17)) < 0.01, "expected lat ~-17, got " + c2.lat);
+});
+
+test("buildStoredZip writes valid method-0 UTF-8 ZIP verified by unzip -t", () => {
+  const bytes = TAK.buildStoredZip([
+    { name: "MANIFEST/manifest.xml", data: '<MissionPackageManifest version="2"/>' },
+    { name: "cot/Kīlauea-火山.cot", data: "<event/>" },
+  ], new Date("2026-12-26T03:00:00Z"));
+
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  assert.equal(dv.getUint32(0, true), 0x04034b50);
+  assert.equal(dv.getUint16(6, true), 0x0800);
+  assert.equal(dv.getUint16(8, true), 0);
+
+  const tmp = join(tmpdir(), "exopace-tak-utf8-test.zip");
+  writeFileSync(tmp, bytes);
+  try {
+    const out = execFileSync("unzip", ["-t", tmp], { encoding: "utf8" });
+    assert.match(out, /No errors detected/);
+  } finally {
+    try { unlinkSync(tmp); } catch (e) { /* ignore */ }
+  }
+});
+
+test("buildTakPackage emits valid MANIFEST/manifest.xml + 12-field CoT v2.0 entries verified by unzip -t", () => {
+  const pkg = TAK.buildTakPackage({
+    now: Date.parse("2026-12-26T03:00:00Z"),
+    observer: { lat: 35.3418, lon: -89.897, callsign: "EXOPACE-GS" },
+    target: { kind: "sat", id: "25544", name: "ISS (ZARYA)", lat: 21.5, lon: -45.2, altKm: 420 },
+    alerts: [{ id: "gdacs-1", title: "Volcano Alert", lat: 10.4, lon: 123.1, source: "GDACS", severity: "ORANGE" }],
+    hazards: [{ id: "eonet-1", title: "Wildfire Alpha", lat: 34.1, lon: -118.4, categoryTitle: "Wildfires" }],
+    quakes: [{ id: "us-1", mag: 5.4, place: "Tonga", lat: -20.1, lon: -174.5 }],
+    sigmets: [
+      { id: "s1", kind: "SIGMET", hazard: "TURB", firId: "KZLA", ring: [[-120, 33], [-116, 33], [-116, 36], [-120, 36]] },
+      { id: "i1", kind: "ISIGMET", hazard: "VA", firId: "NFFF", ring: [[179, -18], [-179, -18], [-179, -16], [179, -16]] },
+    ],
+    volcanoes: [{ vnum: "311120", name: "Great Sitkin", colorCode: "ORANGE", alertLevel: "WATCH", region: "Alaska (AVO)", lat: 52.0765, lon: -176.1109, synopsis: "Slow lava eruption" }],
+    launches: [{ id: "f9-15-21", name: "Falcon 9 | Starlink 15-21", rocket: "Falcon 9", padName: "SLC-4E", lat: 34.632, lon: -120.611, net: "2026-12-26T20:00:00Z", statusAbbrev: "Go" }],
+  });
+
+  assert.equal(pkg.entries[0], "MANIFEST/manifest.xml");
+  assert.equal(pkg.cotCount, 9);
+  assert.match(pkg.manifestXml, /<MissionPackageManifest version="2">/);
+  assert.match(pkg.manifestXml, /onReceiveImport" value="true"/);
+  for (const name of pkg.entries.slice(1)) {
+    assert.ok(pkg.manifestXml.includes('zipEntry="' + name + '"'), "manifest missing " + name);
+  }
+
+  const tmp = join(tmpdir(), "exopace-tak-pkg-test.zip");
+  writeFileSync(tmp, pkg.bytes);
+  try {
+    const testOut = execFileSync("unzip", ["-t", tmp], { encoding: "utf8" });
+    assert.match(testOut, /No errors detected/);
+
+    for (const entry of pkg.entries.slice(1)) {
+      const xml = execFileSync("unzip", ["-p", tmp, entry], { encoding: "utf8" });
+      for (const attr of ["version=", "uid=", "type=", "how=", "time=", "start=", "stale=", "lat=", "lon=", "hae=", "ce=", "le="]) {
+        assert.ok(xml.includes(attr), entry + " missing CoT attribute " + attr);
+      }
+      assert.doesNotMatch(xml, /type="b-a-o-can"/);
+      assert.doesNotMatch(xml, /type="a-u-P"/);
+      if (entry.includes("SIGMET-i1")) {
+        const m = xml.match(/lon="([^"]+)"/);
+        assert.ok(m && Math.abs(Number(m[1])) > 179.5, "VA SIGMET centroid should be near antimeridian, got " + (m && m[1]));
+      }
+    }
+  } finally {
+    try { unlinkSync(tmp); } catch (e) { /* ignore */ }
+  }
+});
+
+test("Mission wires #exo-pill-tak-zip next to #exo-pill-cot with matching accessible name", () => {
+  const mission = readFileSync(join(root, "mission/index.html"), "utf8");
+  assert.match(mission, /id="exo-pill-tak-zip"[^>]*aria-label="TAK \.ZIP · Download ATAK Data Package">TAK \.ZIP<\/button>/);
+  assert.match(mission, /\/assets\/exo-tak-zip\.js/);
+});
