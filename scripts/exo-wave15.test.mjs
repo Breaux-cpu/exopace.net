@@ -372,3 +372,18 @@ test("wave15: sw.js, mission/index.html wiring, and zero purple/Inter/stars bran
     assert.ok(!/\bstarfield\b|\bstars\b/i.test(txt), rel + " must not reference stars");
   }
 });
+
+import vm from "node:vm";
+test("wave15: every browser asset parses cleanly without syntax errors", () => {
+  const browserAssets = [
+    "assets/exo-marine-zones.js",
+    "assets/exo-marine-warnings.js",
+    "assets/exo-marine-warnings-ui.js",
+    "assets/exo-vaac.js",
+    "assets/exo-volcanoes-ui.js",
+  ];
+  for (const rel of browserAssets) {
+    const code = fs.readFileSync(path.join(ROOT, rel), "utf8");
+    assert.doesNotThrow(() => new vm.Script(code, { filename: rel }), rel + " must parse cleanly");
+  }
+});
