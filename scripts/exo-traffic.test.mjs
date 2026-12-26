@@ -30,6 +30,6 @@ test("mission.js and exo-layout.js avoid startup forced-layout resize stalls", (
   assert.match(layoutJs, /requestAnimationFrame\(centre\)/);
 });
 
-test("service worker cache is bumped to exopace-moc-v169", () => {
-  assert.match(sw, /const CACHE = "exopace-moc-v169";/);
+test("service worker cache is bumped to exopace-moc-v170", () => {
+  assert.match(sw, /const CACHE = "exopace-moc-v170";/);
 });
