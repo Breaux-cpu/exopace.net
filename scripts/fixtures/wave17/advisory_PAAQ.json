@@ -1,0 +1,95 @@
+{
+ "eventDir": "/events/PAAQ/2026/11/30/tpaoox/3/WEAK51/",
+ "thisDocGenerated": "Mon Nov 30 04:16:37 UTC 2026",
+ "thisDoc": "/tsunami_ops_data/web/htdocs/events/json/PAAQWEAK51.json",
+ "TWCID": "PAAQ",
+ "WMOID": "WEAK51",
+ "eventMagnitude": 7.4,
+ "eventMagnitudeType": "Mwp",
+ "eventDepth": 10,
+ "eventDepthType": "kilometers",
+ "eventLat": 51.77,
+ "eventLon": 177.15,
+ "originTime": "2026-11-30T03:07:41 UTC",
+ "bulletinIssueTime": "2026-11-30T04:15:59Z",
+ "quakeLocation": "65 miles SE of Buldir I., Alaska",
+ "issueYear": "2026",
+ "issueMonth": "11",
+ "issueDay": "30",
+ "twcEventID": "tpaoox",
+ "bulletinNr": "3",
+ "rootURL": "/events/",
+ "alerts": {
+  "areaList": [
+   [
+    {
+     "twc": "PAAQ",
+     "bkp_start_location": "Samalga Pass, Alaska (30 miles SW of Nikolski)",
+     "bkp_start_lon": -169.46499633789062,
+     "bkp_end_lat": 52.849998474121094,
+     "bkp_end_location": "Attu, Alaska",
+     "bkp_start_lat": 52.750999450683594,
+     "bkp_end_lon": 173.2169952392578,
+     "productDef": "Tsunami advisories mean that a tsunami capable of producing  strong currents or waves dangerous to people in or very near the  water is expected.  Significant widespread inundation  is not expected for areas under an advisory.  Currents may be  hazardous to swimmers, boats, and coastal structures and may  continue for several hours after the initial wave arrival.  ",
+     "WMOID": "WEAK51",
+     "category": "Advisory",
+     "headLine": " A tsunami Advisory is now in effect which includes the coastal areas of Alaska from Samalga Pass, Alaska (30 miles SW of Nikolski) to Attu, Alaska.  "
+    }
+   ]
+  ]
+ },
+ "segments": [
+  {
+   "id": 1,
+   "category": "Advisory",
+   "NWSZones": "AKZ787-795-791-300545-",
+   "headline": "A tsunami Advisory is now in effect which includes the coastal areas of Alaska from Samalga Pass, Alaska (30 miles SW of Nikolski) to Attu, Alaska.",
+   "bkp_start_location": "Samalga Pass, Alaska (30 miles SW of Nikolski)",
+   "bkp_start_lat": 52.751,
+   "bkp_start_lon": -169.465,
+   "bkp_end_location": "Attu, Alaska",
+   "bkp_end_lat": 52.85,
+   "bkp_end_lon": 173.217,
+   "recommendedActions": "Actions to protect human life and property willvary within tsunami advisory areas.If you are in a tsunami advisory area: * Move out of the water, off the beach, and away from harbors, marinas, bays, and inlets. * Be alert to and follow instructions from your local emergency officials because they may have more detailed or specific information for your location. * If you feel a strong earthquake or extended ground rolling take immediate protective actions such as moving inland and/or uphill preferably by foot. * Boat operators:   * Where time and conditions permit, move your boat out to sea to a depth of at least 180 feet.   * If at sea avoid entering shallow water, harbors, marinas, bays, and inlets to avoid floating and submerged debris, and strong currents. * Do not go to the shore to observe the tsunami. * Do not return to the coast until local emergency officials indicate it is safe to do so.",
+   "productDefinition": "Tsunami advisories mean that a tsunami capable of producing strong currents or waves dangerous to people in or very near the water is expected.  Significant widespread inundation is not expected for areas under an advisory.  Currents may be hazardous to swimmers, boats, and coastal structures and may continue for several hours after the initial wave arrival. "
+  }
+ ],
+ "actions": [
+  {
+   "otherCenterActions": "Pacific coastal regions outside California, Oregon, Washington, British Columbia, and Alaska should refer to the Pacific Tsunami Warning Center messages for information on this event at tsunami.gov. ",
+   "nextActions": "Additional Information and Next Update:  * The tsunami message will remain in effect until further notice.  * Refer to the internet site tsunami.gov for more information. * This message will be updated in 60 minutes or sooner if the situation warrants. "
+  }
+ ],
+ "breakpointZones": [],
+ "breakpointLocations": [],
+ "observations": [
+  {
+   "id": 1,
+   "locationName": "DART 21414",
+   "locationCountry": "United States",
+   "siteSegmentID": 0,
+   "lat": "48.948",
+   "lon": "178.266",
+   "observedMaxTime": "",
+   "observedPosAmplitude": "0.0",
+   "observedPosAmplitudeUnits": "feet",
+   "predictedPosAmplitude": "0.0",
+   "predictedPosAmplitudeUnits": "feet",
+   "predictedArrivalTime": "2026-11-30T03:30:00Z"
+  },
+  {
+   "id": 2,
+   "locationName": "Amchitka Pass",
+   "locationCountry": "United States",
+   "siteSegmentID": 1,
+   "lat": "51.306",
+   "lon": "-179.797",
+   "observedMaxTime": "",
+   "observedPosAmplitude": "0.0",
+   "observedPosAmplitudeUnits": "feet",
+   "predictedPosAmplitude": "0.0",
+   "predictedPosAmplitudeUnits": "feet",
+   "predictedArrivalTime": "2026-11-30T03:30:00Z"
+  }
+ ]
+}

@@ -26,6 +26,23 @@
     return Number.isFinite(d.getTime()) ? d.toISOString() : null;
   }
 
+  var PAGER = { green: 1, yellow: 1, orange: 1, red: 1 };
+  function pagerOf(v) {
+    var s = typeof v === "string" ? v.trim().toLowerCase() : "";
+    return PAGER[s] ? s : null;
+  }
+  /* MMI / CDI are intensities on the 0-10(+ ) scale; anything outside 0-12 is dropped. */
+  function intensity(v) {
+    var n = num(v);
+    if (n == null || n < 0 || n > 12) return null;
+    return round(n, 1);
+  }
+  function count(v) {
+    var n = num(v);
+    if (n == null || n < 0) return null;
+    return Math.round(n);
+  }
+
   function unavailable(now) {
     return { status: "unavailable", source: "USGS", updatedAt: iso(now) || null, count: 0, maxMag: null, events: [] };
   }
@@ -53,6 +70,11 @@
       depthKm: depth == null ? null : round(depth, 1),
       tsunami: p.tsunami === 1 || p.tsunami === true,
       url: url,
+      pager: pagerOf(p.alert),
+      mmi: intensity(p.mmi),
+      cdi: intensity(p.cdi),
+      felt: count(p.felt),
+      sig: count(p.sig),
     };
   }
 
@@ -89,10 +111,31 @@
     return m == null ? "—" : "M" + Number(m).toFixed(1);
   }
 
-  /* Marker colour band: amber below M5.5, red at M5.5 and above, bright red for tsunami-flagged events. */
-  function band(ev) {
-    if (ev && ev.tsunami) return "tsunami";
+  /* Marker colour band: amber below M5.5, red at M5.5 and above or PAGER orange/red.
+     The USGS tsunami flag alone does not raise the band: USGS says the flag "does not indicate if a
+     tsunami actually did or will exist". It becomes "tsunami" only when NOAA Tsunami.gov has an active
+     warning/advisory/watch/potential threat matched to this event (see exo-tsunami.js matchEvent). */
+  function band(ev, tsunamiActive) {
+    if (ev && tsunamiActive) return "tsunami";
+    if (ev && (ev.pager === "orange" || ev.pager === "red")) return "major";
     return ev && ev.mag >= 5.5 ? "major" : "moderate";
+  }
+
+  /* Impact words for the drawer and globe card: PAGER badge text, MMI, felt count. */
+  function impactWords(ev) {
+    if (!ev) return [];
+    var out = [];
+    if (ev.pager) out.push("PAGER " + String(ev.pager).toUpperCase());
+    if (ev.mmi != null) out.push("MMI " + Number(ev.mmi).toFixed(1));
+    if (ev.felt != null && ev.felt > 0) out.push("felt " + ev.felt);
+    return out;
+  }
+
+  /* Honest wording for the USGS tsunami flag. active = matched Tsunami.gov bulletin or null. */
+  function tsunamiWords(ev, active) {
+    if (active && active.category) return "Tsunami " + (active.category === "Potential Threat" ? "potential threat" : String(active.category).toLowerCase()) + " in effect (" + active.center + ") — Tsunami.gov";
+    if (ev && ev.tsunami) return "USGS tsunami flag — check Tsunami.gov";
+    return "";
   }
 
   function ageWords(s) {
@@ -157,6 +200,6 @@
   return {
     MAX_EVENTS: MAX_EVENTS, STALE_AFTER_S: STALE_AFTER_S,
     normalize: normalize, sortEvents: sortEvents, unavailable: unavailable, describe: describe,
-    fmtMag: fmtMag, band: band, ageWords: ageWords, agoWords: agoWords, localTime: localTime, depthWords: depthWords,
+    fmtMag: fmtMag, band: band, impactWords: impactWords, tsunamiWords: tsunamiWords, ageWords: ageWords, agoWords: agoWords, localTime: localTime, depthWords: depthWords,
   };
 });
