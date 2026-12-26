@@ -346,7 +346,7 @@ test("api/vaac: labels Americas coverage, drops ended advisories, and serves KV 
 
 test("wave15: sw.js, mission/index.html wiring, and zero purple/Inter/stars brand compliance", () => {
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert.match(sw, /const CACHE = "exopace-moc-v184"/);
+  assert.match(sw, /const CACHE = "exopace-moc-v185"/);
   assert.ok(sw.includes('p.startsWith("/api/marine-warnings")'));
   assert.ok(sw.includes('p.startsWith("/api/vaac")'));
 

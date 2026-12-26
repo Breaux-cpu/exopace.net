@@ -122,7 +122,7 @@ assert(meshM.icons.some((i) => String(i.purpose).includes("maskable")), "Radio m
 const mocSw = read("sw.js");
 const meshSw = read("mesh/sw.js");
 assert(mocSw.includes('"/mesh"') && mocSw.includes('"/radio"'), "MOC SW skips /mesh/ and /radio/");
-assert(mocSw.includes("/cesium/"), "MOC SW skips /cesium/");
+assert(mocSw.includes("/cesium/") && mocSw.includes("precacheBoot"), "MOC SW precaches /cesium/ for offline Mission boot");
 assert(mocSw.includes('p === "/env.js"') && !/const ASSETS = \[[^\]]*"\/env\.js"/.test(mocSw), "MOC SW no-stores env.js and does not pin it");
 assert(/exopace-moc-v(\d+)/.test(mocSw) && Number(mocSw.match(/exopace-moc-v(\d+)/)[1]) >= 155, "MOC SW cache bumped");
 {
@@ -178,7 +178,7 @@ assert(mocSw.includes('p === "/index.html"') && mocSw.includes('p === "/"'), "MO
 assert(read("mission/index.html").includes("z-index: 200") && read("mission/index.html").includes("transitionend"), "splash eats taps until fade hides it");
 assert(meshSw.includes("location.origin"), "Radio SW same-origin only");
 assert(meshSw.includes('k.startsWith("exopace-mesh")') && mocSw.includes('k.startsWith("exopace-moc")'), "Mesh and MOC SWs only delete their own old caches, never Field Maps or DEM caches");
-assert(meshSw.includes("exopace-mesh-v94"), "Radio SW cache bumped");
+assert(meshSw.includes("exopace-mesh-v95"), "Radio SW cache bumped");
 {
   const mh = read("mesh/index.html"), ma = read("mesh/app.js");
   assert(mh.includes('src="peertracks.js?v=1"') && ma.includes("ExoPeerTracks.gpx(S.peerTracks") && ma.includes('"peer:" + id'), "Mesh keeps peer position history on this phone and adds it to EXPORT GPX");

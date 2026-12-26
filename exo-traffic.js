@@ -1389,6 +1389,32 @@
     });
   }
 
+  /* G-AIRMET (CONUS) + TAF: NOAA Aviation Weather Center. Code loads on first use. */
+  let gairmetOn = false;
+  let tafOn = false;
+  let gavLoad = null;
+  function gavwx(which) {
+    if (!gavLoad) {
+      gavLoad = new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = "/assets/exo-gairmet-ui.js?v=1";
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
+    gavLoad.then(() => {
+      const ui = window.EXO_GAIRMET_UI;
+      if (!ui) return;
+      if (which === "g") ui.setGairmet(gairmetOn);
+      else ui.setTaf(tafOn);
+    }, () => {
+      gavLoad = null;
+      const status = document.getElementById(which === "g" ? "exo-gairmet-status" : "exo-taf-status");
+      if (status) status.textContent = (which === "g" ? "G-AIRMET" : "TAF") + " did not load (no connection). Turn it off and on to retry.";
+    });
+  }
+
   /* BALLOONS: SondeHub weather balloons. Its code (assets/exo-sondes.js) is fetched only the
      first time someone turns it on. */
   function sondes(next) {
@@ -1541,6 +1567,16 @@
         airspace(airspOn);
         return airspOn;
       }, false),
+      button("G-AIRMET", () => {
+        gairmetOn = !gairmetOn;
+        gavwx("g");
+        return gairmetOn;
+      }, false),
+      button("TAF", () => {
+        tafOn = !tafOn;
+        gavwx("t");
+        return tafOn;
+      }, false),
       button("BALLOONS", () => {
         sondeOn = !sondeOn;
         paintLegend();
@@ -1574,7 +1610,15 @@
     sondeStatus.id = "exo-sonde-status";
     sondeStatus.setAttribute("role", "status");
     sondeStatus.setAttribute("aria-live", "polite");
-    bar.append(row, legend, avwxStatus, airspStatus, sondeStatus);
+    const gairmetStatus = document.createElement("p");
+    gairmetStatus.id = "exo-gairmet-status";
+    gairmetStatus.setAttribute("role", "status");
+    gairmetStatus.setAttribute("aria-live", "polite");
+    const tafStatus = document.createElement("p");
+    tafStatus.id = "exo-taf-status";
+    tafStatus.setAttribute("role", "status");
+    tafStatus.setAttribute("aria-live", "polite");
+    bar.append(row, legend, avwxStatus, airspStatus, sondeStatus, gairmetStatus, tafStatus);
     const card = document.createElement("div");
     card.id = "exo-craft";
     card.hidden = true;

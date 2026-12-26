@@ -206,7 +206,7 @@ main#exo-main > #root { position: absolute !important; inset: 0; height: auto !i
 #exo-radar-time, #exo-radar-live { flex: none; font: 500 11px/1 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .06em; color: var(--mi-cyan); white-space: nowrap; }
 #exo-legend { white-space: normal !important; font-size: 11px !important; color: var(--mi-mut) !important; text-shadow: 0 1px 2px #000; }
 #exo-locate { position: absolute !important; left: auto !important; top: auto !important; z-index: 8 !important; color: var(--mi-ink); }
-#exo-craft, #exo-storm, #exo-avwx, #exo-airsp, #exo-sonde {
+#exo-craft, #exo-storm, #exo-avwx, #exo-airsp, #exo-sonde, #exo-gairmet, #exo-taf {
   left: var(--mi-g) !important; right: auto !important; z-index: 10 !important;
   border-radius: 2px !important; border-color: var(--mi-line-strong) !important;
   background: var(--mi-glass-solid) !important;
@@ -363,7 +363,7 @@ main#exo-main > #root { position: absolute !important; inset: 0; height: auto !i
 
   /* One surface at a time: an open sheet or STATION hides the cards it would cover. */
   body[data-mi-open] .hud .dossier, body[data-mi-open] .hud .zoom, body[data-mi-open] #globe .cesium-viewer-bottom,
-body[data-mi-open] #exo-craft, body[data-mi-open] #exo-storm, body[data-mi-open] #exo-avwx, body[data-mi-open] #exo-airsp, body[data-mi-open] #exo-sonde { display: none !important; }
+body[data-mi-open] #exo-craft, body[data-mi-open] #exo-storm, body[data-mi-open] #exo-avwx, body[data-mi-open] #exo-airsp, body[data-mi-open] #exo-sonde, body[data-mi-open] #exo-gairmet, body[data-mi-open] #exo-taf { display: none !important; }
   .hud:has(.station) .dossier { display: none !important; }
 
   #globe .cesium-viewer-bottom {
@@ -373,7 +373,7 @@ body[data-mi-open] #exo-craft, body[data-mi-open] #exo-storm, body[data-mi-open]
     max-width: calc(100% - (var(--mi-g) + var(--mi-sl)) - (var(--mi-g) + var(--mi-sr)) - 128px);
   }
   #exo-install { left: auto !important; right: calc(var(--mi-g) + var(--mi-sr)) !important; transform: none !important; bottom: calc(var(--mi-b2) + var(--exo-dock-real, calc(var(--exo-dock-h) + var(--exo-sab)))) !important; }
-#exo-craft, #exo-storm, #exo-avwx, #exo-airsp, #exo-sonde { left: var(--mi-g) !important; right: var(--mi-g) !important; bottom: calc(var(--mi-b2) + var(--mi-t) + var(--mi-s)) !important; max-height: calc(100% - var(--mi-row2) - var(--mi-b2) - var(--mi-t) - var(--mi-s)) !important; max-width: none !important; }
+#exo-craft, #exo-storm, #exo-avwx, #exo-airsp, #exo-sonde, #exo-gairmet, #exo-taf { left: var(--mi-g) !important; right: var(--mi-g) !important; bottom: calc(var(--mi-b2) + var(--mi-t) + var(--mi-s)) !important; max-height: calc(100% - var(--mi-row2) - var(--mi-b2) - var(--mi-t) - var(--mi-s)) !important; max-width: none !important; }
 }
 
 /* ---------- side panel: phone landscape, Fold inner, tablets ---------- */
@@ -407,7 +407,7 @@ body[data-mi-open] #exo-craft, body[data-mi-open] #exo-storm, body[data-mi-open]
   }
   #globe .cesium-viewer-bottom { right: calc(var(--mi-g) + var(--mi-sr)) !important; bottom: var(--mi-b1) !important; width: 158px; }
   #exo-install { left: auto !important; right: calc(var(--mi-g) + var(--mi-sr) + 158px + var(--mi-s)) !important; transform: none !important; bottom: calc(var(--mi-b1) + var(--exo-dock-real, calc(var(--exo-dock-h) + var(--exo-sab)))) !important; }
-#exo-craft, #exo-storm, #exo-avwx, #exo-airsp, #exo-sonde { left: auto !important; right: calc(var(--mi-g) + var(--mi-t) + 6px + var(--mi-g) + var(--mi-sr)) !important; top: auto !important; bottom: calc(var(--mi-b1) + var(--mi-t) + var(--mi-s)) !important; max-width: min(340px, calc(var(--mi-right) - var(--mi-t) - 6px - 2 * var(--mi-g))) !important; max-height: calc(100% - var(--mi-row2) - var(--mi-b1) - var(--mi-t) - var(--mi-s)) !important; }
+#exo-craft, #exo-storm, #exo-avwx, #exo-airsp, #exo-sonde, #exo-gairmet, #exo-taf { left: auto !important; right: calc(var(--mi-g) + var(--mi-t) + 6px + var(--mi-g) + var(--mi-sr)) !important; top: auto !important; bottom: calc(var(--mi-b1) + var(--mi-t) + var(--mi-s)) !important; max-width: min(340px, calc(var(--mi-right) - var(--mi-t) - 6px - 2 * var(--mi-g))) !important; max-height: calc(100% - var(--mi-row2) - var(--mi-b1) - var(--mi-t) - var(--mi-s)) !important; }
 }
 /* Short landscape: tighter rows, a slimmer bar, and only home + north on the capsule. */
 @media (max-height: 500px) {
@@ -459,7 +459,7 @@ body[data-mi-open] #exo-craft, body[data-mi-open] #exo-storm, body[data-mi-open]
   #globe .cesium-viewer-bottom { right: var(--mi-g) !important; bottom: calc(var(--mi-b1) + 3px) !important; width: 180px; }
   #exo-traffic { left: var(--mi-g) !important; right: calc(var(--mi-g) + var(--mi-t) + 6px + var(--mi-g)) !important; bottom: var(--mi-b2) !important; }
   #exo-legend { white-space: normal !important; max-width: 470px; }
-#exo-craft, #exo-storm, #exo-avwx, #exo-airsp, #exo-sonde { left: auto !important; right: calc(var(--mi-g) + var(--mi-t) + 6px + var(--mi-g)) !important; bottom: var(--mi-top-of-stack) !important; max-height: calc(100% - var(--mi-row2) - var(--mi-top-of-stack)) !important; }
+#exo-craft, #exo-storm, #exo-avwx, #exo-airsp, #exo-sonde, #exo-gairmet, #exo-taf { left: auto !important; right: calc(var(--mi-g) + var(--mi-t) + 6px + var(--mi-g)) !important; bottom: var(--mi-top-of-stack) !important; max-height: calc(100% - var(--mi-row2) - var(--mi-top-of-stack)) !important; }
 }
 /* Between 1100 and ~1360 the time capsule centred would meet the camera rail. */
 @media (min-width: 1100px) and (max-width: 1359px) and (min-height: 501px) {
@@ -518,8 +518,8 @@ body[data-mi-open] #exo-craft, body[data-mi-open] #exo-storm, body[data-mi-open]
 .hud .station .mi-ics .btn[disabled] { opacity: 0.6; }
 
 /* AIRPORT WX (exo-avwx.js): report card and the status line under the legend. */
-#exo-avwx, #exo-airsp, #exo-sonde { position: absolute; bottom: calc(210px + env(safe-area-inset-bottom)); max-width: min(340px, calc(100vw - 28px)); max-height: min(60vh, 520px); overflow: auto; padding: 10px 12px; border: 1px solid var(--mi-line-strong); color: var(--mi-ink, #e6ebf0); font: 12px/1.4 "IBM Plex Sans", system-ui, sans-serif; }
-#exo-avwx[hidden], #exo-airsp[hidden], #exo-sonde[hidden] { display: none !important; }
+#exo-avwx, #exo-airsp, #exo-sonde, #exo-gairmet, #exo-taf { position: absolute; bottom: calc(210px + env(safe-area-inset-bottom)); max-width: min(340px, calc(100vw - 28px)); max-height: min(60vh, 520px); overflow: auto; padding: 10px 12px; border: 1px solid var(--mi-line-strong); color: var(--mi-ink, #e6ebf0); font: 12px/1.4 "IBM Plex Sans", system-ui, sans-serif; }
+#exo-avwx[hidden], #exo-airsp[hidden], #exo-sonde[hidden], #exo-gairmet[hidden], #exo-taf[hidden] { display: none !important; }
 #exo-avwx p, #exo-airsp p, #exo-sonde p { margin: 0 0 6px; }
 #exo-avwx .exo-avwx-h, #exo-airsp .exo-avwx-h, #exo-sonde .exo-avwx-h { font-size: 13px; }
 #exo-avwx .exo-avwx-dot, #exo-airsp .exo-avwx-dot, #exo-sonde .exo-avwx-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; outline: 1px solid #000; }
@@ -681,3 +681,39 @@ body:has(.cesium-widget-errorPanel) #exo-install { display: none !important; }
   white-space: nowrap;
   border: 0;
 }
+
+/* G-AIRMET (CONUS) + TAF (exo-gairmet-ui.js). Text colors on #1a212a are >= 4.5:1. */
+#exo-gairmet, #exo-taf { position: absolute; bottom: calc(210px + env(safe-area-inset-bottom)); width: min(440px, calc(100vw - 28px)); max-width: min(440px, calc(100vw - 28px)); max-height: min(60vh, 520px); overflow: auto; padding: 10px 12px; border: 1px solid var(--mi-line-strong); background: #1a212a; color: #e6ebf0; font: 12px/1.4 "IBM Plex Sans", system-ui, sans-serif; }
+#exo-gairmet[hidden], #exo-taf[hidden] { display: none !important; }
+#exo-gairmet p, #exo-taf p { margin: 0 0 6px; }
+#exo-gairmet .exo-avwx-h, #exo-taf .exo-avwx-h { font-size: 13px; color: #e6ebf0; }
+#exo-gairmet .exo-avwx-src, #exo-taf .exo-avwx-src { color: #b8c4d0; font-size: 11px; }
+#exo-taf .exo-avwx-raw code { font: 11px/1.4 "IBM Plex Mono", ui-monospace, monospace; word-break: break-word; color: #9fd3ee; }
+#exo-gairmet-status, #exo-taf-status { margin: 4px 0 0; font: 11px/1.35 "IBM Plex Sans", system-ui, sans-serif; color: #9fd3ee; text-shadow: 0 1px 2px #000; }
+#exo-gairmet-status:empty, #exo-taf-status:empty { display: none; }
+.exo-gm-fores { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 6px; }
+.exo-gm-fore { min-height: 44px; min-width: 44px; padding: 0 10px; color: #d6e2ec; background: #11171e; border: 1px solid #4a5a6a; }
+.exo-gm-fore[aria-pressed="true"] { color: #0b1015 !important; background: #9fd3ee !important; border-color: #9fd3ee !important; font-weight: 600; }
+.exo-gm-legend { list-style: none; margin: 0 0 6px; padding: 0; display: grid; grid-template-columns: 1fr; gap: 2px; }
+.exo-gm-hz { width: 100%; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 6px; background: transparent; border: 1px solid transparent; color: #e6ebf0; font: inherit; text-align: left; cursor: pointer; }
+.exo-gm-hz[aria-pressed="false"] { color: #aebbc8; text-decoration: line-through; }
+.exo-gm-hz[disabled] { color: #aebbc8; cursor: default; }
+.exo-gm-hz b { margin-left: auto; font-family: "IBM Plex Mono", ui-monospace, monospace; }
+.exo-gm-swatch { flex: none; display: inline-block; width: 14px; height: 14px; border: 1px solid #07090b; }
+.exo-gm-swatch-line { height: 4px; }
+.exo-gm-list { list-style: none; margin: 0 0 6px; padding: 0; max-height: 220px; overflow: auto; }
+.exo-gm-list li { border-top: 1px solid #2a3440; }
+.exo-gm-go { width: 100%; display: flex; align-items: flex-start; gap: 8px; min-height: 44px; padding: 6px 4px; background: transparent; border: 0; color: #e6ebf0; font: inherit; text-align: left; cursor: pointer; }
+.exo-gm-go small { display: block; color: #b8c4d0; font-size: 11px; }
+.exo-gm-pick { padding: 4px 6px; border-left: 3px solid #9fd3ee; color: #e6ebf0; }
+.exo-gm-fore:focus-visible, .exo-gm-hz:focus-visible, .exo-gm-go:focus-visible, #exo-gairmet .btn:focus-visible, #exo-taf .btn:focus-visible, #exo-taf input:focus-visible { outline: 2px solid #e5a23c; outline-offset: -2px; }
+.exo-taf-scroll { overflow-x: auto; max-width: 100%; margin: 0 0 6px; }
+.exo-taf-table { border-collapse: collapse; width: 100%; font: 11px/1.35 "IBM Plex Mono", ui-monospace, monospace; color: #e6ebf0; }
+.exo-taf-table th, .exo-taf-table td { border-bottom: 1px solid #2a3440; padding: 4px 6px; text-align: left; vertical-align: top; }
+.exo-taf-table th { color: #b8c4d0; font-weight: 600; }
+.exo-taf-form { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 6px; }
+.exo-taf-form label { color: #d6e2ec; }
+.exo-taf-form input { min-height: 44px; width: 140px; padding: 0 8px; background: #11171e; color: #e6ebf0; border: 1px solid #4a5a6a; font: inherit; }
+.exo-taf-form .btn, #exo-taf .btn, #exo-gairmet .btn { min-height: 44px; }
+.exo-taf-picks { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.exo-taf-pick { min-height: 44px; }
