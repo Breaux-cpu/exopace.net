@@ -697,17 +697,17 @@
     }
   }
 
-  /* Compact NWS 12-HOUR SURFACE FORECAST block inside STATION alongside METAR. */
-  var forecastCache = { key: "", fetchedAt: 0, text: "", inflight: null };
+  /* Compact 12-HOUR SURFACE FORECAST block inside STATION alongside METAR (NWS US + MET Norway global). */
+  var forecastCache = { key: "", fetchedAt: 0, text: "", title: "12H SURFACE FORECAST", inflight: null };
   function forecastBlock(force) {
     var station = hud && hud.querySelector(".station");
     if (!station) return;
     var box = station.querySelector(".mi-forecast");
     if (!box) {
-      box = el("div", { "class": "mi-forecast", role: "region", "aria-label": "NWS 12-hour surface forecast" });
+      box = el("div", { "class": "mi-forecast", role: "region", "aria-label": "12-hour surface forecast" });
       box.innerHTML =
-        '<h3>NWS 12H FORECAST</h3>' +
-        '<p class="mi-metar-line" id="mi-forecast-line">Loading NWS 12-hour surface forecast…</p>';
+        '<h3 id="mi-forecast-title">12H SURFACE FORECAST</h3>' +
+        '<p class="mi-metar-line" id="mi-forecast-line">Loading 12-hour surface forecast…</p>';
       var metarEl = station.querySelector(".mi-metar");
       var icsEl = station.querySelector(".mi-ics");
       if (metarEl && metarEl.nextSibling) station.insertBefore(box, metarEl.nextSibling);
@@ -715,17 +715,19 @@
       else station.appendChild(box);
     }
     var lineEl = box.querySelector("#mi-forecast-line");
+    var titleEl = box.querySelector("#mi-forecast-title");
     var F = window.EXO_FORECAST;
     if (!lineEl || !F || !icsObs || typeof icsObs.lat !== "number" || typeof icsObs.lon !== "number") return;
     var key = metarKeyFor(icsObs);
     var now = Date.now();
     if (!force && forecastCache.key === key && forecastCache.text && (now - forecastCache.fetchedAt) < 900000) {
+      if (titleEl) setText(titleEl, forecastCache.title);
       setText(lineEl, forecastCache.text);
       return;
     }
     if (forecastCache.inflight && forecastCache.key === key) return;
     forecastCache.key = key;
-    setText(lineEl, "Loading NWS 12-hour surface forecast…");
+    setText(lineEl, "Loading 12-hour surface forecast…");
     var ctl = typeof AbortController === "function" ? new AbortController() : null;
     var timer = ctl ? setTimeout(function () { ctl.abort(); }, 10000) : null;
     var url = "/api/forecast?lat=" + encodeURIComponent(icsObs.lat.toFixed(4)) + "&lon=" + encodeURIComponent(icsObs.lon.toFixed(4));
@@ -737,9 +739,13 @@
         if (forecastCache.key !== key) return;
         forecastCache.inflight = null;
         var text = F.formatForecastLine(j);
+        var title = j && j.provider === "metno" ? "12H FORECAST · MET NORWAY" : "12H FORECAST · NWS";
         forecastCache.fetchedAt = Date.now();
         forecastCache.text = text;
+        forecastCache.title = title;
         var cur = document.getElementById("mi-forecast-line");
+        var curT = document.getElementById("mi-forecast-title");
+        if (curT) setText(curT, title);
         if (cur) setText(cur, text);
       });
     forecastCache.inflight = p;

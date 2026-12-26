@@ -406,6 +406,7 @@
         ["exo-volc-panel", "exo-volc"],
         ["exo-smk-panel", "exo-smk"],
         ["exo-prp-panel", "exo-prp"],
+        ["exo-nas-panel", "exo-nas"],
       ].forEach(function (pair) {
         var p = document.getElementById(pair[0]);
         if (p && !p.hidden) {
