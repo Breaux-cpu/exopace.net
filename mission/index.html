@@ -183,7 +183,44 @@
       .exo-swx-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #7eb6d4; letter-spacing: 0.08em; }
       .exo-swx-close { min-height: 44px; min-width: 44px; padding: 0 10px; background: #0d1115; border: 1px solid rgba(126, 182, 212, 0.35); color: #7eb6d4; font: inherit; letter-spacing: 0.08em; cursor: pointer; }
       .exo-swx-body p { margin: 6px 0 0; overflow-wrap: anywhere; }
-    </style>
+          /* Seismic: toggle in the status pill; quake list floats over the globe (no layout shift). */
+      #exo-seis .exo-seis-short { display: none; }
+      @media (max-width: 719px) { #exo-seis .exo-seis-full { display: none; } #exo-seis .exo-seis-short { display: inline; } }
+      #exo-seis { white-space: nowrap; }
+      #exo-seis[data-level="major"], #exo-seis[data-level="stale"], #exo-seis[data-level="unavailable"] { color: #e5a23c !important; }
+      #exo-seis[data-level="quiet"] { color: #5ec985 !important; }
+      #exo-seis[aria-pressed="true"] { border-color: #e5a23c; }
+      .exo-seis-panel { position: fixed; right: 8px; z-index: 92; width: min(400px, calc(100vw - 16px)); box-sizing: border-box; padding: 10px 12px; background: rgba(9, 12, 16, 0.97); border: 1px solid rgba(229, 162, 60, 0.4); border-radius: 2px; color: #e6ebf0; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; line-height: 1.45; display: flex; flex-direction: column; }
+      .exo-seis-panel[hidden] { display: none; }
+      .exo-seis-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; color: #e5a23c; letter-spacing: 0.08em; }
+      .exo-seis-head > span:first-child { white-space: nowrap; }
+      .exo-seis-tools { margin-left: auto; }
+      .exo-seis-close, .exo-seis-layer { min-height: 44px; min-width: 44px; padding: 0 10px; white-space: nowrap; background: #0d1115; border: 1px solid rgba(126, 182, 212, 0.35); color: #7eb6d4; font: inherit; letter-spacing: 0.08em; cursor: pointer; }
+      .exo-seis-tools { display: flex; gap: 6px; }
+      .exo-seis-layer[aria-pressed="true"] { color: #e5a23c; border-color: rgba(229, 162, 60, 0.6); }
+      .exo-seis-sum { margin: 6px 0; color: #9aa8b6; overflow-wrap: anywhere; }
+      .exo-seis-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; min-height: 0; }
+      .exo-seis-item { display: flex; align-items: stretch; gap: 6px; border-top: 1px solid #1a222b; }
+      .exo-seis-go { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 4px; background: transparent; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+      .exo-seis-go:hover, .exo-seis-go.is-sel { background: rgba(229, 162, 60, 0.08); }
+      .exo-seis-go:focus-visible, .exo-seis-link:focus-visible, .exo-seis-close:focus-visible, .exo-seis-layer:focus-visible { outline: 2px solid #e5a23c; outline-offset: -2px; }
+      .exo-seis-mag { flex: none; min-width: 40px; padding: 4px 6px; text-align: center; font-weight: 600; color: #07090b; background: #e5a23c; border-radius: 2px; }
+      .exo-seis-item[data-band="major"] .exo-seis-mag, .exo-seis-item[data-band="tsunami"] .exo-seis-mag { background: #e5534b; color: #07090b; }
+      .exo-seis-text { display: flex; flex-direction: column; min-width: 0; }
+      .exo-seis-place { overflow-wrap: anywhere; }
+      .exo-seis-meta { color: #9aa8b6; font-size: 11px; overflow-wrap: anywhere; }
+      .exo-seis-link { flex: none; align-self: center; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 6px; color: #7eb6d4; }
+      .exo-seis-empty { padding: 8px 0; color: #9aa8b6; }
+      /* Folded cover screens (<= 480 px): the 44 px strip could not fit the clock, lock status and buttons,
+         so "Nothing locked" was clipped. Two compact rows: clock + lock status, then the buttons. */
+      @media (max-width: 480px) {
+        body:has(.exo-pill) { --exo-pill-h: 76px; }
+        .exo-pill { flex-wrap: wrap; align-content: center; row-gap: 0; column-gap: 6px; padding: 0 8px; height: auto; }
+        .exo-pill-status { flex: 1 1 100%; gap: 6px; min-height: 24px; }
+        .exo-pill-actions { flex: 1 1 100%; gap: 6px; justify-content: flex-start; }
+        .exo-pill-actions .exo-btn { padding: 0 10px; }
+      }
+</style>
     <meta property="og:image:type" content="image/png" />
   <meta name="twitter:image:alt" content="EXOpace Mission Control — an Earth limb and orbit track over the void palette." />
 </head>
@@ -225,6 +262,7 @@
       </div>
       <div class="exo-pill-actions">
         <button type="button" class="exo-btn" id="exo-swx" aria-expanded="false" aria-controls="exo-swx-panel" aria-label="SWX — · Space weather: loading NOAA SWPC. Show details" title="Space weather from NOAA SWPC"><span class="exo-swx-full">SWX —</span><span class="exo-swx-short" aria-hidden="true">SWX —</span></button>
+        <button type="button" class="exo-btn" id="exo-seis" aria-pressed="false" aria-expanded="false" aria-controls="exo-seis-panel" aria-label="Seismic: loading USGS M4.5+ earthquakes. Show earthquake list and globe layer" title="USGS M4.5+ earthquakes, past 24 h"><span class="exo-seis-full">SEISMIC —</span><span class="exo-seis-short" aria-hidden="true">EQ —</span></button>
         <button type="button" class="exo-btn" id="exo-pill-copy" title="Copy the clock, position and locked target as text" aria-label="Copy the clock, position and locked target as text">COPY</button>
       </div>
     </div>
@@ -787,5 +825,12 @@
   </div>
   <script src="/assets/exo-space-weather.js?v=1" defer></script>
   <script src="/assets/exo-space-weather-ui.js?v=1" defer></script>
+  <div id="exo-seis-panel" class="exo-seis-panel" role="region" aria-label="USGS earthquakes, past 24 hours" hidden>
+    <div class="exo-seis-head"><span>SEISMIC · USGS M4.5+</span><span class="exo-seis-tools"><button type="button" class="exo-seis-layer" aria-pressed="false">SHOW ON GLOBE</button><button type="button" class="exo-seis-close" aria-label="Close earthquake list">CLOSE</button></span></div>
+    <p class="exo-seis-sum">Loading USGS earthquakes…</p>
+    <ol class="exo-seis-list"></ol>
+  </div>
+  <script src="/assets/exo-seismic.js?v=1" defer></script>
+  <script src="/assets/exo-seismic-ui.js?v=1" defer></script>
 </body>
 </html>
