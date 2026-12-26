@@ -17,7 +17,7 @@ const { splitCsvLine, parseTcaMs, unavailable, MAX_EVENTS } = Conjunctions;
 
 const FEED = "https://celestrak.org/SOCRATES/sort-minRange.csv";
 const TTL = 900;
-const TIMEOUT_MS = 25000;
+const TIMEOUT_MS = 6000; /* CelesTrak from Cloudflare Pages has been timing out (~20 s, 522); fail fast and use the snapshot */
 const UA = { accept: "text/csv, */*", "user-agent": "exopace.net (https://exopace.net)" };
 const CACHE_KEY = "https://exopace.net/api/conjunctions";
 const SOURCE = "CelesTrak SOCRATES";
@@ -156,17 +156,15 @@ function dropPartialLastLine(text) {
    - sort-minRange.csv is sorted by TCA_RANGE ascending, sort-maxProb.csv by MAX_PROB descending,
      so the first 64 KB always contains the top 30 for that order.
    - Range: bytes=0-65535 -> 206 with the head. If the server ignores Range (200), stream and stop early. */
-let lastDiag = "";
 
 async function getFeed(sort) {
-  lastDiag = "";
   const t0 = Date.now();
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
   try {
     const url = sort === "prob" ? FEED_PROB : FEED;
     const res = await fetch(url, { headers: Object.assign({}, UA, { range: "bytes=0-" + (RANGE_BYTES - 1) }), signal: ctl.signal });
-    if (!res.ok || !res.body) { lastDiag = "upstream-status-" + res.status + "-" + (Date.now() - t0) + "ms"; return null; }
+    if (!res.ok || !res.body) {  return null; }
     let text, partial;
     if (res.status === 206) {
       text = await res.text();
@@ -179,14 +177,39 @@ async function getFeed(sort) {
       partial = !got.complete;
     }
     const parsed = await parseStream(new Blob([text]).stream());
-    if (!parsed) { lastDiag = "parse-empty-http-" + res.status + "-bytes-" + text.length; return null; }
+    if (!parsed) {  return null; }
     const lm = Date.parse(res.headers.get("last-modified") || "");
     return { count: parsed.count, minRangeKm: parsed.minRangeKm, events: sort === "prob" ? parsed.probEvents : parsed.events, generatedMs: Number.isFinite(lm) ? lm : null, partial };
   } catch (e) {
-    lastDiag = "exception-" + (e && e.name ? e.name : "unknown") + "-" + (Date.now() - t0) + "ms";
+    
     return null;
   } finally {
     clearTimeout(timer);
+  }
+}
+
+
+/* Saved head of each pre-sorted SOCRATES file, committed under /data/socrates/.
+   Used only when this Pages deployment cannot reach celestrak.org. Labeled status "cached", never "live".
+   Last-Modified of the saved files: Fri, 25 Dec 2026 23:57:50 GMT. */
+const SNAPSHOT_MS = Date.parse("Fri, 25 Dec 2026 23:57:50 GMT");
+
+async function getSnapshot(ctx, sort) {
+  const path = sort === "prob" ? "/data/socrates/socrates-maxProb.csv" : "/data/socrates/socrates-minRange.csv";
+  const url = new URL(path, ctx.request.url);
+  try {
+    let res = null;
+    if (ctx.env && ctx.env.ASSETS && typeof ctx.env.ASSETS.fetch === "function") {
+      res = await ctx.env.ASSETS.fetch(new Request(url));
+    }
+    if (!res || !res.ok) res = await fetch(url);
+    if (!res || !res.ok) return null;
+    const text = dropPartialLastLine(await res.text());
+    const parsed = await parseStream(new Blob([text]).stream());
+    if (!parsed) return null;
+    return { count: parsed.count, minRangeKm: parsed.minRangeKm, events: sort === "prob" ? parsed.probEvents : parsed.events, generatedMs: SNAPSHOT_MS, partial: true };
+  } catch {
+    return null;
   }
 }
 
@@ -230,15 +253,20 @@ export async function onRequest(ctx) {
       if (hit) return await fromCache(hit, sort, method);
     } catch { /* cache trouble never blocks the live read */ }
   }
-  const got = await getFeed(sort);
+  let got = await getFeed(sort);
   const now = Date.now();
+  let cached = false;
+  if (!got) {
+    got = await getSnapshot(ctx, sort);
+    cached = !!got;
+  }
   if (!got) {
     const body = Object.assign(unavailable(now), { sort });
-    return reply(body, method, { "cache-control": "no-store", "x-conjunctions-source": "unavailable", "x-conjunctions-age-s": "0", "x-conjunctions-diag": lastDiag || "none" });
+    return reply(body, method, { "cache-control": "no-store", "x-conjunctions-source": "unavailable", "x-conjunctions-age-s": "0" });
   }
   const updatedAtMs = got.generatedMs || now;
   const stored = {
-    status: "live",
+    status: cached ? "cached" : "live",
     source: SOURCE,
     updatedAt: new Date(updatedAtMs).toISOString(),
     updatedAtMs,
@@ -252,7 +280,7 @@ export async function onRequest(ctx) {
     "access-control-allow-origin": "*",
     "x-content-type-options": "nosniff",
     "cache-control": "public, max-age=" + TTL + ", stale-while-revalidate=1800",
-    "x-conjunctions-source": "celestrak-socrates",
+    "x-conjunctions-source": cached ? "snapshot-cached" : "celestrak-socrates",
     "x-conjunctions-age-s": "0",
     "x-conjunctions-fetched-ms": String(now),
   } });
