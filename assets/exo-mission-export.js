@@ -291,10 +291,23 @@
         sections.push({ kind: k, items: groups[k] });
       }
     });
+    var ephemerisLines = [];
+    var obs = state && state.observer;
+    if (obs && Number.isFinite(Number(obs.lat)) && Number.isFinite(Number(obs.lon))) {
+      var E = (typeof globalThis !== "undefined" && globalThis.EXO_EPHEMERIS) || null;
+      if (!E && typeof require === "function") {
+        try { E = require("./exo-ephemeris.js"); } catch (e) { E = null; }
+      }
+      if (E && typeof E.computeDayEphemeris === "function" && typeof E.formatEphemerisLines === "function") {
+        var tz = state && Number.isFinite(state.tzOffsetHours) ? state.tzOffsetHours : undefined;
+        ephemerisLines = E.formatEphemerisLines(E.computeDayEphemeris(Number(obs.lat), Number(obs.lon), nowDate, tz));
+      }
+    }
     return {
       title: "EXOPACE MISSION SITREP",
       generatedAt: nowDate.toISOString(),
       featureCount: items.length,
+      ephemerisLines: ephemerisLines,
       sections: sections,
     };
   }
@@ -331,6 +344,22 @@
     hdr.appendChild(h1);
     hdr.appendChild(meta);
     root.appendChild(hdr);
+
+    if (brief.ephemerisLines && brief.ephemerisLines.length) {
+      var eBox = document.createElement("section");
+      eBox.className = "exo-print-sec";
+      var eH2 = document.createElement("h2");
+      eH2.textContent = "SOLAR / LUNAR TACTICAL LIGHTING (OFFLINE)";
+      eBox.appendChild(eH2);
+      var eUl = document.createElement("ul");
+      brief.ephemerisLines.forEach(function (line) {
+        var li = document.createElement("li");
+        li.textContent = line;
+        eUl.appendChild(li);
+      });
+      eBox.appendChild(eUl);
+      root.appendChild(eBox);
+    }
 
     brief.sections.forEach(function (sec) {
       var box = document.createElement("section");

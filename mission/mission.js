@@ -317,6 +317,9 @@
     metarBlock(true);
     marineBlock(true);
         tidesBlock(true);
+        ephemBlock(true);
+        forecastBlock(true);
+        floodBlock(true);
     try { window.dispatchEvent(new CustomEvent("exo:observer-changed", { detail: window.EXO_OBSERVER })); } catch (e) { /* ignore */ }
   }
   function locateUser(onStatus) {
@@ -658,6 +661,139 @@
     tidesCache.inflight = p;
   }
 
+  /* Offline SOLAR / LUNAR tactical lighting & NVG block inside STATION (zero network). */
+  var ephemCache = { key: "", computedAt: 0 };
+  function ephemBlock(force) {
+    var station = hud && hud.querySelector(".station");
+    if (!station) return;
+    var box = station.querySelector(".mi-ephem");
+    if (!box) {
+      box = el("div", { "class": "mi-ephem", role: "region", "aria-label": "Solar and lunar tactical lighting" });
+      box.innerHTML =
+        '<h3>SOLAR / LUNAR · NVG (OFFLINE)</h3>' +
+        '<div id="mi-ephem-lines"><p class="mi-metar-line">Computing offline solar &amp; lunar ephemeris…</p></div>';
+      var metarEl = station.querySelector(".mi-metar");
+      var icsEl = station.querySelector(".mi-ics");
+      if (metarEl) station.insertBefore(box, metarEl);
+      else if (icsEl) station.insertBefore(box, icsEl);
+      else station.appendChild(box);
+    }
+    var linesEl = box.querySelector("#mi-ephem-lines");
+    var E = window.EXO_EPHEMERIS;
+    if (!linesEl || !E || !icsObs || typeof icsObs.lat !== "number" || typeof icsObs.lon !== "number") return;
+    var key = metarKeyFor(icsObs);
+    var now = Date.now();
+    if (!force && ephemCache.key === key && (now - ephemCache.computedAt) < 60000) return;
+    ephemCache.key = key;
+    ephemCache.computedAt = now;
+    var ep = E.computeDayEphemeris(icsObs.lat, icsObs.lon, new Date(now));
+    var lines = E.formatEphemerisLines(ep);
+    linesEl.textContent = "";
+    for (var i = 0; i < lines.length; i++) {
+      var p = document.createElement("p");
+      p.className = "mi-metar-line";
+      p.textContent = lines[i];
+      linesEl.appendChild(p);
+    }
+  }
+
+  /* Compact NWS 12-HOUR SURFACE FORECAST block inside STATION alongside METAR. */
+  var forecastCache = { key: "", fetchedAt: 0, text: "", inflight: null };
+  function forecastBlock(force) {
+    var station = hud && hud.querySelector(".station");
+    if (!station) return;
+    var box = station.querySelector(".mi-forecast");
+    if (!box) {
+      box = el("div", { "class": "mi-forecast", role: "region", "aria-label": "NWS 12-hour surface forecast" });
+      box.innerHTML =
+        '<h3>NWS 12H FORECAST</h3>' +
+        '<p class="mi-metar-line" id="mi-forecast-line">Loading NWS 12-hour surface forecast…</p>';
+      var metarEl = station.querySelector(".mi-metar");
+      var icsEl = station.querySelector(".mi-ics");
+      if (metarEl && metarEl.nextSibling) station.insertBefore(box, metarEl.nextSibling);
+      else if (icsEl) station.insertBefore(box, icsEl);
+      else station.appendChild(box);
+    }
+    var lineEl = box.querySelector("#mi-forecast-line");
+    var F = window.EXO_FORECAST;
+    if (!lineEl || !F || !icsObs || typeof icsObs.lat !== "number" || typeof icsObs.lon !== "number") return;
+    var key = metarKeyFor(icsObs);
+    var now = Date.now();
+    if (!force && forecastCache.key === key && forecastCache.text && (now - forecastCache.fetchedAt) < 900000) {
+      setText(lineEl, forecastCache.text);
+      return;
+    }
+    if (forecastCache.inflight && forecastCache.key === key) return;
+    forecastCache.key = key;
+    setText(lineEl, "Loading NWS 12-hour surface forecast…");
+    var ctl = typeof AbortController === "function" ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { ctl.abort(); }, 10000) : null;
+    var url = "/api/forecast?lat=" + encodeURIComponent(icsObs.lat.toFixed(4)) + "&lon=" + encodeURIComponent(icsObs.lon.toFixed(4));
+    var p = fetch(url, { cache: "no-store", signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; })
+      .then(function (j) {
+        if (timer) clearTimeout(timer);
+        if (forecastCache.key !== key) return;
+        forecastCache.inflight = null;
+        var text = F.formatForecastLine(j);
+        forecastCache.fetchedAt = Date.now();
+        forecastCache.text = text;
+        var cur = document.getElementById("mi-forecast-line");
+        if (cur) setText(cur, text);
+      });
+    forecastCache.inflight = p;
+  }
+
+  /* Compact NOAA NWPS FLOOD GAUGE block inside STATION. */
+  var floodCache = { key: "", fetchedAt: 0, text: "", inflight: null };
+  function floodBlock(force) {
+    var station = hud && hud.querySelector(".station");
+    if (!station) return;
+    var box = station.querySelector(".mi-flood");
+    if (!box) {
+      box = el("div", { "class": "mi-flood", role: "region", "aria-label": "Nearest NOAA NWPS river and flood gauge" });
+      box.innerHTML =
+        '<h3>FLOOD GAUGE (NOAA NWPS)</h3>' +
+        '<p class="mi-metar-line" id="mi-flood-line">Loading nearest NOAA NWPS flood gauge…</p>';
+      var tidesEl = station.querySelector(".mi-tides");
+      var icsEl = station.querySelector(".mi-ics");
+      if (tidesEl && tidesEl.nextSibling) station.insertBefore(box, tidesEl.nextSibling);
+      else if (icsEl) station.insertBefore(box, icsEl);
+      else station.appendChild(box);
+    }
+    var lineEl = box.querySelector("#mi-flood-line");
+    var FL = window.EXO_FLOOD;
+    if (!lineEl || !FL || !icsObs || typeof icsObs.lat !== "number" || typeof icsObs.lon !== "number") return;
+    var key = metarKeyFor(icsObs);
+    var now = Date.now();
+    if (!force && floodCache.key === key && floodCache.text && (now - floodCache.fetchedAt) < 900000) {
+      setText(lineEl, floodCache.text);
+      return;
+    }
+    if (floodCache.inflight && floodCache.key === key) return;
+    floodCache.key = key;
+    setText(lineEl, "Loading nearest NOAA NWPS flood gauge…");
+    var ctl = typeof AbortController === "function" ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { ctl.abort(); }, 10000) : null;
+    var url = "/api/flood?lat=" + encodeURIComponent(icsObs.lat.toFixed(4)) + "&lon=" + encodeURIComponent(icsObs.lon.toFixed(4));
+    var p = fetch(url, { cache: "no-store", signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; })
+      .then(function (j) {
+        if (timer) clearTimeout(timer);
+        if (floodCache.key !== key) return;
+        floodCache.inflight = null;
+        var text = FL.formatFloodLine(j);
+        floodCache.fetchedAt = Date.now();
+        floodCache.text = text;
+        var cur = document.getElementById("mi-flood-line");
+        if (cur) setText(cur, text);
+      });
+    floodCache.inflight = p;
+  }
+
+
   /* Observer-to-target great-circle bearing (°T) & range (km / NM) in locked target dossier. */
   function updateDossierBearing() {
     var dossier = hud && hud.querySelector(".dossier");
@@ -815,12 +951,12 @@
     new MutationObserver(function () {
       if (PHONE.matches && moved) parkAll();
       sync();
-      if (stationOpen()) { icsBlock(); metarBlock(); marineBlock(); tidesBlock(); }
+      if (stationOpen()) { icsBlock(); ephemBlock(); metarBlock(); forecastBlock(); marineBlock(); tidesBlock(); floodBlock(); }
       updateDossierBearing();
       schedulePassSync();
       scheduleCesiumInsets();
     }).observe(hud, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
-    setInterval(function () { noHardwareNote(); labelHelp(); icsBlock(); metarBlock(); marineBlock(); tidesBlock(); updateDossierBearing(); }, 2000);
+    setInterval(function () { noHardwareNote(); labelHelp(); icsBlock(); ephemBlock(); metarBlock(); forecastBlock(); marineBlock(); tidesBlock(); floodBlock(); updateDossierBearing(); }, 2000);
     setInterval(function () {
       if (document.hidden || !window.EXOPACE_LOCKED_SAT) return;
       var d = hud && hud.querySelector(".dossier");

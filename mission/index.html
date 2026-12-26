@@ -473,6 +473,18 @@
       .exo-export-close { color: #7eb6d4; text-align: center; }
       .exo-export-act:hover { background: rgba(126, 182, 212, 0.14); border-color: #7eb6d4; }
       .exo-export-act:focus-visible, .exo-export-close:focus-visible { outline: 2px solid #e5a23c; outline-offset: -2px; }
+      .exo-help-backdrop { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(4, 8, 12, 0.78); box-sizing: border-box; }
+      .exo-help-backdrop[hidden] { display: none; }
+      .exo-help-dialog { width: min(420px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto; background: #0a0f14; border: 1px solid rgba(126, 182, 212, 0.55); padding: 14px 16px; color: #e6ebf0; font: 13px/1.45 "IBM Plex Sans", system-ui, sans-serif; box-sizing: border-box; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65); }
+      .exo-help-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid rgba(126, 182, 212, 0.25); }
+      .exo-help-head h2 { margin: 0; font: 600 13px/1.2 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: 0.1em; color: #7eb6d4; }
+      .exo-help-close { min-height: 44px; min-width: 44px; padding: 0 12px; background: #0d1115; border: 1px solid rgba(126, 182, 212, 0.45); color: #7eb6d4; font: 600 12px/1 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: 0.08em; cursor: pointer; }
+      .exo-help-close:focus-visible { outline: 2px solid #e5a23c; outline-offset: -2px; }
+      .exo-help-list { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; margin: 12px 0 6px; padding: 0; align-items: baseline; }
+      .exo-help-list dt { margin: 0; }
+      .exo-help-list dd { margin: 0; color: #e6ebf0; overflow-wrap: anywhere; }
+      .exo-help-list kbd { display: inline-block; padding: 2px 6px; border: 1px solid rgba(126, 182, 212, 0.45); background: #101820; color: #e6ebf0; font: 600 11px/1.3 "IBM Plex Mono", ui-monospace, monospace; white-space: nowrap; }
+      .exo-help-note { margin: 10px 0 0; font: 11px/1.4 "IBM Plex Mono", ui-monospace, monospace; color: #b8c7d4; }
       .exo-print-sitrep { display: none; }
       @media print {
         html, body { background: #ffffff !important; color: #000000 !important; height: auto !important; overflow: visible !important; }
@@ -537,6 +549,7 @@
         <button type="button" class="exo-btn" id="exo-pill-cot" title="Download ATAK Cursor on Target XML" aria-label="CoT · Download ATAK Cursor on Target XML">CoT</button>
         <button type="button" class="exo-btn" id="exo-pill-tak-zip" title="Download ATAK Data Package (.zip)" aria-label="TAK .ZIP · Download ATAK Data Package">TAK .ZIP</button>
         <button type="button" class="exo-btn" id="exo-pill-export" aria-expanded="false" aria-controls="exo-export-panel" title="Export Mission GeoJSON, KML, GPX or Print SITREP" aria-label="EXPORT · Download GeoJSON, KML, GPX or Print SITREP">EXPORT</button>
+        <button type="button" class="exo-btn" id="exo-pill-help" aria-expanded="false" aria-haspopup="dialog" aria-keyshortcuts="?" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">?</button>
       </div>
     </div>
     <main id="exo-main"><span id="exo-hint-needs-lock" style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0">Unavailable until a satellite is locked. Search for a satellite or tap one on the globe first.</span><span id="exo-hint-needs-rf" style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0">Unavailable without a connected station radio and rotator.</span><h1 style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0">Mission</h1><h2 style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0">Globe and controls</h2><div id="root" inert></div></main>
@@ -1087,6 +1100,9 @@
   <script src="/assets/exo-metar-obs.js?v=1" defer></script>
   <script src="/assets/exo-marine.js?v=1" defer></script>
   <script src="/assets/exo-tides.js?v=1" defer></script>
+  <script src="/assets/exo-ephemeris.js?v=1" defer></script>
+  <script src="/assets/exo-forecast.js?v=1" defer></script>
+  <script src="/assets/exo-flood.js?v=1" defer></script>
   <script src="/mission/mission.js?v=13" defer></script>
   <script src="/maps/mgrs.js" defer></script>
   <script src="/assets/exo-bus.js?v=2" defer></script>
@@ -1177,5 +1193,16 @@
   <script src="/assets/exo-pireps.js?v=1" defer></script>
   <script src="/assets/exo-pireps-ui.js?v=1" defer></script>
   <script src="/assets/exo-mission-export.js?v=1" defer></script>
+  <div id="exo-help-backdrop" class="exo-help-backdrop" hidden>
+    <div id="exo-help-dialog" class="exo-help-dialog" role="dialog" aria-modal="true" aria-labelledby="exo-help-title">
+      <div class="exo-help-head">
+        <h2 id="exo-help-title">MISSION KEYBOARD SHORTCUTS</h2>
+        <button type="button" class="exo-help-close" aria-label="Close keyboard shortcuts help">CLOSE</button>
+      </div>
+      <dl class="exo-help-list"></dl>
+      <p class="exo-help-note">Press ? outside text inputs anytime, or Esc to dismiss.</p>
+    </div>
+  </div>
+  <script src="/assets/exo-shortcuts.js?v=1" defer></script>
 </body>
 </html>
