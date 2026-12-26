@@ -59,6 +59,14 @@
       .sys-orbit.sys-row { flex-wrap: wrap; }
       .sys-orbit .sys-v { flex-basis: 100%; }
     }
+    .sys-swx .sys-v { overflow-wrap: anywhere; min-width: 0; }
+    .sys-swx [data-level="quiet"] { color: #5ec985; }
+    .sys-swx [data-level="active"] { color: #e6ebf0; }
+    .sys-swx [data-level="storm"], .sys-swx [data-level="stale"], .sys-swx [data-level="unavailable"] { color: #e5a23c; }
+    @media (max-width: 719px) {
+      .sys-swx.sys-row { flex-wrap: wrap; }
+      .sys-swx .sys-v { flex-basis: 100%; }
+    }
     /* Narrow phones (folded 344 px): drop the decorative logo so all five rows fit the first screen. */
     @media (max-width: 380px) {
       body:has(#sys-ble) .exo-plinth { display: none; }
@@ -117,6 +125,7 @@
     <p class="sys-row exo-slab"><span class="sys-k">Offline storage</span><span class="sys-v" id="sys-cache">CHECKING · looking for what this browser saved offline</span><span class="sys-acts"><a href="/maps/">Import offline maps in Field Maps</a><button type="button" class="sys-link" id="sys-keep" hidden>Keep offline data</button></span></p>
     <p class="sys-row exo-slab"><span class="sys-k">Cameras server</span><span class="sys-v" id="sys-health">CHECKING · asking the cameras server, one moment…</span><span class="sys-acts"><a href="/cameras/">Open Cameras</a></span></p>
     <p class="sys-row exo-slab sys-orbit"><span class="sys-k">Orbit data</span><span class="sys-v" id="sys-orbit"><span class="sys-orbit-sum" id="sys-orbit-sum">CHECKING · reading orbit feed status</span><span class="sys-orbit-lines" id="sys-orbit-lines"><span class="sys-orbit-line" data-group="stations">Stations · checking</span><span class="sys-orbit-line" data-group="visual">Visual · checking</span><span class="sys-orbit-line" data-group="weather">Weather · checking</span></span><span class="sys-orbit-alert" id="sys-orbit-alert" role="status" hidden></span></span><span class="sys-acts"><a href="/mission/">Open Mission</a></span></p>
+    <p class="sys-row exo-slab sys-swx"><span class="sys-k">Space weather</span><span class="sys-v" id="sys-swx">CHECKING · reading NOAA SWPC space weather</span><span class="sys-acts"><a href="/mission/">See it on Mission</a></span></p>
     <p class="sys-row exo-slab"><span class="sys-k">Tracked target</span><span class="sys-v" id="sys-target">Nothing locked</span><span class="sys-acts"><a href="/mission/">Pick one on Mission</a></span></p>
     <p class="sys-row exo-slab"><span class="sys-k" id="sys-account-k">Account</span><span class="sys-v" id="sys-account-v">CHECKING · asking the sign-in server</span><a class="exo-btn" id="sys-account" href="/signin/">Sign in</a></p>
   </div>
@@ -127,6 +136,8 @@
 </footer>
 <script src="/maps/mgrs.js"></script>
 <script src="/assets/exo-orbit-status.js?v=1"></script>
+<script src="/assets/exo-space-weather.js?v=1" defer></script>
+<script src="/assets/exo-space-weather-ui.js?v=1" defer></script>
 <script src="/assets/exo-bus.js"></script>
 <script src="/assets/exo-state.js"></script>
 <script src="/assets/exo-layout.js?v=11"></script>
