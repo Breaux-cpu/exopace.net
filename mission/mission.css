@@ -506,7 +506,7 @@ body[data-mi-open] #exo-craft, body[data-mi-open] #exo-storm, body[data-mi-open]
 #mi-thumb button small { font-size: 10.5px !important; }
 
 /* VISIBLE PASS REMINDERS (STATION panel) */
-.hud .station .mi-metar, .hud .station .mi-marine { margin-top: 14px; padding-top: 10px; border-top: 1px solid rgba(126, 182, 212, 0.2); }
+.hud .station .mi-metar, .hud .station .mi-marine, .hud .station .mi-tides { margin-top: 14px; padding-top: 10px; border-top: 1px solid rgba(126, 182, 212, 0.2); }
 .hud .dossier .mi-brg { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(126, 182, 212, 0.2); font: 12px/1.4 "IBM Plex Mono", ui-monospace, monospace; }
 .hud .dossier .mi-brg-k { color: #9aa8b6; letter-spacing: 0.1em; font-size: 11px; }
 .hud .dossier .mi-brg-v { color: #e6ebf0; font-weight: 600; }

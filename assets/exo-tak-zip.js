@@ -360,6 +360,24 @@
       }));
     }
 
+    // 10. Top 5 Urgent PIREPs (UUA)
+    var pireps = Array.isArray(state.pireps) ? state.pireps : [];
+    var prpCount = 0;
+    for (var pr = 0; pr < pireps.length && prpCount < 5; pr++) {
+      var up = pireps[pr];
+      if (!validLatLon(up) || !up.urgent) continue;
+      prpCount++;
+      addCot(cotApi.forSpot({
+        kind: "PIREP",
+        id: up.id || ("UUA" + prpCount),
+        title: "UUA " + (up.station || "AWC") + (up.altitudeLabel ? (" " + up.altitudeLabel) : ""),
+        lat: up.lat,
+        lon: up.lon,
+        remarks: ["Urgent PIREP", up.aircraft || "", up.hazard || "", up.raw ? String(up.raw).slice(0, 140) : ""].filter(Boolean).join(" · "),
+        now: nowMs,
+      }));
+    }
+
     var pkgUid = "EXOPACE-TAK-PKG-" + stamp;
     var pkgName = "EXOpace Mission Package " + stamp;
     var cotPaths = cotEntries.map(function (e) { return e.name; });
@@ -408,8 +426,9 @@
     var pVolcanoes = window.EXO_VOLCANOES_DATA ? Promise.resolve(window.EXO_VOLCANOES_DATA) : fetchJsonQuick("/api/volcanoes", 3500);
     var pLaunches = window.EXO_LAUNCHES_DATA ? Promise.resolve(window.EXO_LAUNCHES_DATA) : fetchJsonQuick("/api/launches", 3500);
     var pSmoke = window.EXO_SMOKE_DATA ? Promise.resolve(window.EXO_SMOKE_DATA) : fetchJsonQuick("/api/smoke", 3500);
+    var pPireps = window.EXO_PIREPS_DATA ? Promise.resolve(window.EXO_PIREPS_DATA) : fetchJsonQuick("/api/pireps", 3500);
 
-    return Promise.all([pAlerts, pHazards, pSeismic, pAirspace, pVolcanoes, pLaunches, pSmoke]).then(function (res) {
+    return Promise.all([pAlerts, pHazards, pSeismic, pAirspace, pVolcanoes, pLaunches, pSmoke, pPireps]).then(function (res) {
       var alertsData = res[0];
       var hazardsData = res[1];
       var seismicData = res[2];
@@ -417,6 +436,7 @@
       var volcData = res[4];
       var lnchData = res[5];
       var smokeData = res[6];
+      var pirepsData = res[7];
 
       if (airData) window.EXO_AIRSPACE_DATA = airData;
       var sigmets = [];
@@ -433,6 +453,7 @@
         volcanoes: volcData && Array.isArray(volcData.volcanoes) ? volcData.volcanoes : [],
         launches: lnchData && Array.isArray(lnchData.launches) ? lnchData.launches : [],
         smoke: smokeData && Array.isArray(smokeData.plumes) ? smokeData.plumes : [],
+        pireps: pirepsData && Array.isArray(pirepsData.reports) ? pirepsData.reports : [],
         now: Date.now(),
       };
     });
@@ -487,6 +508,7 @@
     ringCentroid: ringCentroid,
     sigmetPriority: sigmetPriority,
     buildManifestXml: buildManifestXml,
+    collectLiveState: collectLiveState,
     buildTakPackage: buildTakPackage,
   };
 });
