@@ -203,7 +203,7 @@ test("Pages Function serves the 5-minute edge copy and can re-sort it by magnitu
 test("service worker is v170, skips /api/seismic, and pages load the seismic scripts without banned styling", async () => {
   const fs = await import("node:fs");
   const sw = fs.readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.match(sw, /exopace-moc-v174/);
+  assert.match(sw, /exopace-moc-v175/);
   assert.match(sw, /p\.startsWith\("\/api\/seismic"\)\) return true/);
   const mission = fs.readFileSync(new URL("../mission/index.html", import.meta.url), "utf8");
   const system = fs.readFileSync(new URL("../system/index.html", import.meta.url), "utf8");

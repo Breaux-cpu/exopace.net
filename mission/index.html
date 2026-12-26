@@ -232,7 +232,7 @@
         body:has(.exo-pill) { --exo-pill-h: 76px; }
         .exo-pill { flex-wrap: wrap; align-content: center; row-gap: 0; column-gap: 6px; padding: 0 8px; height: auto; }
         .exo-pill-status { flex: 1 1 100%; gap: 6px; min-height: 24px; }
-        .exo-pill-actions { flex: 1 1 100%; gap: 6px; justify-content: flex-start; }
+        .exo-pill-actions { flex: 1 1 100%; flex-wrap: wrap; gap: 4px 6px; justify-content: flex-start; }
         .exo-pill-actions .exo-btn { padding: 0 10px; }
       }
       /* Conjunctions: CONJ button in the status strip; watchlist floats over the globe (no layout shift). */
@@ -343,6 +343,68 @@
       .exo-alrt-meta { color: #9aa8b6; font-size: 11px; overflow-wrap: anywhere; }
       .exo-alrt-link { flex: none; align-self: center; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 6px; color: #7eb6d4; }
       .exo-alrt-empty { padding: 8px 0; color: #9aa8b6; }
+      /* Orbital Launches: LNCH button in status strip + floating drawer + globe pad markers. */
+      #exo-lnch .exo-lnch-short { display: none; }
+      @media (max-width: 719px) { #exo-lnch .exo-lnch-full { display: none; } #exo-lnch .exo-lnch-short { display: inline; } }
+      #exo-lnch { white-space: nowrap; }
+      #exo-lnch[data-level="live"] { color: #38BDF8 !important; }
+      #exo-lnch[data-level="stale"], #exo-lnch[data-level="unavailable"] { color: #e5a23c !important; }
+      #exo-lnch[aria-expanded="true"] { border-color: #38BDF8; }
+      .exo-lnch-panel { position: fixed; right: 8px; z-index: 92; width: min(440px, calc(100vw - 16px)); box-sizing: border-box; padding: 10px 12px; background: rgba(9, 12, 16, 0.97); border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 2px; color: #e6ebf0; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; line-height: 1.45; display: flex; flex-direction: column; }
+      .exo-lnch-panel[hidden] { display: none; }
+      .exo-lnch-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; color: #38BDF8; letter-spacing: 0.08em; }
+      .exo-lnch-head > span:first-child { white-space: nowrap; }
+      .exo-lnch-tools { display: flex; gap: 6px; margin-left: auto; }
+      .exo-lnch-close, .exo-lnch-layer { min-height: 44px; min-width: 44px; padding: 0 10px; white-space: nowrap; background: #0d1115; border: 1px solid rgba(126, 182, 212, 0.35); color: #7eb6d4; font: inherit; letter-spacing: 0.08em; cursor: pointer; }
+      .exo-lnch-layer[aria-pressed="true"] { color: #38BDF8; border-color: rgba(56, 189, 248, 0.6); }
+      .exo-lnch-sum { margin: 6px 0; color: #9aa8b6; overflow-wrap: anywhere; }
+      .exo-lnch-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; min-height: 0; }
+      .exo-lnch-item { border-top: 1px solid #1a222b; }
+      .exo-lnch-go { width: 100%; display: flex; flex-direction: column; gap: 4px; min-height: 44px; padding: 8px 4px; background: transparent; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+      .exo-lnch-go:hover, .exo-lnch-go.is-sel { background: rgba(56, 189, 248, 0.1); }
+      .exo-lnch-go:focus-visible, .exo-lnch-close:focus-visible, .exo-lnch-layer:focus-visible { outline: 2px solid #e5a23c; outline-offset: -2px; }
+      .exo-lnch-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .exo-lnch-status { flex: none; min-width: 38px; padding: 2px 6px; text-align: center; font-weight: 600; font-size: 11px; letter-spacing: 0.06em; color: #07090b; background: #94A3B8; border-radius: 2px; }
+      .exo-lnch-item[data-status="GO"] .exo-lnch-status { background: #38BDF8; }
+      .exo-lnch-item[data-status="TBC"] .exo-lnch-status { background: #E5A23C; }
+      .exo-lnch-rocket { font-weight: 600; overflow-wrap: anywhere; }
+      .exo-lnch-cd { margin-left: auto; color: #7eb6d4; font-weight: 600; white-space: nowrap; }
+      .exo-lnch-meta { color: #9aa8b6; font-size: 11px; overflow-wrap: anywhere; }
+      .exo-lnch-empty { padding: 8px 0; color: #9aa8b6; }
+      /* USGS Elevated Volcanoes: VOLC button in status strip + floating drawer + globe markers. */
+      #exo-volc .exo-volc-short { display: none; }
+      @media (max-width: 719px) { #exo-volc .exo-volc-full { display: none; } #exo-volc .exo-volc-short { display: inline; } }
+      #exo-volc { white-space: nowrap; }
+      #exo-volc[data-level="red"] { color: #EF4444 !important; }
+      #exo-volc[data-level="orange"] { color: #F97316 !important; }
+      #exo-volc[data-level="yellow"], #exo-volc[data-level="stale"], #exo-volc[data-level="unavailable"] { color: #F59E0B !important; }
+      #exo-volc[data-level="quiet"] { color: #5ec985 !important; }
+      #exo-volc[aria-expanded="true"] { border-color: #F97316; }
+      .exo-volc-panel { position: fixed; right: 8px; z-index: 92; width: min(440px, calc(100vw - 16px)); box-sizing: border-box; padding: 10px 12px; background: rgba(9, 12, 16, 0.97); border: 1px solid rgba(249, 115, 22, 0.45); border-radius: 2px; color: #e6ebf0; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; line-height: 1.45; display: flex; flex-direction: column; }
+      .exo-volc-panel[hidden] { display: none; }
+      .exo-volc-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; color: #F97316; letter-spacing: 0.08em; }
+      .exo-volc-head > span:first-child { white-space: nowrap; }
+      .exo-volc-tools { display: flex; gap: 6px; margin-left: auto; }
+      .exo-volc-close, .exo-volc-layer { min-height: 44px; min-width: 44px; padding: 0 10px; white-space: nowrap; background: #0d1115; border: 1px solid rgba(126, 182, 212, 0.35); color: #7eb6d4; font: inherit; letter-spacing: 0.08em; cursor: pointer; }
+      .exo-volc-layer[aria-pressed="true"] { color: #F97316; border-color: rgba(249, 115, 22, 0.6); }
+      .exo-volc-sum { margin: 6px 0; color: #9aa8b6; overflow-wrap: anywhere; }
+      .exo-volc-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; min-height: 0; }
+      .exo-volc-item { display: flex; align-items: stretch; gap: 6px; border-top: 1px solid #1a222b; }
+      .exo-volc-go { flex: 1 1 auto; min-width: 0; display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 8px 4px; background: transparent; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+      .exo-volc-go:hover, .exo-volc-go.is-sel { background: rgba(249, 115, 22, 0.1); }
+      .exo-volc-go:focus-visible, .exo-volc-link:focus-visible, .exo-volc-close:focus-visible, .exo-volc-layer:focus-visible { outline: 2px solid #e5a23c; outline-offset: -2px; }
+      .exo-volc-badge { flex: none; padding: 3px 6px; text-align: center; font-weight: 600; font-size: 11px; letter-spacing: 0.05em; color: #07090b; background: #F59E0B; border-radius: 2px; white-space: nowrap; }
+      .exo-volc-item[data-color="RED"] .exo-volc-badge { background: #EF4444; }
+      .exo-volc-item[data-color="ORANGE"] .exo-volc-badge { background: #F97316; }
+      .exo-volc-item[data-color="YELLOW"] .exo-volc-badge { background: #F59E0B; }
+      .exo-volc-item[data-color="GREEN"] .exo-volc-badge { background: #22C55E; }
+      .exo-volc-text { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+      .exo-volc-name { font-weight: 600; overflow-wrap: anywhere; }
+      .exo-volc-meta { color: #9aa8b6; font-size: 11px; overflow-wrap: anywhere; }
+      .exo-volc-link { flex: none; align-self: center; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 6px; color: #7eb6d4; }
+      .exo-volc-empty { padding: 8px 0; color: #9aa8b6; }
+      #exo-pill-tak-zip { white-space: nowrap; }
+      #exo-pill-tak-zip:focus-visible { outline: 2px solid #e5a23c; outline-offset: -2px; }
 </style>
     <meta property="og:image:type" content="image/png" />
   <meta name="twitter:image:alt" content="EXOpace Mission Control — an Earth limb and orbit track over the void palette." />
@@ -389,8 +451,11 @@
         <button type="button" class="exo-btn" id="exo-conj" aria-expanded="false" aria-controls="exo-conj-panel" aria-label="CONJ — · Conjunctions: loading CelesTrak SOCRATES. Show close-approach watchlist" title="CelesTrak SOCRATES close approaches"><span class="exo-conj-full">CONJ —</span><span class="exo-conj-short" aria-hidden="true">CONJ —</span></button>
         <button type="button" class="exo-btn" id="exo-haz" aria-expanded="false" aria-controls="exo-haz-panel" aria-label="HAZ — · Natural hazards: loading NASA EONET. Show hazards list" title="NASA EONET open natural hazards"><span class="exo-haz-full">HAZ —</span><span class="exo-haz-short" aria-hidden="true">HAZ —</span></button>
         <button type="button" class="exo-btn" id="exo-alrt" aria-expanded="false" aria-controls="exo-alrt-panel" aria-label="ALRT — · Active alerts: loading GDACS and NWS. Show alerts list" title="GDACS Orange/Red and NWS Extreme/Severe alerts"><span class="exo-alrt-full">ALRT —</span><span class="exo-alrt-short" aria-hidden="true">ALRT —</span></button>
+        <button type="button" class="exo-btn" id="exo-lnch" aria-expanded="false" aria-controls="exo-lnch-panel" aria-label="LNCH — · Orbital launches: loading The Space Devs. Show launch list" title="Upcoming orbital launches (The Space Devs LL2)"><span class="exo-lnch-full">LNCH —</span><span class="exo-lnch-short" aria-hidden="true">LNCH</span></button>
+        <button type="button" class="exo-btn" id="exo-volc" aria-expanded="false" aria-controls="exo-volc-panel" aria-label="VOLC — · USGS elevated volcanoes: loading. Show volcano list" title="USGS elevated US volcanoes with Aviation Color Codes"><span class="exo-volc-full">VOLC —</span><span class="exo-volc-short" aria-hidden="true">VOLC</span></button>
         <button type="button" class="exo-btn" id="exo-pill-copy" title="Copy the clock, position and locked target as text" aria-label="Copy the clock, position and locked target as text">COPY</button>
         <button type="button" class="exo-btn" id="exo-pill-cot" title="Download ATAK Cursor on Target XML" aria-label="CoT · Download ATAK Cursor on Target XML">CoT</button>
+        <button type="button" class="exo-btn" id="exo-pill-tak-zip" title="Download ATAK Data Package (.zip)" aria-label="TAK .ZIP · Download ATAK Data Package">TAK .ZIP</button>
       </div>
     </div>
     <main id="exo-main"><span id="exo-hint-needs-lock" style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0">Unavailable until a satellite is locked. Search for a satellite or tap one on the globe first.</span><span id="exo-hint-needs-rf" style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0">Unavailable without a connected station radio and rotator.</span><h1 style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0">Mission</h1><h2 style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0">Globe and controls</h2><div id="root" inert></div></main>
@@ -989,6 +1054,21 @@
   <script src="/assets/exo-aurora-ui.js?v=1" defer></script>
   <script src="/assets/exo-drap.js?v=1" defer></script>
   <script src="/assets/exo-drap-ui.js?v=1" defer></script>
+  <div id="exo-lnch-panel" class="exo-lnch-panel" role="region" aria-label="Upcoming orbital launches" hidden>
+    <div class="exo-lnch-head"><span>ORBITAL LAUNCHES · LL2</span><span class="exo-lnch-tools"><button type="button" class="exo-lnch-layer" aria-pressed="true">HIDE ON GLOBE</button><button type="button" class="exo-lnch-close" aria-label="Close orbital launches list">CLOSE</button></span></div>
+    <p class="exo-lnch-sum">Loading upcoming orbital launches…</p>
+    <ol class="exo-lnch-list" tabindex="0" aria-label="Upcoming orbital launches"></ol>
+  </div>
+  <script src="/assets/exo-launches.js?v=1" defer></script>
+  <script src="/assets/exo-launches-ui.js?v=1" defer></script>
+  <div id="exo-volc-panel" class="exo-volc-panel" role="region" aria-label="USGS elevated volcanoes" hidden>
+    <div class="exo-volc-head"><span>VOLCANOES · USGS ELEVATED</span><span class="exo-volc-tools"><button type="button" class="exo-volc-layer" aria-pressed="true">HIDE ON GLOBE</button><button type="button" class="exo-volc-close" aria-label="Close elevated volcanoes list">CLOSE</button></span></div>
+    <p class="exo-volc-sum">Loading USGS elevated volcanoes…</p>
+    <ol class="exo-volc-list" tabindex="0" aria-label="USGS elevated volcanoes"></ol>
+  </div>
+  <script src="/assets/exo-volcanoes.js?v=1" defer></script>
+  <script src="/assets/exo-volcanoes-ui.js?v=1" defer></script>
   <script src="/assets/exo-cot.js?v=1" defer></script>
+  <script src="/assets/exo-tak-zip.js?v=1" defer></script>
 </body>
 </html>

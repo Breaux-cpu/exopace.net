@@ -24,6 +24,7 @@
         inflight = null;
         last = S.describe(data, Date.now());
         last.raw = data;
+        window.EXO_SEISMIC_DATA = data;
         paint();
         return last;
       });
