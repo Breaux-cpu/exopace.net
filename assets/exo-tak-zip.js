@@ -341,6 +341,25 @@
       }));
     }
 
+    // 9. Top 5 Heavy/Medium NOAA HMS wildfire smoke plumes
+    var smokePlumes = Array.isArray(state.smoke) ? state.smoke : [];
+    var smkCount = 0;
+    for (var sm = 0; sm < smokePlumes.length && smkCount < 5; sm++) {
+      var pl = smokePlumes[sm];
+      if (!validLatLon(pl)) continue;
+      if (pl.density !== "Heavy" && pl.density !== "Medium") continue;
+      smkCount++;
+      addCot(cotApi.forSpot({
+        kind: "SMOKE",
+        id: pl.id || ("SMK" + smkCount),
+        title: "SMK " + pl.density.toUpperCase() + " " + (pl.satellite || "HMS"),
+        lat: pl.lat,
+        lon: pl.lon,
+        remarks: ["NOAA HMS Smoke", pl.density, pl.satellite || "", pl.startAt || "", pl.endAt || ""].filter(Boolean).join(" · "),
+        now: nowMs,
+      }));
+    }
+
     var pkgUid = "EXOPACE-TAK-PKG-" + stamp;
     var pkgName = "EXOpace Mission Package " + stamp;
     var cotPaths = cotEntries.map(function (e) { return e.name; });
@@ -388,14 +407,16 @@
     var pAirspace = window.EXO_AIRSPACE_DATA ? Promise.resolve(window.EXO_AIRSPACE_DATA) : fetchJsonQuick("/api/weather/airspace", 3500);
     var pVolcanoes = window.EXO_VOLCANOES_DATA ? Promise.resolve(window.EXO_VOLCANOES_DATA) : fetchJsonQuick("/api/volcanoes", 3500);
     var pLaunches = window.EXO_LAUNCHES_DATA ? Promise.resolve(window.EXO_LAUNCHES_DATA) : fetchJsonQuick("/api/launches", 3500);
+    var pSmoke = window.EXO_SMOKE_DATA ? Promise.resolve(window.EXO_SMOKE_DATA) : fetchJsonQuick("/api/smoke", 3500);
 
-    return Promise.all([pAlerts, pHazards, pSeismic, pAirspace, pVolcanoes, pLaunches]).then(function (res) {
+    return Promise.all([pAlerts, pHazards, pSeismic, pAirspace, pVolcanoes, pLaunches, pSmoke]).then(function (res) {
       var alertsData = res[0];
       var hazardsData = res[1];
       var seismicData = res[2];
       var airData = res[3];
       var volcData = res[4];
       var lnchData = res[5];
+      var smokeData = res[6];
 
       if (airData) window.EXO_AIRSPACE_DATA = airData;
       var sigmets = [];
@@ -411,6 +432,7 @@
         sigmets: sigmets,
         volcanoes: volcData && Array.isArray(volcData.volcanoes) ? volcData.volcanoes : [],
         launches: lnchData && Array.isArray(lnchData.launches) ? lnchData.launches : [],
+        smoke: smokeData && Array.isArray(smokeData.plumes) ? smokeData.plumes : [],
         now: Date.now(),
       };
     });

@@ -175,6 +175,97 @@
     };
   }
 
+
+  /* propagated-solar-wind-1-hour.json: array of arrays with header row
+     ["time_tag","speed","density","temperature","bx","by","bz","bt","vx","vy","vz","propagated_time_tag"].
+     Parses by header name. Computes honest Solar Wind Driving Watch from sustained southward Bz ONLY
+     (NEVER triggers on speed alone). */
+  function parseSolarWind(payload, nowMs) {
+    if (!Array.isArray(payload) || payload.length < 2 || !Array.isArray(payload[0])) return null;
+    var head = payload[0].map(function (c) { return String(c || "").trim().toLowerCase(); });
+    var iTime = head.indexOf("time_tag");
+    var iSpeed = head.indexOf("speed");
+    var iDens = head.indexOf("density");
+    var iBt = head.indexOf("bt");
+    var iBz = head.indexOf("bz");
+    var iProp = head.indexOf("propagated_time_tag");
+    if (iTime < 0 || (iSpeed < 0 && iBz < 0)) return null;
+
+    var valid = [];
+    for (var i = 1; i < payload.length; i++) {
+      var r = payload[i];
+      if (!Array.isArray(r)) continue;
+      var tIso = utc(r[iTime]);
+      if (!tIso) continue;
+      var tMs = Date.parse(tIso);
+      var spd = iSpeed >= 0 ? num(r[iSpeed]) : null;
+      var dens = iDens >= 0 ? num(r[iDens]) : null;
+      var bt = iBt >= 0 ? num(r[iBt]) : null;
+      var bz = iBz >= 0 ? num(r[iBz]) : null;
+      var pIso = iProp >= 0 ? utc(r[iProp]) : null;
+      if (spd == null && bz == null && bt == null && dens == null) continue;
+      valid.push({ tIso: tIso, tMs: tMs, speed: spd, density: dens, bt: bt, bz: bz, propIso: pIso });
+    }
+    if (!valid.length) return null;
+    valid.sort(function (a, b) { return a.tMs - b.tMs; });
+    var latest = valid[valid.length - 1];
+    var now = nowMs || Date.now();
+    var ageMin = Math.max(0, Math.round((now - latest.tMs) / 60000));
+    var stale = ageMin > 30;
+    var arrivalLeadMin = null;
+    if (latest.propIso) {
+      var pMs = Date.parse(latest.propIso);
+      if (Number.isFinite(pMs)) arrivalLeadMin = Math.max(0, Math.round((pMs - latest.tMs) / 60000));
+    }
+
+    /* Sustained southward Bz evaluation over the trailing 15-minute window (never speed alone). */
+    var winStart = latest.tMs - 15 * 60 * 1000;
+    var bzWin = valid.filter(function (row) { return row.bz != null && row.tMs >= winStart; });
+    var spanMin = bzWin.length >= 2 ? (bzWin[bzWin.length - 1].tMs - bzWin[0].tMs) / 60000 : 0;
+    var drivingWatch = "QUIET";
+    if (bzWin.length >= 2 && spanMin >= 10 && latest.bz != null) {
+      var strongCount = 0;
+      var modCount = 0;
+      for (var k = 0; k < bzWin.length; k++) {
+        if (bzWin[k].bz <= -10) strongCount++;
+        if (bzWin[k].bz <= -5) modCount++;
+      }
+      var req = Math.ceil(bzWin.length * 0.8);
+      if (latest.bz <= -10 && strongCount >= req) drivingWatch = "STRONG";
+      else if (latest.bz <= -5 && modCount >= req) drivingWatch = "MODERATE";
+    }
+
+    return {
+      speed: latest.speed != null ? Math.round(latest.speed * 10) / 10 : null,
+      density: latest.density != null ? Math.round(latest.density * 100) / 100 : null,
+      bt: latest.bt != null ? Math.round(latest.bt * 100) / 100 : null,
+      bz: latest.bz != null ? Math.round(latest.bz * 100) / 100 : null,
+      bzDir: latest.bz == null ? null : (latest.bz < 0 ? "S" : "N"),
+      timeTag: latest.tIso,
+      propagatedTimeTag: latest.propIso,
+      arrivalLeadMin: arrivalLeadMin,
+      ageMin: ageMin,
+      stale: stale,
+      drivingWatch: drivingWatch,
+      samples: valid.length,
+    };
+  }
+
+  function solarWindLine(sw) {
+    if (!sw) return "";
+    var parts = [];
+    if (sw.speed != null) parts.push(Math.round(sw.speed) + " km/s");
+    if (sw.density != null) parts.push(sw.density.toFixed(1) + " p/cm³");
+    if (sw.bt != null) parts.push("Bt " + sw.bt.toFixed(1) + " nT");
+    if (sw.bz != null) {
+      var sign = sw.bz > 0 ? "+" : "";
+      parts.push("Bz " + sign + sw.bz.toFixed(1) + " nT " + (sw.bz < 0 ? "S" : "N"));
+    }
+    if (sw.arrivalLeadMin != null) parts.push("~" + sw.arrivalLeadMin + "m arrival");
+    var watch = sw.drivingWatch || "QUIET";
+    return "DRIVING WATCH: " + watch + (parts.length ? " · Solar wind " + parts.join(" · ") : "") + (sw.stale ? " (stale)" : "");
+  }
+
   function impactFor(g, r, s, kp) {
     var parts = [];
     if (g >= 3) parts.push("Strong geomagnetic storm: high LEO drag and orbit-prediction error, HF blackouts at high latitudes, GNSS errors, aurora far south");
@@ -198,17 +289,18 @@
   }
 
   /* Build the normalized payload the API returns. scales/kp/flare/forecast may be null independently. */
-  function normalize(scalesPayload, kpPayload, nowMs, flarePayload, forecastPayload) {
+  function normalize(scalesPayload, kpPayload, nowMs, flarePayload, forecastPayload, solarWindPayload) {
     var sc = parseScales(scalesPayload);
     var k = parseKp(kpPayload);
     var now = nowMs || Date.now();
     var flare = parseFlare(flarePayload);
     var forecast = parseKpForecast(forecastPayload, now);
+    var solarWind = parseSolarWind(solarWindPayload, now);
     if (!sc && !k) {
       return {
         status: "unavailable", kp: null, kpTime: null, gScale: null, rScale: null, sScale: null,
         gText: null, rText: null, sText: null,
-        flare: flare, forecast: forecast,
+        flare: flare, forecast: forecast, solarWind: solarWind,
         summary: "UNAVAILABLE · NOAA SWPC did not return space weather",
         impact: "Space weather is unknown right now. Orbit tracking still works; try again in a few minutes.",
         updatedAt: new Date(now).toISOString(), source: "NOAA SWPC",
@@ -234,6 +326,7 @@
       level: level,
       flare: flare,
       forecast: forecast,
+      solarWind: solarWind,
       summary: head + " · " + scales + " — " + impact,
       impact: impact,
       scalesIssuedAt: sc ? sc.issuedAt : null,
@@ -290,9 +383,11 @@
     var pill = "SWX " + level + " · Kp " + fmtKp(data.kp);
     var flText = flareLine(data.flare);
     var fcText = forecastLine(data.forecast);
+    var swText = solarWindLine(data.solarWind);
     var extras = [];
     if (flText) extras.push(flText);
     if (fcText) extras.push(fcText);
+    if (swText) extras.push(swText);
     var line = (stale ? "STALE · " : "") + (data.summary || level) + (extras.length ? " · " + extras.join(" · ") : "") + (age ? " · " + age : "") + " · NOAA SWPC";
     var detail = [
       level + " · planetary Kp " + fmtKp(data.kp) + (data.kpTime ? " (3-hour period starting " + data.kpTime.slice(11, 16) + " UTC)" : ""),
@@ -300,6 +395,7 @@
     ];
     if (flText) detail.push(flText);
     if (fcText) detail.push(fcText);
+    if (swText) detail.push(swText);
     detail.push(data.impact || impactFor(g || 0, r || 0, s || 0, data.kp));
     if (data.status === "partial") detail.push(!data.kp && data.kp !== 0 ? "Kp did not load; scales are from NOAA." : "NOAA scales did not load; G is estimated from Kp.");
     if (stale) detail.push("This reading is old. NOAA SWPC may be delayed; it refreshes automatically.");
@@ -309,7 +405,7 @@
 
   return {
     STALE_AFTER_S: STALE_AFTER_S, parseScales: parseScales, parseKp: parseKp,
-    parseFlare: parseFlare, parseKpForecast: parseKpForecast, flareTier: flareTier,
+    parseFlare: parseFlare, parseKpForecast: parseKpForecast, parseSolarWind: parseSolarWind, solarWindLine: solarWindLine, flareTier: flareTier,
     gFromKp: gFromKp, levelFor: levelFor, impactFor: impactFor,
     normalize: normalize, describe: describe, ageWords: ageWords, fmtKp: fmtKp,
   };

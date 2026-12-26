@@ -159,7 +159,7 @@ test("Pages Function serves the edge copy when present", async () => {
     assert.equal((await first.json()).gScale, 1);
     const second = await onRequest({ request: new Request("https://exopace.net/api/space-weather"), waitUntil() {} });
     assert.equal(second.headers.get("x-swpc-source"), "edge-cache");
-    assert.equal(calls, 4);
+    assert.equal(calls, 5);
     assert.equal((await second.json()).kp, 5);
   } finally {
     globalThis.fetch = real;
@@ -170,7 +170,7 @@ test("Pages Function serves the edge copy when present", async () => {
 test("service worker is v170 and never stores /api/space-weather", async () => {
   const fs = await import("node:fs");
   const sw = fs.readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.match(sw, /exopace-moc-v175/);
+  assert.match(sw, /exopace-moc-v176/);
   assert.match(sw, /p\.startsWith\("\/api\/space-weather"\)\) return true/);
   for (const page of ["mission/index.html", "system/index.html"]) {
     const html = fs.readFileSync(new URL("../" + page, import.meta.url), "utf8");

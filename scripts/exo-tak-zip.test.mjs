@@ -99,3 +99,18 @@ test("Mission wires #exo-pill-tak-zip next to #exo-pill-cot with matching access
   assert.match(mission, /id="exo-pill-tak-zip"[^>]*aria-label="TAK \.ZIP · Download ATAK Data Package">TAK \.ZIP<\/button>/);
   assert.match(mission, /\/assets\/exo-tak-zip\.js/);
 });
+
+test("buildTakPackage includes Heavy and Medium smoke plumes and skips Light smoke", () => {
+  const pkg = TAK.buildTakPackage({
+    smoke: [
+      { id: "hms-1", density: "Heavy", satellite: "GOES-WEST", lat: 38.5, lon: -120.2, startAt: "2026-12-25T13:00:00Z", endAt: "2026-12-25T16:00:00Z" },
+      { id: "hms-2", density: "Medium", satellite: "GOES-EAST", lat: 35.1, lon: -105.4, startAt: "2026-12-25T14:00:00Z", endAt: "2026-12-25T17:00:00Z" },
+      { id: "hms-3", density: "Light", satellite: "GOES-EAST", lat: 30.2, lon: -95.3, startAt: "2026-12-25T15:00:00Z", endAt: "2026-12-25T18:00:00Z" },
+    ],
+    now: Date.parse("2026-12-26T00:00:00Z"),
+  });
+  assert.equal(pkg.cotCount, 3); // 1 default observer + 2 Heavy/Medium smoke plumes
+  assert.ok(pkg.entries.some(e => e.includes("hms-1")));
+  assert.ok(pkg.entries.some(e => e.includes("hms-2")));
+  assert.ok(!pkg.entries.some(e => e.includes("hms-3")));
+});

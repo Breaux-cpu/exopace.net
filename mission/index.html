@@ -403,6 +403,37 @@
       .exo-volc-meta { color: #9aa8b6; font-size: 11px; overflow-wrap: anywhere; }
       .exo-volc-link { flex: none; align-self: center; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 6px; color: #7eb6d4; }
       .exo-volc-empty { padding: 8px 0; color: #9aa8b6; }
+      /* NOAA HMS Wildfire Smoke: SMK button in status strip + floating drawer + globe polygons. */
+      #exo-smk .exo-smk-short { display: none; }
+      @media (max-width: 719px) { #exo-smk .exo-smk-full { display: none; } #exo-smk .exo-smk-short { display: inline; } }
+      #exo-smk { white-space: nowrap; }
+      #exo-smk[data-level="heavy"] { color: #EF4444 !important; }
+      #exo-smk[data-level="medium"] { color: #F97316 !important; }
+      #exo-smk[data-level="light"] { color: #94A3B8 !important; }
+      #exo-smk[data-level="quiet"] { color: #5ec985 !important; }
+      #exo-smk[data-level="unavailable"] { color: #e5a23c !important; }
+      #exo-smk[aria-expanded="true"] { border-color: #F97316; }
+      .exo-smk-panel { position: fixed; right: 8px; z-index: 92; width: min(440px, calc(100vw - 16px)); box-sizing: border-box; padding: 10px 12px; background: rgba(9, 12, 16, 0.97); border: 1px solid rgba(249, 115, 22, 0.45); border-radius: 2px; color: #e6ebf0; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; line-height: 1.45; display: flex; flex-direction: column; }
+      .exo-smk-panel[hidden] { display: none; }
+      .exo-smk-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; color: #F97316; letter-spacing: 0.08em; }
+      .exo-smk-head > span:first-child { white-space: nowrap; }
+      .exo-smk-tools { display: flex; gap: 6px; margin-left: auto; }
+      .exo-smk-close, .exo-smk-layer { min-height: 44px; min-width: 44px; padding: 0 10px; white-space: nowrap; background: #0d1115; border: 1px solid rgba(126, 182, 212, 0.35); color: #7eb6d4; font: inherit; letter-spacing: 0.08em; cursor: pointer; }
+      .exo-smk-layer[aria-pressed="true"] { color: #F97316; border-color: rgba(249, 115, 22, 0.6); }
+      .exo-smk-sum { margin: 6px 0; color: #9aa8b6; overflow-wrap: anywhere; }
+      .exo-smk-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; min-height: 0; }
+      .exo-smk-item { border-top: 1px solid #1a222b; }
+      .exo-smk-go { width: 100%; display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 8px 4px; background: transparent; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+      .exo-smk-go:hover, .exo-smk-go.is-sel { background: rgba(249, 115, 22, 0.1); }
+      .exo-smk-go:focus-visible, .exo-smk-close:focus-visible, .exo-smk-layer:focus-visible { outline: 2px solid #e5a23c; outline-offset: -2px; }
+      .exo-smk-badge { flex: none; min-width: 56px; padding: 3px 6px; text-align: center; font-weight: 600; font-size: 11px; letter-spacing: 0.05em; color: #07090b; background: #94A3B8; border-radius: 2px; white-space: nowrap; }
+      .exo-smk-go[data-density="Heavy"] .exo-smk-badge { background: #EF4444; }
+      .exo-smk-go[data-density="Medium"] .exo-smk-badge { background: #F97316; }
+      .exo-smk-go[data-density="Light"] .exo-smk-badge { background: #94A3B8; }
+      .exo-smk-text { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+      .exo-smk-name { font-weight: 600; overflow-wrap: anywhere; }
+      .exo-smk-meta { color: #9aa8b6; font-size: 11px; overflow-wrap: anywhere; }
+      .exo-smk-empty { padding: 8px 0; color: #9aa8b6; }
       #exo-pill-tak-zip { white-space: nowrap; }
       #exo-pill-tak-zip:focus-visible { outline: 2px solid #e5a23c; outline-offset: -2px; }
 </style>
@@ -453,6 +484,7 @@
         <button type="button" class="exo-btn" id="exo-alrt" aria-expanded="false" aria-controls="exo-alrt-panel" aria-label="ALRT — · Active alerts: loading GDACS and NWS. Show alerts list" title="GDACS Orange/Red and NWS Extreme/Severe alerts"><span class="exo-alrt-full">ALRT —</span><span class="exo-alrt-short" aria-hidden="true">ALRT —</span></button>
         <button type="button" class="exo-btn" id="exo-lnch" aria-expanded="false" aria-controls="exo-lnch-panel" aria-label="LNCH — · Orbital launches: loading The Space Devs. Show launch list" title="Upcoming orbital launches (The Space Devs LL2)"><span class="exo-lnch-full">LNCH —</span><span class="exo-lnch-short" aria-hidden="true">LNCH</span></button>
         <button type="button" class="exo-btn" id="exo-volc" aria-expanded="false" aria-controls="exo-volc-panel" aria-label="VOLC — · USGS elevated volcanoes: loading. Show volcano list" title="USGS elevated US volcanoes with Aviation Color Codes"><span class="exo-volc-full">VOLC —</span><span class="exo-volc-short" aria-hidden="true">VOLC</span></button>
+        <button type="button" class="exo-btn" id="exo-smk" aria-expanded="false" aria-controls="exo-smk-panel" aria-label="SMK — · NOAA HMS wildfire smoke: loading. Show smoke plumes" title="NOAA Hazard Mapping System wildfire smoke plumes"><span class="exo-smk-full">SMK —</span><span class="exo-smk-short" aria-hidden="true">SMK</span></button>
         <button type="button" class="exo-btn" id="exo-pill-copy" title="Copy the clock, position and locked target as text" aria-label="Copy the clock, position and locked target as text">COPY</button>
         <button type="button" class="exo-btn" id="exo-pill-cot" title="Download ATAK Cursor on Target XML" aria-label="CoT · Download ATAK Cursor on Target XML">CoT</button>
         <button type="button" class="exo-btn" id="exo-pill-tak-zip" title="Download ATAK Data Package (.zip)" aria-label="TAK .ZIP · Download ATAK Data Package">TAK .ZIP</button>
@@ -1002,7 +1034,9 @@
     <script src="/exo-weather.js?v=90" defer></script>
     <script src="/exo-traffic.js?v=99" defer></script>
     <script type="module" src="/assets/exo-feed.js?v=6"></script>
+  <script src="/assets/exo-bearing.js?v=1" defer></script>
   <script src="/assets/exo-metar-obs.js?v=1" defer></script>
+  <script src="/assets/exo-marine.js?v=1" defer></script>
   <script src="/mission/mission.js?v=13" defer></script>
   <script src="/maps/mgrs.js" defer></script>
   <script src="/assets/exo-bus.js?v=2" defer></script>
@@ -1068,6 +1102,13 @@
   </div>
   <script src="/assets/exo-volcanoes.js?v=1" defer></script>
   <script src="/assets/exo-volcanoes-ui.js?v=1" defer></script>
+  <div id="exo-smk-panel" class="exo-smk-panel" role="region" aria-label="NOAA HMS wildfire smoke" hidden>
+    <div class="exo-smk-head"><span>WILDFIRE SMOKE · NOAA HMS</span><span class="exo-smk-tools"><button type="button" class="exo-smk-layer" aria-pressed="false">SHOW ON GLOBE</button><button type="button" class="exo-smk-close" aria-label="Close wildfire smoke list">CLOSE</button></span></div>
+    <p class="exo-smk-sum">Loading NOAA HMS wildfire smoke plumes…</p>
+    <ol class="exo-smk-list" tabindex="0" aria-label="Active NOAA HMS smoke plumes"></ol>
+  </div>
+  <script src="/assets/exo-smoke.js?v=1" defer></script>
+  <script src="/assets/exo-smoke-ui.js?v=1" defer></script>
   <script src="/assets/exo-cot.js?v=1" defer></script>
   <script src="/assets/exo-tak-zip.js?v=1" defer></script>
 </body>

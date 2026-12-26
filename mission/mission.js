@@ -313,7 +313,10 @@
     passState.key = "";
     icsSay(note || ("For " + icsObs.place + "."));
     updateDossierPass();
+    updateDossierBearing();
     metarBlock(true);
+    marineBlock(true);
+    try { window.dispatchEvent(new CustomEvent("exo:observer-changed", { detail: window.EXO_OBSERVER })); } catch (e) { /* ignore */ }
   }
   function locateUser(onStatus) {
     if (!navigator.geolocation) {
@@ -558,6 +561,88 @@
     metarCache.inflight = p;
   }
 
+  /* Compact MARINE BUOY (NDBC) block inside STATION alongside METAR. */
+  var marineCache = { key: "", fetchedAt: 0, text: "", inflight: null };
+  function marineBlock(force) {
+    var station = hud && hud.querySelector(".station");
+    if (!station) return;
+    var box = station.querySelector(".mi-marine");
+    if (!box) {
+      box = el("div", { "class": "mi-marine", role: "region", "aria-label": "Nearest marine buoy" });
+      box.innerHTML =
+        '<h3>MARINE BUOY (NDBC)</h3>' +
+        '<p class="mi-metar-line" id="mi-marine-line">Loading nearest NDBC marine buoy…</p>';
+      var metarEl = station.querySelector(".mi-metar");
+      var icsEl = station.querySelector(".mi-ics");
+      if (metarEl && metarEl.nextSibling) station.insertBefore(box, metarEl.nextSibling);
+      else if (icsEl) station.insertBefore(box, icsEl);
+      else station.appendChild(box);
+    }
+    var lineEl = box.querySelector("#mi-marine-line");
+    var M = window.EXO_MARINE;
+    if (!M || !icsObs || typeof icsObs.lat !== "number" || typeof icsObs.lon !== "number") return;
+    var key = metarKeyFor(icsObs);
+    var now = Date.now();
+    if (!force && marineCache.key === key && marineCache.text && (now - marineCache.fetchedAt) < 300000) {
+      setText(lineEl, marineCache.text);
+      return;
+    }
+    if (marineCache.inflight && marineCache.key === key) return;
+    marineCache.key = key;
+    setText(lineEl, "Loading nearest NDBC marine buoy…");
+    var ctl = typeof AbortController === "function" ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { ctl.abort(); }, 10000) : null;
+    var url = "/api/marine?lat=" + encodeURIComponent(icsObs.lat.toFixed(4)) + "&lon=" + encodeURIComponent(icsObs.lon.toFixed(4));
+    var p = fetch(url, { cache: "no-store", signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; })
+      .then(function (j) {
+        if (timer) clearTimeout(timer);
+        if (marineCache.key !== key) return;
+        marineCache.inflight = null;
+        var text = j ? M.formatMarineLine(j) : "Nearest NDBC marine buoy unavailable.";
+        marineCache.fetchedAt = Date.now();
+        marineCache.text = text;
+        var cur = document.getElementById("mi-marine-line");
+        if (cur) setText(cur, text);
+      });
+    marineCache.inflight = p;
+  }
+
+  /* Observer-to-target great-circle bearing (°T) & range (km / NM) in locked target dossier. */
+  function updateDossierBearing() {
+    var dossier = hud && hud.querySelector(".dossier");
+    if (!dossier || dossier.querySelector(".empty")) return;
+    var B = window.EXO_BEARING;
+    if (!B || !B.bearingRange || !icsObs) return;
+    var st = null;
+    try {
+      if (window.EXO && window.EXO.state && window.EXO.state.read) st = window.EXO.state.read();
+    } catch (e) { st = null; }
+    var tgtLat = st && typeof st.lat === "number" ? st.lat : null;
+    var tgtLon = st && typeof st.lon === "number" ? st.lon : null;
+    var box = dossier.querySelector(".mi-brg");
+    if (tgtLat == null || tgtLon == null) {
+      if (box) box.hidden = true;
+      return;
+    }
+    var br = B.bearingRange(icsObs.lat, icsObs.lon, tgtLat, tgtLon);
+    if (!br) {
+      if (box) box.hidden = true;
+      return;
+    }
+    if (!box) {
+      box = el("div", { "class": "mi-brg", "aria-label": "Observer bearing and range to target" });
+      box.innerHTML = '<span class="mi-brg-k">BRG / RNG</span><b class="mi-brg-v"></b>';
+      var passEl = dossier.querySelector(".mi-pass");
+      if (passEl) dossier.insertBefore(box, passEl);
+      else dossier.appendChild(box);
+    }
+    box.hidden = false;
+    setText(box.querySelector(".mi-brg-v"), br.text);
+  }
+
+
   function icsLocate() { locateUser(); }
   function tleRow(text, norad) {
     var lines = String(text).split(/\r?\n/);
@@ -681,11 +766,12 @@
     new MutationObserver(function () {
       if (PHONE.matches && moved) parkAll();
       sync();
-      if (stationOpen()) { icsBlock(); metarBlock(); }
+      if (stationOpen()) { icsBlock(); metarBlock(); marineBlock(); }
+      updateDossierBearing();
       schedulePassSync();
       scheduleCesiumInsets();
     }).observe(hud, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
-    setInterval(function () { noHardwareNote(); labelHelp(); icsBlock(); metarBlock(); }, 2000);
+    setInterval(function () { noHardwareNote(); labelHelp(); icsBlock(); metarBlock(); marineBlock(); updateDossierBearing(); }, 2000);
     setInterval(function () {
       if (document.hidden || !window.EXOPACE_LOCKED_SAT) return;
       var d = hud && hud.querySelector(".dossier");

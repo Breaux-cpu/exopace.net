@@ -152,6 +152,8 @@
       var meta = el("span", "exo-lnch-meta", metaParts.join(" · "));
 
       go.appendChild(top);
+      var br = window.EXO_BEARING && window.EXO_BEARING.formatForObserver ? window.EXO_BEARING.formatForObserver(ev.lat, ev.lon) : null;
+      if (br) meta.textContent = (meta.textContent ? meta.textContent + " · " : "") + "BRG/RNG " + br.text;
       go.appendChild(meta);
       li.appendChild(go);
       list.appendChild(li);
@@ -197,6 +199,7 @@
       ["exo-haz-panel", "exo-haz"],
       ["exo-alrt-panel", "exo-alrt"],
       ["exo-volc-panel", "exo-volc"],
+      ["exo-smk-panel", "exo-smk"],
     ].forEach(function (pair) {
       var p = document.getElementById(pair[0]);
       if (p && !p.hidden) {
@@ -259,6 +262,7 @@
       paintMission();
     });
     window.addEventListener("exo-cesium", function () { if (layerOn && last) drawPoints(); });
+    window.addEventListener("exo:observer-changed", function () { if (last) renderList(); });
   }
 
   function kick() {
