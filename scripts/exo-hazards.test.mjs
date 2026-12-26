@@ -219,7 +219,7 @@ test("Pages Function serves the 5-minute edge copy without calling EONET again",
 test("service worker is v170, skips /api/hazards, and pages load the hazards scripts without banned styling", async () => {
   const fs = await import("node:fs");
   const sw = fs.readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.match(sw, /const CACHE = "exopace-moc-v178";/);
+  assert.match(sw, /const CACHE = "exopace-moc-v179";/);
   assert.match(sw, /p\.startsWith\("\/api\/hazards"\)\) return true/);
   const mission = fs.readFileSync(new URL("../mission/index.html", import.meta.url), "utf8");
   const system = fs.readFileSync(new URL("../system/index.html", import.meta.url), "utf8");

@@ -463,6 +463,36 @@
       .exo-prp-name { font-weight: 600; overflow-wrap: anywhere; }
       .exo-prp-meta { color: #9aa8b6; font-size: 11px; overflow-wrap: anywhere; }
       .exo-prp-empty { padding: 8px 0; color: #9aa8b6; }
+      #exo-nas .exo-nas-short { display: none; }
+      @media (max-width: 719px) { #exo-nas .exo-nas-full { display: none; } #exo-nas .exo-nas-short { display: inline; } }
+      #exo-nas { white-space: nowrap; }
+      #exo-nas[data-level="urgent"] { color: #f87171 !important; }
+      #exo-nas[data-level="active"] { color: #F59E0B !important; }
+      #exo-nas[data-level="quiet"] { color: #5ec985 !important; }
+      #exo-nas[data-level="unavailable"] { color: #e5a23c !important; }
+      #exo-nas[aria-expanded="true"] { border-color: #F59E0B; }
+      .exo-nas-panel { position: fixed; right: 8px; z-index: 92; width: min(460px, calc(100vw - 16px)); box-sizing: border-box; padding: 10px 12px; background: rgba(9, 12, 16, 0.97); border: 1px solid rgba(245, 158, 11, 0.45); border-radius: 2px; color: #e6ebf0; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; line-height: 1.45; display: flex; flex-direction: column; }
+      .exo-nas-panel[hidden] { display: none; }
+      .exo-nas-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; color: #F59E0B; letter-spacing: 0.08em; }
+      .exo-nas-head > span:first-child { white-space: nowrap; }
+      .exo-nas-tools { display: flex; gap: 6px; margin-left: auto; }
+      .exo-nas-close, .exo-nas-layer { min-height: 44px; min-width: 44px; padding: 0 10px; white-space: nowrap; background: #0d1115; border: 1px solid rgba(126, 182, 212, 0.35); color: #7eb6d4; font: inherit; letter-spacing: 0.08em; cursor: pointer; }
+      .exo-nas-layer[aria-pressed="true"] { color: #F59E0B; border-color: rgba(245, 158, 11, 0.6); }
+      .exo-nas-sum { margin: 6px 0; color: #9aa8b6; overflow-wrap: anywhere; }
+      .exo-nas-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; min-height: 0; }
+      .exo-nas-item { border-top: 1px solid #1a222b; }
+      .exo-nas-go { width: 100%; display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 8px 4px; background: transparent; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+      .exo-nas-go:hover, .exo-nas-go.is-sel { background: rgba(245, 158, 11, 0.1); }
+      .exo-nas-go:focus-visible, .exo-nas-close:focus-visible, .exo-nas-layer:focus-visible { outline: 2px solid #e5a23c; outline-offset: -2px; }
+      .exo-nas-badge { flex: none; min-width: 52px; padding: 3px 6px; text-align: center; font-weight: 600; font-size: 11px; letter-spacing: 0.05em; color: #07090b; background: #e5a23c; border-radius: 2px; white-space: nowrap; }
+      .exo-nas-go[data-kind="GROUND_STOP"] .exo-nas-badge, .exo-nas-go[data-kind="AIRPORT_CLOSURE"] .exo-nas-badge { background: #EF4444; color: #07090b; }
+      .exo-nas-go[data-kind="GROUND_DELAY"] .exo-nas-badge, .exo-nas-go[data-kind="DELAY"] .exo-nas-badge { background: #F59E0B; color: #07090b; }
+      .exo-nas-go[data-kind="DEICING"] .exo-nas-badge { background: #7eb6d4; color: #07090b; }
+      .exo-nas-text { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+      .exo-nas-name { font-weight: 600; overflow-wrap: anywhere; }
+      .exo-nas-label { color: #e6ebf0; font-size: 11px; overflow-wrap: anywhere; }
+      .exo-nas-meta { color: #9aa8b6; font-size: 11px; overflow-wrap: anywhere; }
+      .exo-nas-empty { padding: 8px 0; color: #9aa8b6; }
       #exo-pill-export { white-space: nowrap; }
       #exo-pill-export:focus-visible { outline: 2px solid #e5a23c; outline-offset: -2px; }
       #exo-pill-export[aria-expanded="true"] { border-color: #7eb6d4; }
@@ -545,6 +575,7 @@
         <button type="button" class="exo-btn" id="exo-volc" aria-expanded="false" aria-controls="exo-volc-panel" aria-label="VOLC — · USGS elevated volcanoes: loading. Show volcano list" title="USGS elevated US volcanoes with Aviation Color Codes"><span class="exo-volc-full">VOLC —</span><span class="exo-volc-short" aria-hidden="true">VOLC</span></button>
         <button type="button" class="exo-btn" id="exo-smk" aria-expanded="false" aria-controls="exo-smk-panel" aria-label="SMK — · NOAA HMS wildfire smoke: loading. Show smoke plumes" title="NOAA Hazard Mapping System wildfire smoke plumes"><span class="exo-smk-full">SMK —</span><span class="exo-smk-short" aria-hidden="true">SMK</span></button>
         <button type="button" class="exo-btn" id="exo-prp" aria-expanded="false" aria-controls="exo-prp-panel" aria-label="PRP — · AviationWeather PIREPs: loading. Show pilot reports" title="AviationWeather Pilot Reports (UUA / UA)"><span class="exo-prp-full">PRP —</span><span class="exo-prp-short" aria-hidden="true">PRP</span></button>
+        <button type="button" class="exo-btn" id="exo-nas" aria-expanded="false" aria-controls="exo-nas-panel" aria-label="NAS — · FAA NAS airport events: loading. Show airport ops" title="FAA NAS Airport Events (Ground Stops, Delays, Restrictions)"><span class="exo-nas-full">NAS —</span><span class="exo-nas-short" aria-hidden="true">NAS</span></button>
         <button type="button" class="exo-btn" id="exo-pill-copy" title="Copy the clock, position and locked target as text" aria-label="Copy the clock, position and locked target as text">COPY</button>
         <button type="button" class="exo-btn" id="exo-pill-cot" title="Download ATAK Cursor on Target XML" aria-label="CoT · Download ATAK Cursor on Target XML">CoT</button>
         <button type="button" class="exo-btn" id="exo-pill-tak-zip" title="Download ATAK Data Package (.zip)" aria-label="TAK .ZIP · Download ATAK Data Package">TAK .ZIP</button>
@@ -1101,9 +1132,9 @@
   <script src="/assets/exo-marine.js?v=1" defer></script>
   <script src="/assets/exo-tides.js?v=1" defer></script>
   <script src="/assets/exo-ephemeris.js?v=1" defer></script>
-  <script src="/assets/exo-forecast.js?v=1" defer></script>
+  <script src="/assets/exo-forecast.js?v=2" defer></script>
   <script src="/assets/exo-flood.js?v=1" defer></script>
-  <script src="/mission/mission.js?v=13" defer></script>
+  <script src="/mission/mission.js?v=14" defer></script>
   <script src="/maps/mgrs.js" defer></script>
   <script src="/assets/exo-bus.js?v=2" defer></script>
   <script src="/assets/exo-state.js?v=4" defer></script>
@@ -1182,6 +1213,11 @@
     <p class="exo-prp-sum">Loading AviationWeather PIREPs…</p>
     <ol class="exo-prp-list" tabindex="0" aria-label="Active AviationWeather pilot reports"></ol>
   </div>
+  <div id="exo-nas-panel" class="exo-nas-panel" role="region" aria-label="FAA NAS airport events" hidden>
+    <div class="exo-nas-head"><span>AIRPORT OPS · FAA NAS</span><span class="exo-nas-tools"><button type="button" class="exo-nas-layer" aria-pressed="false">SHOW ON GLOBE</button><button type="button" class="exo-nas-close" aria-label="Close airport events list">CLOSE</button></span></div>
+    <p class="exo-nas-sum">Loading FAA NAS airport events…</p>
+    <ol class="exo-nas-list" tabindex="0" aria-label="Active FAA NAS airport events"></ol>
+  </div>
   <div id="exo-export-panel" class="exo-export-panel" role="region" aria-label="Offline mission exports" hidden>
     <div class="exo-export-head"><span>MISSION EXPORT</span><button type="button" class="exo-export-close" aria-label="Close mission export menu">CLOSE</button></div>
     <button type="button" class="exo-export-act" data-export-fmt="geojson">GEOJSON (.geojson)</button>
@@ -1192,6 +1228,8 @@
   <div id="exo-print-sitrep" class="exo-print-sitrep" aria-hidden="true"></div>
   <script src="/assets/exo-pireps.js?v=1" defer></script>
   <script src="/assets/exo-pireps-ui.js?v=1" defer></script>
+  <script src="/assets/exo-airports.js?v=1" defer></script>
+  <script src="/assets/exo-airports-ui.js?v=1" defer></script>
   <script src="/assets/exo-mission-export.js?v=1" defer></script>
   <div id="exo-help-backdrop" class="exo-help-backdrop" hidden>
     <div id="exo-help-dialog" class="exo-help-dialog" role="dialog" aria-modal="true" aria-labelledby="exo-help-title">

@@ -190,6 +190,7 @@
       ["exo-lnch-panel", "exo-lnch"],
       ["exo-volc-panel", "exo-volc"],
       ["exo-smk-panel", "exo-smk"],
+      ["exo-nas-panel", "exo-nas"],
       ["exo-export-panel", "exo-pill-export"],
     ].forEach(function (pair) {
       var p = document.getElementById(pair[0]);

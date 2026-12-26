@@ -153,14 +153,14 @@ test("/api/launches caches 45m, persists to TLE_KV, and serves stale snapshot on
   assert.equal(body3.count, 3);
 });
 
-test("Mission and Service Worker wire LNCH cleanly and bump cache to exopace-moc-v178", () => {
+test("Mission and Service Worker wire LNCH cleanly and bump cache to exopace-moc-v179", () => {
   const mission = readFileSync(join(root, "mission/index.html"), "utf8");
   const sw = readFileSync(join(root, "sw.js"), "utf8");
   assert.match(mission, /id="exo-lnch"/);
   assert.match(mission, /id="exo-lnch-panel"/);
   assert.match(mission, /\/assets\/exo-launches\.js/);
   assert.match(mission, /\/assets\/exo-launches-ui\.js/);
-  assert.match(sw, /const CACHE = "exopace-moc-v178";/);
+  assert.match(sw, /const CACHE = "exopace-moc-v179";/);
 });
 
 test("/api/launches falls back to lldev mirror on cold-start HTTP 429 when cache and KV are empty", async () => {
