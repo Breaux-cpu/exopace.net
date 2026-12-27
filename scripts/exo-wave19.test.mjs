@@ -250,9 +250,9 @@ test("Tactical export collectLiveState reads real /api/seismic events schema (fi
   }
 });
 
-test("Wave 19 wiring: sw.js exopace-moc-v186 precaches Wave 19 assets, bypasses new APIs, Fold 344px pill scroll, and vm.Script syntax", () => {
+test("Wave 19 wiring: sw.js exopace-moc-v187 precaches Wave 19 assets, bypasses new APIs, Fold 344px pill scroll, and vm.Script syntax", () => {
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert.ok(sw.includes('const CACHE = "exopace-moc-v186"'));
+  assert.ok(sw.includes('const CACHE = "exopace-moc-v187"'));
   assert.ok(sw.includes("/assets/exo-hms-fires.js"));
   assert.ok(sw.includes("/assets/exo-flood-national.js"));
   assert.ok(sw.includes("/assets/exo-flood-national-ui.js"));

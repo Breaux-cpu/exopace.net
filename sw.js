@@ -1,4 +1,4 @@
-const CACHE = "exopace-moc-v186";
+const CACHE = "exopace-moc-v187";
 // Icons + manifest only. Never pin in-place HUD (index.html / env / overlay) —
 // a stale SW precache is how guests first-painted ?v=11 after ?v=13 published.
 const ASSETS = [
@@ -156,6 +156,13 @@ const BOOT = [
   "/assets/exo-gairmet-ui.js",
   "/assets/exo-gairmet.js",
   "/assets/exo-taf.js",
+  "/assets/exo-spc.js",
+  "/assets/exo-spc-ui.js",
+  "/assets/exo-image-finder.js",
+  "/assets/exo-social-probe.js",
+  "/assets/exo-case-pins.js",
+  "/assets/exo-investigate.js",
+  "/investigate/index.html",
 ];
 
 function precacheBoot(cache) {
@@ -260,6 +267,8 @@ function skip(url) {
   if (p.startsWith("/api/tsunami")) return true;
   // G-AIRMET and TAF (NOAA Aviation Weather Center) have a 5 min edge copy; never serve an old SW copy.
   if (p.startsWith("/api/gairmet") || p.startsWith("/api/taf")) return true;
+  // SPC outlooks (5 min edge copy) and public-name checks (no-store) must not linger in the SW.
+  if (p.startsWith("/api/spc") || p.startsWith("/api/social")) return true;
   // NOAA HMS fire detections (15 min) and NWPS national flood gauges (10 min); never serve an old SW copy.
   if (p.startsWith("/api/hms-fires") || p.startsWith("/api/flood-national")) return true;
   if (p.startsWith("/firmware/")) return true;

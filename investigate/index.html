@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Investigate · EXOpace</title>
+  <link rel="stylesheet" href="/assets/exo-fonts.css">
+  <style>
+    :root { color-scheme: dark; }
+    body { margin: 0; background: #03060b; color: #e6ebf0; font: 15px/1.45 "IBM Plex Sans", system-ui, sans-serif; }
+    main { max-width: 40rem; margin: 0 auto; padding: 24px 16px 48px; }
+    a { color: #9fd3ee; }
+    h1 { font: 600 14px/1.2 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: 0.14em; color: #ffe08a; }
+    #exo-investigate { border: 1px solid rgba(126, 182, 212, 0.42); background: #1a212a; padding: 12px; }
+    #exo-investigate[hidden] { display: none; }
+    #exo-investigate p { margin: 0 0 8px; }
+    .mi-label { margin: 14px 0 6px; font: 500 10px/1.2 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: 0.16em; color: #9fb0a8; }
+    .exo-avwx-h { font-size: 13px; }
+    .exo-avwx-src, .exo-inv-note { color: #b8c4d0; font-size: 13px; }
+    .exo-inv-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn, #exo-inv-file, #exo-inv-user { font: 600 12px/1 "IBM Plex Mono", ui-monospace, monospace; }
+    .btn { min-height: 44px; padding: 0 12px; border: 1px solid rgba(126, 182, 212, 0.42); background: #0d1115; color: #e6ebf0; }
+    #exo-inv-user { min-height: 44px; flex: 1; background: #0d1115; color: #e6ebf0; border: 1px solid rgba(126, 182, 212, 0.42); padding: 0 8px; }
+    #exo-inv-file { display: block; margin-bottom: 8px; }
+  </style>
+</head>
+<body data-page="investigate">
+  <main>
+    <p><a href="/mission/">Mission</a></p>
+    <h1>INVESTIGATE</h1>
+    <div id="inv-root"></div>
+  </main>
+  <script src="/assets/exo-image-finder.js?v=1"></script>
+  <script src="/assets/exo-social-probe.js?v=1"></script>
+  <script src="/assets/exo-case-pins.js?v=1"></script>
+  <script src="/assets/exo-investigate.js?v=1"></script>
+</body>
+</html>
