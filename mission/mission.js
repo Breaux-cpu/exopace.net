@@ -99,17 +99,20 @@
     thumb.innerHTML =
       '<button type="button" data-mi="layers" aria-controls="mi-sheet" aria-expanded="false">LAYERS<small id="mi-layers-state">SATS · FEEDS</small></button>' +
       '<button type="button" data-mi="station" aria-pressed="false">STATION<small id="mi-station-state">PASSES</small></button>' +
-      '<button type="button" data-mi="view" aria-controls="mi-sheet" aria-expanded="false">VIEW<small id="mi-view-state">MOC · LIVE</small></button>';
+      '<button type="button" data-mi="view" aria-controls="mi-sheet" aria-expanded="false">VIEW<small id="mi-view-state">MOC · LIVE</small></button>' +
+      '<button type="button" data-mi="investigate" aria-controls="mi-sheet" aria-expanded="false" title="Local image GPS and a public-page check">INVEST<small id="mi-investigate-state">IMAGE</small></button>';
     sheet = el("section", { id: "mi-sheet", role: "dialog", "aria-labelledby": "mi-sheet-title", hidden: "" });
     sheet.innerHTML =
       '<div class="mi-sheet-head"><h2 id="mi-sheet-title">LAYERS</h2><button type="button" id="mi-sheet-close" aria-label="Close">✕</button></div>' +
       '<div class="mi-sheet-body">' +
       '<div class="mi-pane" id="mi-pane-layers" hidden><p class="mi-label">SATELLITE LAYERS</p><div data-slot="layers"></div><p class="mi-label">LIVE FEEDS</p><div data-slot="traffic"></div></div>' +
       '<div class="mi-pane" id="mi-pane-view" hidden><p class="mi-label">CAMERA</p><div data-slot="camstrip"></div><p class="mi-label">TIME</p><div data-slot="timebar"></div><div data-slot="locate"></div></div>' +
+      '<div class="mi-pane" id="mi-pane-investigate" hidden><div data-slot="investigate"></div></div>' +
       "</div>";
     title = sheet.querySelector("#mi-sheet-title");
     panes.layers = sheet.querySelector("#mi-pane-layers");
     panes.view = sheet.querySelector("#mi-pane-view");
+    panes.investigate = sheet.querySelector("#mi-pane-investigate");
     hud.appendChild(sheet);
     hud.appendChild(thumb);
     thumb.addEventListener("click", onThumb);
@@ -140,6 +143,7 @@
     park(hud.querySelector(".camstrip"), "camstrip");
     park(hud.querySelector(".timebar"), "timebar");
     park(document.getElementById("exo-locate"), "locate");
+    park(document.getElementById("exo-investigate"), "investigate");
   }
 
   function sync() {
@@ -149,7 +153,14 @@
     if (!thumb) return;
     thumb.querySelector('[data-mi="layers"]').setAttribute("aria-expanded", String(pane === "layers"));
     thumb.querySelector('[data-mi="view"]').setAttribute("aria-expanded", String(pane === "view"));
+    thumb.querySelector('[data-mi="investigate"]').setAttribute("aria-expanded", String(pane === "investigate"));
     thumb.querySelector('[data-mi="station"]').setAttribute("aria-pressed", String(stationOpen()));
+    var inv = document.getElementById("mi-investigate-state");
+    if (inv && window.EXO_CASE) {
+      var pins = window.EXO_CASE.count();
+      var pinLabel = pins ? pins + " PINS" : "IMAGE";
+      if (inv.textContent !== pinLabel) inv.textContent = pinLabel;
+    }
     var cam = hud.querySelector(".camstrip > .btn.on:not(:nth-child(1)):not(:nth-child(2))");
     var rate = hud.querySelector(".timebar .btn.on");
     var label = (cam ? cam.textContent.replace("⌂", "").trim() : "FREE") + " · " + (rate ? rate.textContent.trim() : "LIVE");
@@ -161,20 +172,41 @@
     if (ls && ls.textContent !== lt) ls.textContent = lt;
   }
 
+  var PANE_TITLE = { layers: "LAYERS & FEEDS", view: "VIEW & TIME", investigate: "INVESTIGATE" };
+  function setInvestigate(on) {
+    var box = document.getElementById("exo-investigate");
+    if (box) box.hidden = !on;
+    if (on && window.EXO_INVESTIGATE && window.EXO_INVESTIGATE.refresh) window.EXO_INVESTIGATE.refresh();
+  }
   function open(name) {
     if (stationOpen()) { var s = reactButton("STATION"); if (s) s.click(); }
     pane = name;
     panes.layers.hidden = name !== "layers";
     panes.view.hidden = name !== "view";
-    title.textContent = name === "layers" ? "LAYERS & FEEDS" : "VIEW & TIME";
+    panes.investigate.hidden = name !== "investigate";
+    title.textContent = PANE_TITLE[name] || "MISSION";
+    setInvestigate(name === "investigate");
     sheet.hidden = false;
     sync();
   }
   function close() {
     pane = null;
+    setInvestigate(false);
     if (sheet) sheet.hidden = true;
     sync();
   }
+  window.EXO_MISSION = {
+    show: function (name) {
+      if (!sheet) return;
+      if (!PHONE.matches) {
+        if (name === "investigate") setInvestigate(true);
+        return;
+      }
+      open(name);
+    },
+    close: function () { close(); },
+    rescan: function () { if (PHONE.matches && moved) parkAll(); },
+  };
   function onThumb(ev) {
     var b = ev.target.closest && ev.target.closest("button[data-mi]");
     if (!b) return;
