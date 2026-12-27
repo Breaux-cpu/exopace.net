@@ -85,7 +85,17 @@
         }),
       };
     }
-    return { add: add, list: list, remove: remove, count: count, toGeoJSON: toGeoJSON };
+    function toSitrep() {
+      var rows = load();
+      if (!rows.length) return "NO OBSERVATIONS";
+      return rows.map(function (row) {
+        var where = row.kind === "image" && finite(row.lat) && finite(row.lon)
+          ? row.lat.toFixed(5) + " " + row.lon.toFixed(5)
+          : "NO POINT";
+        return "SITREP\nDTG: " + row.at + "\nKIND: " + row.kind + "\nWHERE: " + where + "\nOBS: " + (row.title || "");
+      }).join("\n\n");
+    }
+    return { add: add, list: list, remove: remove, count: count, toGeoJSON: toGeoJSON, toSitrep: toSitrep };
   }
 
   return { KEY: KEY, create: create, memoryStore: memoryStore };

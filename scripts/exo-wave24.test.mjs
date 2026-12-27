@@ -193,6 +193,10 @@ test("case GeoJSON keeps image GPS and never invents a location for a public nam
   assert.equal(forced.geometry, null);
   assert.equal(forced.properties.subjectLocated, false);
   assert.equal(pins.list()[3].lat, null);
+  const note = pins.toSitrep();
+  assert.match(note, /KIND: image/);
+  assert.match(note, /36\.50000 -89\.90000/);
+  assert.match(note, /KIND: social[\s\S]*NO POINT/);
 });
 
 test("SPC normalizer keeps categorical labels, drops empty rings, and splits the antimeridian", () => {
@@ -276,7 +280,7 @@ test("wave24 wiring: investigate sheet, SPC button, precache, and public-only co
   const mission = read("mission/mission.js");
   const css = read("mission/mission.css");
   const traffic = read("exo-traffic.js");
-  assert.match(sw, /const CACHE = "exopace-moc-v187";/);
+  assert.match(sw, /const CACHE = "exopace-moc-v188";/);
   assert.match(sw, /\/api\/spc/);
   assert.match(sw, /\/api\/social/);
   assert.match(html, /mission\.js\?v=15/);

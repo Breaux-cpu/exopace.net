@@ -206,6 +206,18 @@
   }
 
   root.EXO = root.EXO || {};
+  function airRole(category, squawk) {
+    var sq = String(squawk || "");
+    if (sq === "7500" || sq === "7600" || sq === "7700") return "emergency";
+    var n = Number(category) || 0;
+    if (n === 14) return "drone";
+    if (n === 8) return "rotor";
+    if (n === 5 || n === 6) return "heavy";
+    if (n === 3 || n === 4 || n === 7) return "airliner";
+    if (n === 2 || n === 9 || n === 10 || n === 11 || n === 12) return "light";
+    return "unknown";
+  }
+
   root.EXO.adsb = {
     crc24: crc24,
     appendCrc: appendCrc,
@@ -219,6 +231,7 @@
     tracksFrom: tracksFrom,
     linkStatus: linkStatus,
     mount: mount,
+    role: airRole,
   };
   if (typeof document !== "undefined") mount(document);
 })(typeof globalThis !== "undefined" ? globalThis : this);

@@ -921,6 +921,20 @@
     return "";
   }
 
+  function airRole(category, squawk) {
+    if (window.EXO && window.EXO.adsb && typeof window.EXO.adsb.role === "function") {
+      return window.EXO.adsb.role(category, squawk);
+    }
+    var sq = String(squawk || "");
+    if (sq === "7500" || sq === "7600" || sq === "7700") return "emergency";
+    var n = Number(category) || 0;
+    if (n === 14) return "drone";
+    if (n === 8) return "rotor";
+    if (n === 5 || n === 6) return "heavy";
+    if (n === 3 || n === 4 || n === 7) return "airliner";
+    if (n === 2 || n === 9 || n === 10 || n === 11 || n === 12) return "light";
+    return "unknown";
+  }
   const AIR_KIND = {
     2: "Light",
     3: "Small",
@@ -1037,6 +1051,7 @@
     craftLine(card, "place", "COUNTRY", track.country || "");
     craftLine(card, "squawk", "SQUAWK", track.squawk || "");
     craftLine(card, "kind", "CATEGORY", AIR_KIND[track.category] || "");
+    craftLine(card, "role", "ROLE", airRole(track.category, track.squawk));
     const known = airNotes.get(track.id);
     const blurb = card.querySelector(".exo-popup__note");
     const photo = card.querySelector(".exo-popup__photo");
