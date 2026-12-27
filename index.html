@@ -13,10 +13,10 @@
   <meta name="theme-color" content="#07090b" />
   <meta name="color-scheme" content="dark" />
   <title>EXOpace — Home</title>
-  <meta name="description" content="EXOpace: mission control, field radio, mesh, field maps, cameras, RF sentinel and system status. One brand, one protocol." />
+  <meta name="description" content="EXOpace cameras on a public map. Sign in with Google to watch them. Mission, maps, radio, mesh, and system stay in the same shell." />
   <link rel="canonical" href="https://exopace.net/" />
   <meta property="og:title" content="EXOpace" />
-  <meta property="og:description" content="Seven decks, one shell: satellites, radio, mesh, maps, cameras and RF scanning from real data." />
+  <meta property="og:description" content="Live public cameras. Sign in with Google to watch them." />
   <meta property="og:image" content="https://exopace.net/og.png" />
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -42,7 +42,7 @@
   <meta property="og:image:alt" content="EXOpace Mission Control — an Earth limb and orbit track over the void palette." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="EXOpace — Home" />
-  <meta name="twitter:description" content="EXOpace: mission control, field radio, mesh, field maps, cameras, RF sentinel and system status. One brand, one protocol." />
+  <meta name="twitter:description" content="Live public cameras. Sign in with Google to watch them." />
   <meta name="twitter:image" content="https://exopace.net/og.png" />
   <meta name="twitter:image:alt" content="EXOpace Mission Control — an Earth limb and orbit track over the void palette." />
 </head>
@@ -68,16 +68,16 @@
   <div class="hm">
     <section class="hm-hero" aria-labelledby="hm-title">
       <div class="hm-copy">
-        <p class="hm-k">Mission control · field radio · <b>one protocol</b></p>
+        <p class="hm-k">Cameras · <b>Google sign-in</b></p>
         <h1 class="hm-word" id="hm-title">EXO<span>pace</span></h1>
-        <p class="hm-lead"><strong>Seven decks. One shell.</strong></p>
-        <p class="hm-needs">Mission, Field Maps and Cameras work in any browser. Radio needs a USB SDR, Mesh a LoRa node, and Sentinel Bluetooth in Chrome or Edge.</p>
+        <p class="hm-lead"><strong>The cameras are the product.</strong> Sign in with Google to watch them.</p>
+        <p class="hm-needs">The map is open. A Google account is the ticket for the live picture. Mission, maps, radio, mesh, and system stay in this shell.</p>
         <div class="hm-cta">
-          <a class="hm-btn is-primary" href="/mission/">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-25 12 12)"/></svg>
-            Open Mission
+          <a class="hm-btn is-primary" href="/cameras/">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="m16 11 5-3v8l-5-3"/></svg>
+            Open the cameras
           </a>
-          <a class="hm-btn" id="hm-signin" href="/signin/">Sign in</a>
+          <a class="hm-btn" id="hm-signin" href="/signin/">Sign in with Google</a>
           <a class="hm-btn is-amber" id="hm-install" href="#install" role="button" aria-haspopup="dialog">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 19h14"/></svg>
             Install app
@@ -94,51 +94,51 @@
           <img src="/assets/home-planet-560.webp" srcset="/assets/home-planet-560.webp 560w, /assets/home-planet-840.webp 840w, /assets/home-planet-1120.webp 1120w" sizes="(max-width: 899px) 46vh, 586px" width="560" height="560" alt="" fetchpriority="high" decoding="async">
         </picture>
         <canvas id="hm-scene"></canvas>
-        <div class="hm-hud"><span class="tl">EXOpace · orbital</span><span class="br">EXOpace GS · Memphis</span></div>
+        <div class="hm-hud"><span class="tl">EXOpace · cameras</span><span class="br">Public map</span></div>
       </div>
     </section>
 
     <section class="hm-sec" aria-labelledby="hm-surfaces">
       <div class="hm-sec-head">
         <div>
-          <p class="hm-k">Surfaces</p>
-          <h2 class="hm-h2" id="hm-surfaces">Open a deck</h2>
+          <p class="hm-k">One shell</p>
+          <h2 class="hm-h2" id="hm-surfaces">Cameras first</h2>
         </div>
       </div>
       <nav class="hm-grid" aria-label="Open a surface">
-        <a class="hm-card is-wide" href="/mission/">
-          <span class="n">01 · MOC</span>
+        <a class="hm-card is-wide" href="/cameras/">
+          <span class="n">01 · CAMS</span>
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="m16 11 5-3v8l-5-3"/></svg>
+          <span class="t">Cameras</span>
+          <span class="d">Live traffic camera map. Google sign-in watches the picture.</span>
+          <span class="go">Open →</span>
+        </a>
+        <a class="hm-card" href="/mission/">
+          <span class="n">02 · MOC</span>
           <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="5"/><ellipse cx="12" cy="12" rx="10.5" ry="4" transform="rotate(-25 12 12)"/></svg>
           <span class="t">Mission</span>
           <span class="d">Globe, satellites, ISS passes and time controls.</span>
           <span class="go">Open →</span>
         </a>
         <a class="hm-card" href="/radio/">
-          <span class="n">02 · SDR</span>
+          <span class="n">03 · SDR</span>
           <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 14c2-6 4-6 6 0s4 6 6 0 4-6 6 0"/><path d="M12 3v3"/></svg>
           <span class="t">Radio</span>
           <span class="d">Field radio in the browser. Plug in a USB SDR to tune, decode and listen.</span>
           <span class="go">Open →</span>
         </a>
         <a class="hm-card" href="/mesh/">
-          <span class="n">03 · NODES</span>
+          <span class="n">04 · NODES</span>
           <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="5" cy="7" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><path d="M7 7.5 17 6.5M6 9l5 7.5M18 8l-5 8.5"/></svg>
           <span class="t">Mesh</span>
           <span class="d">Heltec V4 nodes over Bluetooth or USB. Tracks, waypoints and SOS.</span>
           <span class="go">Open →</span>
         </a>
         <a class="hm-card" href="/maps/">
-          <span class="n">04 · MGRS</span>
+          <span class="n">05 · MGRS</span>
           <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>
           <span class="t">Field Maps</span>
           <span class="d">MGRS letter sheets, print, and ATAK KMZ.</span>
-          <span class="go">Open →</span>
-        </a>
-        <a class="hm-card" href="/cameras/">
-          <span class="n">05 · CAMS</span>
-          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="m16 11 5-3v8l-5-3"/></svg>
-          <span class="t">Cameras</span>
-          <span class="d">Live traffic camera map.</span>
           <span class="go">Open →</span>
         </a>
         <a class="hm-card" href="/sentinel/">
@@ -174,7 +174,7 @@
     </section>
   </div>
   <footer class="exo-foot">
-    <p>EXOpace · field radio and mission control</p>
+    <p>EXOpace · cameras, then the rest of the shell</p>
   </footer>
 </main>
 

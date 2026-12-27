@@ -88,9 +88,10 @@
       '<div id="exo-inv-social"></div>' +
       '<p class="mi-label">CASE</p>' +
       '<div class="exo-inv-row"><button type="button" class="btn" id="exo-inv-export">EXPORT GEOJSON</button>' +
+      '<button type="button" class="btn" id="exo-inv-sitrep">OFFLINE SITREP</button>' +
       '<button type="button" class="btn" id="exo-inv-view">DROP PIN AT VIEW</button></div>' +
       '<div id="exo-inv-pins"></div>' +
-      '<p class="exo-avwx-src">GPS is read in the browser. Name checks use /api/social. Official pages: github.com and en.wikipedia.org.</p>' +
+      '<p class="exo-avwx-src">GPS stays in this browser. A name check is one public GitHub or Wikimedia page. A plate or a person is not looked up.</p>' +
       '<p class="exo-inv-row"><a href="/investigate/">Open the full page</a> <button type="button" class="btn" id="exo-inv-close">CLOSE</button></p>';
     c.addEventListener("change", onChange);
     c.addEventListener("click", onClick);
@@ -199,6 +200,18 @@
     });
     refreshPins();
   }
+  function exportSitrep() {
+    if (!window.EXO_CASE || !window.EXO_CASE.toSitrep) return;
+    var text = window.EXO_CASE.toSitrep();
+    var blob = new Blob([text], { type: "text/plain" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "exopace-sitrep-" + new Date().toISOString().slice(0, 10) + ".txt";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  }
   function exportCase() {
     if (!window.EXO_CASE) return;
     var fc = window.EXO_CASE.toGeoJSON();
@@ -223,6 +236,7 @@
       return;
     }
     if (t.id === "exo-inv-export") { exportCase(); return; }
+    if (t.id === "exo-inv-sitrep") { exportSitrep(); return; }
     if (t.id === "exo-inv-view") { dropView(); return; }
     if (t.classList.contains("exo-inv-note-social")) { noteSocial(t); return; }
     if (t.classList.contains("exo-inv-fly")) { fly(Number(t.getAttribute("data-lat")), Number(t.getAttribute("data-lon"))); return; }

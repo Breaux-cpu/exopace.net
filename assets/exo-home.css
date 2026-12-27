@@ -26,7 +26,7 @@ body.exo-home > main {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
   align-items: center;
   gap: 24px 40px;
-  min-height: min(640px, calc(100svh - var(--exo-chrome-top) - 40px));
+  min-height: 0;
 }
 .hm-copy { position: relative; z-index: 2; }
 .hm-word {
@@ -46,7 +46,8 @@ body.exo-home > main {
   background: var(--exo-amber);
   vertical-align: 0.06em;
 }
-.hm-lead { max-width: 30rem; margin: 0 0 26px; color: #9aa8b6; font: 400 1.125rem/1.55 var(--exo-sans); }
+.hm-lead { max-width: 34rem; margin: 0 0 18px; color: #9aa8b6; font: 400 1.2rem/1.45 var(--exo-sans); }
+.si-lead { max-width: 28rem; margin: 0 0 16px; color: #9aa8b6; font: 400 15px/1.45 var(--exo-sans); }
 .hm-lead strong { color: var(--exo-text); font-weight: 500; }
 .hm-cta { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 22px; }
 .hm-btn {
@@ -106,7 +107,7 @@ body.exo-home > main {
   position: relative;
   aspect-ratio: 1 / 1;
   width: 100%;
-  max-width: 640px;
+  max-width: 420px;
   justify-self: end;
   border-radius: 2px;
   overflow: hidden;

@@ -76,6 +76,7 @@
   function paint() {
     var c = panel();
     var html = '<p class="exo-avwx-h"><b>SPC OUTLOOK</b></p>';
+    html += '<p>Tornado, wind, and hail are probability areas. An empty outlook is not drawn.</p>';
     html += '<div class="exo-gm-fores" role="group" aria-label="SPC day">';
     [1, 2, 3].forEach(function (d) {
       html += '<button type="button" class="btn exo-spc-day" data-day="' + d + '" aria-pressed="' + (d === day ? "true" : "false") + '">DAY ' + d + "</button>";
