@@ -1393,6 +1393,29 @@
   let gairmetOn = false;
   let tafOn = false;
   let gavLoad = null;
+  /* SPC convective outlooks. Code loads on first use. */
+  let spcOn = false;
+  let spcLoad = null;
+  function spc(next) {
+    if (!spcLoad) {
+      const status = document.getElementById("exo-spc-status");
+      if (status) status.textContent = "Loading SPC…";
+      spcLoad = new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = "/assets/exo-spc-ui.js?v=1";
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
+    spcLoad.then(() => {
+      if (window.EXO_SPC_UI) window.EXO_SPC_UI.set(spcOn);
+    }, () => {
+      spcLoad = null;
+      const status = document.getElementById("exo-spc-status");
+      if (status) status.textContent = "SPC did not load (no connection). Turn it off and on to retry.";
+    });
+  }
   function gavwx(which) {
     if (!gavLoad) {
       gavLoad = new Promise((resolve, reject) => {
@@ -1466,7 +1489,8 @@
     node.textContent = (camsOn ? LEGEND + " Cyan dots are cameras." : LEGEND) +
       (avwxOn ? " Airport dots show flying weather: green good, blue marginal, red poor, magenta very poor, grey no category; tap one for the report." : "") +
       (airspOn ? " Airspace: red TFR (no entry without permission), bright orange-red Volcanic Ash, amber US/Intl SIGMET, yellow AIRMET; tap an area." : "") +
-      (sondeOn ? " Amber dots are weather balloons at their height, with a line down to the ground; tap one." : "");
+      (sondeOn ? " Amber dots are weather balloons at their height, with a line down to the ground; tap one." : "") +
+      (spcOn ? " SPC outlook shapes use the outlook colors; tap one to fly there." : "");
   }
 
   function mount() {
@@ -1577,6 +1601,16 @@
         gavwx("t");
         return tafOn;
       }, false),
+      button("SPC", () => {
+        spcOn = !spcOn;
+        paintLegend();
+        spc(spcOn);
+        return spcOn;
+      }, false),
+      button("CASE", () => {
+        if (window.EXO_INVESTIGATE) window.EXO_INVESTIGATE.open();
+        return false;
+      }, false),
       button("BALLOONS", () => {
         sondeOn = !sondeOn;
         paintLegend();
@@ -1618,7 +1652,11 @@
     tafStatus.id = "exo-taf-status";
     tafStatus.setAttribute("role", "status");
     tafStatus.setAttribute("aria-live", "polite");
-    bar.append(row, legend, avwxStatus, airspStatus, sondeStatus, gairmetStatus, tafStatus);
+    const spcStatus = document.createElement("p");
+    spcStatus.id = "exo-spc-status";
+    spcStatus.setAttribute("role", "status");
+    spcStatus.setAttribute("aria-live", "polite");
+    bar.append(row, legend, avwxStatus, airspStatus, sondeStatus, gairmetStatus, tafStatus, spcStatus);
     const card = document.createElement("div");
     card.id = "exo-craft";
     card.hidden = true;
