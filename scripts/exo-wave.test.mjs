@@ -10,6 +10,14 @@ function load(name) {
   return ctx.EXO;
 }
 
+test("adsb role classifies an emergency squawk ahead of the size category", () => {
+  assert.equal(radio.role(6, "7700"), "emergency");
+  assert.equal(radio.role(14, ""), "drone");
+  assert.equal(radio.role(4, "1200"), "airliner");
+  assert.equal(radio.role(2, ""), "light");
+  assert.equal(radio.role(0, ""), "unknown");
+});
+
 const apt = load("exo-apt-decoder.js").apt;
 const radio = load("exo-adsb-ais.js").adsb;
 const mesh = load("exo-mesh-router.js").meshRouter;
