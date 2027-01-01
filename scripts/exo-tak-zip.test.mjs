@@ -163,3 +163,14 @@ test("collectLiveState reads real /api/seismic events schema with PAGER/MMI/felt
     globalThis.window = prevWin;
   }
 });
+
+test("buildTakPackage skips unlocated alerts and exports located alerts after them", () => {
+  const alerts = [null, undefined, "", "  ", false].map((lat, i) => ({ id: "missing-" + i, title: "Unlocated", lat, lon: lat }));
+  alerts.push({ id: "located-zero", title: "Zero coordinates", lat: 0, lon: 0 });
+  alerts.push({ id: "located", title: "Located alert", lat: 35.5, lon: -117.8 });
+  const pkg = TAK.buildTakPackage({ observer: { lat: 35.34, lon: -89.9 }, alerts });
+  assert.deepEqual(pkg.entries.filter(e => e.includes("ALRT")), [
+    "cot/EXOPACE-ALRT-located-zero.cot",
+    "cot/EXOPACE-ALRT-located.cot"
+  ]);
+});

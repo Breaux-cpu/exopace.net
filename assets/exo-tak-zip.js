@@ -183,6 +183,10 @@
 
   function validLatLon(obj) {
     if (!obj || typeof obj !== "object") return false;
+    var present = function (v) {
+      return (typeof v === "number" && Number.isFinite(v)) || (typeof v === "string" && v.trim() !== "");
+    };
+    if (!present(obj.lat) || !present(obj.lon)) return false;
     var lat = Number(obj.lat);
     var lon = Number(obj.lon);
     return Number.isFinite(lat) && Number.isFinite(lon) && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180;
@@ -272,7 +276,7 @@
     }
 
     // 3. Top 5 live alerts
-    var alerts = Array.isArray(state.alerts) ? state.alerts : [];
+    var alerts = Array.isArray(state.alerts) ? state.alerts.filter(validLatLon) : [];
     for (var a = 0; a < Math.min(5, alerts.length); a++) {
       var al = alerts[a];
       if (!validLatLon(al)) continue;
