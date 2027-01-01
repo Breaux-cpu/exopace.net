@@ -1,10 +1,12 @@
 /* NOAA SPC convective outlook proxy.
-   GET|HEAD /api/spc?day=1|2|3&product=cat|torn|wind|hail
+   GET|HEAD /api/spc?day=1|2|3&product=cat|torn|wind|hail|prob
+   GET|HEAD /api/spc?product=watch|md returns active watches or mesoscale discussions.
    Public GeoJSON, no key. A missing outlook file (HTTP 404) is "quiet", not a
    made-up polygon. Network trouble is "unavailable" with an empty item list.
    5-minute edge copy of a live outlook. The service worker must not cache this. */
 
 import SPC from "../../assets/exo-spc.js";
+import { handleActiveSpc } from "../_shared/spc-active.js";
 
 const TTL = 300;
 const TIMEOUT_MS = 8000;
@@ -52,10 +54,12 @@ export async function handleSpc(context, deps) {
   const method = context && context.request ? context.request.method : "GET";
   if (method !== "GET" && method !== "HEAD") return json({ ok: false, error: "GET or HEAD only" }, method, 405, { allow: "GET, HEAD" });
   const url = new URL(context.request.url);
+  const requested = (url.searchParams.get("product") || "").trim().toLowerCase();
+  if (requested === "watch" || requested === "md") return handleActiveSpc(context, requested, deps);
   const day = SPC.parseDay(url.searchParams.get("day"));
   const product = SPC.parseProduct(url.searchParams.get("product"));
-  if (day == null || product == null) {
-    return json({ ok: false, error: "day must be 1, 2, or 3 and product must be cat, torn, wind, or hail." }, method, 400);
+  if (day == null || product == null || (product === "prob" && day !== 3)) {
+    return json({ ok: false, error: "day must be 1, 2, or 3 and product must be cat, torn, wind, or hail (prob is Day 3 only), watch, or md." }, method, 400);
   }
   const fetchFn = (deps && deps.fetch) || fetch;
   const cache = deps && deps.cache !== undefined ? deps.cache : (typeof caches !== "undefined" && caches.default ? caches.default : null);

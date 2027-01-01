@@ -726,6 +726,8 @@ body:has(.cesium-widget-errorPanel) #exo-install { display: none !important; }
 #exo-spc .exo-avwx-src { color: #b8c4d0; font-size: 11px; }
 #exo-spc .btn { min-height: 44px; }
 #exo-spc .exo-spc-go { width: 100%; display: flex; align-items: flex-start; gap: 8px; min-height: 44px; padding: 6px 4px; background: transparent; border: 0; color: #e6ebf0; font: inherit; text-align: left; cursor: pointer; }
+#exo-spc .exo-gm-fores { display: flex; flex-wrap: wrap; gap: 6px; }
+#exo-spc .exo-spc-meta { display: block; color: #b8c4d0; overflow-wrap: anywhere; }
 #exo-spc .exo-spc-go:focus-visible { outline: 2px solid #e5a23c; outline-offset: -2px; }
 #exo-spc-status { margin: 4px 0 0; font: 11px/1.35 "IBM Plex Sans", system-ui, sans-serif; color: #9fd3ee; text-shadow: 0 1px 2px #000; }
 #exo-spc-status:empty { display: none; }

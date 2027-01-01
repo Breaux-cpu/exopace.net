@@ -168,7 +168,9 @@
     if (wrap && wrap.parentNode) wrap.parentNode.removeChild(wrap);
   }
 
-  function paintTextOnlyUi(list) {
+  function paintTextOnlyUi(list, shapesUnavailable) {
+    var suffix = shapesUnavailable ? " listed TFR" : " text-only TFR";
+    var detail = shapesUnavailable ? " (shapes unavailable)" : " (no map shape)";
     textOnlyList = Array.isArray(list) ? list : [];
     var statusNode = document.getElementById("exo-airsp-status");
     if (!statusNode || !statusNode.parentNode || !textOnlyList.length) {
@@ -185,7 +187,7 @@
     btn.type = "button";
     btn.className = "exo-tfr-text-btn";
     btn.setAttribute("aria-expanded", textOnlyOpen ? "true" : "false");
-    btn.textContent = (textOnlyOpen ? "Hide " : "Show ") + textOnlyList.length + " text-only TFR" + (textOnlyList.length === 1 ? "" : "s") + " (no map shape)";
+    btn.textContent = (textOnlyOpen ? "Hide " : "Show ") + textOnlyList.length + suffix + (textOnlyList.length === 1 ? "" : "s") + detail;
     var panel = document.createElement("div");
     panel.id = "exo-tfr-text-list";
     panel.hidden = !textOnlyOpen;
@@ -203,7 +205,7 @@
     btn.addEventListener("click", function () {
       textOnlyOpen = !textOnlyOpen;
       btn.setAttribute("aria-expanded", textOnlyOpen ? "true" : "false");
-      btn.textContent = (textOnlyOpen ? "Hide " : "Show ") + textOnlyList.length + " text-only TFR" + (textOnlyList.length === 1 ? "" : "s") + " (no map shape)";
+      btn.textContent = (textOnlyOpen ? "Hide " : "Show ") + textOnlyList.length + suffix + (textOnlyList.length === 1 ? "" : "s") + detail;
       panel.hidden = !textOnlyOpen;
     });
     wrap.innerHTML = "";
@@ -237,7 +239,8 @@
       rings.forEach(function (r, idx) { add("as:i:" + s.id + ":" + idx, kind, r, s); });
     });
     (j.tfrs || []).forEach(function (t) { add("as:t:" + t.id, "TFR", t.ring, t); });
-    paintTextOnlyUi(j.textOnlyTfrs || []);
+    if (j.tfrShapesUnavailable) paintTextOnlyUi(j.unknownShapeTfrs || [], true);
+    else paintTextOnlyUi(j.textOnlyTfrs || []);
     if (viewer && viewer.scene && typeof viewer.scene.requestRender === "function") viewer.scene.requestRender();
   }
   function ago(ms) {
@@ -264,7 +267,7 @@
         var nI = j.isigmetCount != null ? j.isigmetCount : isigs.length;
         var nVa = isigs.filter(function (s) { return s.hazard === "VA"; }).length;
         var parts = [];
-        parts.push(e.tfr ? "TFRs did not load (" + e.tfr + ")" : nT + (nT === 1 ? " TFR" : " TFRs") + (nTextOnly ? " + " + nTextOnly + " text-only" : ""));
+        parts.push(j.tfrShapesUnavailable ? "TFR partial (" + (e.tfr || "FAA TFR shapes unavailable") + ")" : e.tfr ? "TFRs did not load (" + e.tfr + ")" : nT + (nT === 1 ? " TFR" : " TFRs") + (nTextOnly ? " + " + nTextOnly + " text-only" : ""));
         parts.push(e.sigmet ? "US SIGMETs did not load (" + e.sigmet + ")" : nS + " US SIGMET" + (nS === 1 ? "" : "s") + (nA ? " · " + nA + " AIRMET" + (nA === 1 ? "" : "s") : ""));
         parts.push(e.isigmet ? "Intl SIGMETs did not load (" + e.isigmet + ")" : nI + " Intl SIGMET" + (nI === 1 ? "" : "s") + (nVa ? " (" + nVa + " volcanic ash)" : ""));
         status(parts.join(" · ") + " · checked " + ago(j.fetched || Date.now()) + " · Tap an area for details.");

@@ -573,6 +573,23 @@
       }));
     }
 
+    var spcItems = Array.isArray(state.spcItems) ? state.spcItems : [];
+    spcItems.slice(0, 60).forEach(function (it, i) {
+      if (!it || !Array.isArray(it.rings) || !it.rings.length) return;
+      var center = ringCentroid(it.rings[0]);
+      if (!validLatLon(center)) return;
+      var kind = it.product === "watch" ? "SPC_WATCH" : it.product === "md" ? "SPC_MD" : "SPC_OUTLOOK";
+      addCot(cotApi.forSpot({
+        kind: kind,
+        id: it.id || ("SPC" + (i + 1)),
+        title: "SPC " + (kind === "SPC_OUTLOOK" ? "Day " + it.day + " " : "") + (it.name || it.label || "area"),
+        lat: center.lat,
+        lon: center.lon,
+        remarks: ["NOAA/NWS SPC", it.stale ? "STALE" : "", it.label || "", it.expire ? "Expires " + it.expire : "", it.sourceUrl || ""].filter(Boolean).join(" · "),
+        now: nowMs,
+      }));
+    });
+
     var pkgUid = "EXOPACE-TAK-PKG-" + stamp;
     var pkgName = "EXOpace Mission Package " + stamp;
     var cotPaths = cotEntries.map(function (e) { return e.name; });
@@ -608,6 +625,33 @@
       });
   }
 
+  function collectSpc() {
+    var selected = window.EXO_SPC_DATA;
+    var urls = [
+      "/api/spc?day=1&product=cat",
+      "/api/spc?day=2&product=cat",
+      "/api/spc?day=3&product=cat",
+      "/api/spc?product=watch",
+      "/api/spc?product=md"
+    ];
+    if (selected && [1, 2, 3].indexOf(selected.day) !== -1 && ["torn", "wind", "hail", "prob"].indexOf(selected.product) !== -1) {
+      urls.push("/api/spc?day=" + selected.day + "&product=" + encodeURIComponent(selected.product));
+    }
+    return Promise.all(urls.map(function (u) { return fetchJsonQuick(u, 5000); })).then(function (list) {
+      var items = [];
+      var now = Date.now();
+      list.forEach(function (d) {
+        if (!d || !Array.isArray(d.items) || d.status === "unavailable") return;
+        d.items.forEach(function (it) {
+          if (!it) return;
+          if (it.expire && Date.parse(it.expire) <= now) return;
+          items.push(Object.assign({}, it, { stale: !!d.stale }));
+        });
+      });
+      return items;
+    });
+  }
+
   function collectLiveState() {
     var target = null;
     try {
@@ -632,7 +676,7 @@
 
     return Promise.all([
       pAlerts, pHazards, pSeismic, pAirspace, pVolcanoes, pLaunches, pSmoke, pPireps,
-      pStorms, pMarine, pVaac, pNavwarn, pCaAlerts, pTsunami, pGairmet,
+      pStorms, pMarine, pVaac, pNavwarn, pCaAlerts, pTsunami, pGairmet, collectSpc(),
     ]).then(function (res) {
       var alertsData = res[0];
       var hazardsData = res[1];
@@ -689,6 +733,7 @@
         tafs: tafData && Array.isArray(tafData.tafs) ? tafData.tafs : [],
         hmsFires: hmsFiresData && Array.isArray(hmsFiresData.fires) ? hmsFiresData.fires : [],
         floodNational: floodNatData && Array.isArray(floodNatData.observed) ? floodNatData.observed : [],
+        spcItems: res[15] || [],
         volcanoes: volcData && Array.isArray(volcData.volcanoes) ? volcData.volcanoes : [],
         launches: lnchData && Array.isArray(lnchData.launches) ? lnchData.launches : [],
         smoke: smokeData && Array.isArray(smokeData.plumes) ? smokeData.plumes : [],

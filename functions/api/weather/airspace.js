@@ -215,20 +215,26 @@ export async function onRequest(ctx) {
   const sig = settled[0].status === "fulfilled" ? settled[0].value : { ok: false, why: "failed" };
   const isig = settled[1].status === "fulfilled" ? settled[1].value : { ok: false, why: "failed" };
   const list = settled[2].status === "fulfilled" ? settled[2].value : { ok: false, why: "failed" };
-  const shapes = settled[3].status === "fulfilled" ? settled[3].value : { ok: false, why: "failed" };
+  let shapes = settled[3].status === "fulfilled" ? settled[3].value : { ok: false, why: "failed" };
+
+  if (shapes.ok && (!shapes.body || !Array.isArray(shapes.body.features))) shapes = { ok: false, why: "returned an unreadable shape list" };
 
   const errors = {};
   if (!sig.ok) errors.sigmet = "Aviation Weather Center " + sig.why + ".";
   if (!isig.ok) errors.isigmet = "Aviation Weather Center international SIGMETs " + isig.why + ".";
-  if (!list.ok || !shapes.ok) errors.tfr = "FAA TFR service " + (!list.ok ? list.why : shapes.why) + ".";
+  const tfrListed = list.ok && Array.isArray(list.body) ? list.body.length : null;
+  const tfrShapesUnavailable = !!(list.ok && !shapes.ok);
+  const tfrStatus = list.ok && shapes.ok ? "ok" : (tfrShapesUnavailable ? "partial" : "unavailable");
+  if (!list.ok) errors.tfr = "FAA TFR service " + list.why + ".";
+  else if (!shapes.ok) errors.tfr = "FAA TFR shapes " + shapes.why + (tfrListed != null ? " (" + tfrListed + " TFRs listed; shapes unavailable)" : "") + ".";
 
   const nowSec = Math.floor(Date.now() / 1000);
   const sigmets = sig.ok ? trimSigmets(sig.body, nowSec) : [];
   const isigmets = isig.ok ? trimIsigmets(isig.body, nowSec) : [];
   const tfrs = list.ok && shapes.ok ? trimTfrs(list.body, shapes.body) : [];
-  const textOnlyTfrs = list.ok ? trimTextOnlyTfrs(list.body, tfrs) : [];
+  const textOnlyTfrs = list.ok && shapes.ok ? trimTextOnlyTfrs(list.body, tfrs) : [];
+  const unknownShapeTfrs = tfrShapesUnavailable ? trimTextOnlyTfrs(list.body, []) : [];
   const tfrNotams = new Set(tfrs.map((t) => t.notam));
-  const tfrListed = list.ok && Array.isArray(list.body) ? list.body.length : null;
 
   const body = {
     fetched: Date.now(),
@@ -246,6 +252,9 @@ export async function onRequest(ctx) {
     tfrCount: tfrNotams.size,
     tfrTextOnlyCount: textOnlyTfrs.length,
     tfrListed,
+    unknownShapeTfrs,
+    tfrShapesUnavailable,
+    tfrStatus,
     errors,
   };
   const bad = errors.sigmet && errors.isigmet && errors.tfr;
