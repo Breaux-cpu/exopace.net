@@ -10,7 +10,7 @@
   if (root) root.EXO_SPC = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   var SOURCE = "Source: NOAA Storm Prediction Center (spc.noaa.gov)";
-  var PRODUCTS = ["cat", "torn", "wind", "hail"];
+  var PRODUCTS = ["cat", "torn", "wind", "hail", "prob"];
   var DN_CAT = { 2: "TSTM", 3: "MRGL", 4: "SLGT", 5: "ENH", 6: "MDT", 8: "HIGH" };
   var TEXT = {
     TSTM: "#b7e3b7",
@@ -165,6 +165,16 @@
   }
 
   function describe(data) {
+    if (data && (data.product === "watch" || data.product === "md")) {
+      var noun = data.product === "watch" ? "SPC watch" : "SPC mesoscale discussion";
+      var plural = data.product === "watch" ? "SPC watches" : "SPC mesoscale discussions";
+      if (data.status === "unavailable") return plural + " unavailable.";
+      var text = data.count ? data.count + " " + (data.count === 1 ? noun : plural) : "No active " + plural + " in the received data";
+      if (!data.count && data.status === "quiet") text = "No active " + plural;
+      if (data.partial) text += " · partial data, some areas are unavailable";
+      if (data.stale) text += " · last good copy";
+      return text + ".";
+    }
     if (!data || data.status === "unavailable") return "SPC outlook is unavailable.";
     if (!data.count) return "No SPC " + (data.product || "cat") + " outlook shapes for day " + (data.day || 1) + ".";
     return data.count + " SPC day " + data.day + " " + data.product + " shape" + (data.count === 1 ? "" : "s") + ".";

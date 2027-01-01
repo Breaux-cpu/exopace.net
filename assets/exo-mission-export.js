@@ -457,6 +457,25 @@
         fg.lat, fg.lon, { lid: fg.lid || "", status: fg.status || "", stage: fg.stage != null ? fg.stage : null });
     }
 
+    // 22. NOAA SPC outlooks, active watches, and mesoscale discussions
+    var spcItems = Array.isArray(state.spcItems) ? state.spcItems : [];
+    spcItems.forEach(function (it, i) {
+      if (!it || !Array.isArray(it.rings)) return;
+      var rings = it.rings.map(closeRing).filter(function (r) { return r && !crossesAntimeridian(r); });
+      if (!rings.length) return;
+      var center = ringCentroid(rings[0]);
+      if (!validLatLon(center)) return;
+      var kind = it.product === "watch" ? "SPC_WATCH" : it.product === "md" ? "SPC_MD" : "SPC_OUTLOOK";
+      var geometry = rings.length === 1 ? { type: "Polygon", coordinates: [rings[0]] } :
+        { type: "MultiPolygon", coordinates: rings.map(function (r) { return [r]; }) };
+      push(it.id || ("SPC-" + (i + 1)), kind,
+        "SPC " + (kind === "SPC_OUTLOOK" ? "Day " + it.day + " " : "") + (it.name || it.label || "area"),
+        ["NOAA/NWS SPC", it.stale ? "STALE" : "", it.valid ? "Valid " + it.valid : "", it.expire ? "Expires " + it.expire : "", it.sourceUrl || ""].filter(Boolean).join(" · "),
+        center.lat, center.lon,
+        { product: it.product || "", day: it.day || null, label: it.label || "", valid: it.valid || null, expire: it.expire || null, stale: !!it.stale, sourceUrl: it.sourceUrl || null },
+        geometry);
+    });
+
     return features;
   }
 
@@ -596,6 +615,7 @@
     var order = [
       "OBSERVER", "TARGET", "TSUNAMI", "ALERT", "CA_ALERT", "NHC_STORM", "MARINE_WARNING",
       "NAVWARN", "TFR", "PIREP_URGENT", "SIGMET", "GAIRMET", "TAF", "VAAC_ASH",
+      "SPC_WATCH", "SPC_MD", "SPC_OUTLOOK",
       "VOLCANO", "EARTHQUAKE", "FLOOD_GAUGE", "HAZARD", "SMOKE", "HMS_FIRE", "LAUNCH",
     ];
     items.forEach(function (it) {

@@ -38,7 +38,7 @@
     if (window.EXO_SPC) return Promise.resolve(window.EXO_SPC);
     return new Promise(function (resolve, reject) {
       var s = document.createElement("script");
-      s.src = "/assets/exo-spc.js?v=1";
+      s.src = "/assets/exo-spc.js?v=2";
       s.onload = function () { window.EXO_SPC ? resolve(window.EXO_SPC) : reject(); };
       s.onerror = reject;
       document.head.appendChild(s);
@@ -76,30 +76,35 @@
   function paint() {
     var c = panel();
     var html = '<p class="exo-avwx-h"><b>SPC OUTLOOK</b></p>';
-    html += '<p>Tornado, wind, and hail are probability areas. An empty outlook is not drawn.</p>';
+    html += '<p>' + (day === 3 ? "Day 3 provides a combined probability for any severe weather." : "Tornado, wind, and hail are probability areas.") + ' An empty outlook is not drawn.</p>';
     html += '<div class="exo-gm-fores" role="group" aria-label="SPC day">';
     [1, 2, 3].forEach(function (d) {
-      html += '<button type="button" class="btn exo-spc-day" data-day="' + d + '" aria-pressed="' + (d === day ? "true" : "false") + '">DAY ' + d + "</button>";
+      html += '<button type="button" class="btn exo-spc-day" data-day="' + d + '" aria-pressed="' + (d === day && !isActive() ? "true" : "false") + '">DAY ' + d + "</button>";
     });
     html += "</div><div class=\"exo-gm-fores\" role=\"group\" aria-label=\"SPC product\">";
-    ["cat", "torn", "wind", "hail"].forEach(function (p) {
-      html += '<button type="button" class="btn exo-spc-prod" data-product="' + p + '" aria-pressed="' + (p === product ? "true" : "false") + '">' + p.toUpperCase() + "</button>";
+    (day === 3 ? ["cat", "prob"] : ["cat", "torn", "wind", "hail"]).forEach(function (p) {
+      html += '<button type="button" class="btn exo-spc-prod" data-product="' + p + '" aria-pressed="' + (p === product ? "true" : "false") + '">' + (p === "prob" ? "ANY SEVERE PROBABILITY" : p.toUpperCase()) + "</button>";
+    });
+    html += "</div>";
+    html += '<div class="exo-gm-fores" role="group" aria-label="SPC active products">';
+    [["watch", "WATCHES"], ["md", "MESOSCALE DISCUSSIONS"]].forEach(function (p) {
+      html += '<button type="button" class="btn exo-spc-prod" data-product="' + p[0] + '" aria-pressed="' + (p[0] === product ? "true" : "false") + '">' + p[1] + "</button>";
     });
     html += "</div>";
     if (!data) html += '<p class="exo-gm-sum" role="status">Loading SPC outlook…</p>';
     else if (data.status === "unavailable" || data.ok === false) html += '<p class="exo-gm-sum" role="status">SPC did not answer. Pick a day to retry. No outlook was invented.</p>';
     else {
-      html += '<p class="exo-gm-sum" role="status">' + (data.count ? data.count + " shapes" : "No shapes for this outlook") + (data.stale ? " · last good copy" : "") + "</p>";
+      html += '<p class="exo-gm-sum" role="status">' + esc(isActive() && S ? S.describe(data) : (data.count ? data.count + " shapes" : "No shapes for this outlook") + (data.stale ? " · last good copy" : "")) + "</p>";
       if (data.items.length) {
         html += '<ol class="exo-gm-list" tabindex="0" aria-label="SPC outlook shapes">';
         data.items.slice(0, 40).forEach(function (it) {
           html += '<li><button type="button" class="exo-spc-go" data-spc="' + esc(it.id) + '"><span class="exo-gm-swatch" style="background:' + esc(it.fill) + '"></span><span>' +
-            esc(it.name) + "</span></button></li>";
+            esc(it.name) + (isActive() ? '<span class="exo-spc-meta">' + esc([it.label, it.expire ? "Active until " + it.expire.slice(11, 16) + " UTC" : it.validText, it.shapesUnavailable ? "Shape unavailable" : ""].filter(Boolean).join(" · ")) + '</span>' : "") + "</span></button></li>";
         });
         html += "</ol>";
       }
     }
-    html += '<p class="exo-avwx-src">' + esc(S ? S.SOURCE : "Source: NOAA Storm Prediction Center (spc.noaa.gov)") + ". Not a warning product. Read the official outlook before any decision.</p>";
+    html += '<p class="exo-avwx-src">' + esc(S ? S.SOURCE : "Source: NOAA Storm Prediction Center (spc.noaa.gov)") + (isActive() ? ". Read the official SPC product before any decision.</p>" : ". Not a warning product. Read the official outlook before any decision.</p>");
     html += '<button type="button" class="btn" id="exo-spc-close">CLOSE</button>';
     c.innerHTML = html;
     c.hidden = !on;
@@ -115,10 +120,12 @@
     var w = Math.min.apply(null, lons), e = Math.max.apply(null, lons), s = Math.min.apply(null, lats), n = Math.max.apply(null, lats);
     viewer.camera.flyTo({ destination: Cesium.Rectangle.fromDegrees(w - 0.4, s - 0.4, e + 0.4, n + 0.4), duration: 1.2 });
   }
+  function isActive() { return product === "watch" || product === "md"; }
   function load() {
     var my = ++token;
-    status("Loading SPC day " + day + " " + product + "…");
-    return fetch("/api/spc?day=" + day + "&product=" + product, { credentials: "omit" })
+    status(isActive() ? "Loading SPC active products…" : "Loading SPC day " + day + " " + product + "…");
+    var url = isActive() ? "/api/spc?product=" + product : "/api/spc?day=" + day + "&product=" + product;
+    return fetch(url, { credentials: "omit" })
       .then(function (r) { return r.json(); })
       .catch(function () { return { ok: false, status: "unavailable", day: day, product: product, items: [], count: 0 }; })
       .then(function (j) {
@@ -129,7 +136,7 @@
         window.EXO_SPC_DATA = j;
         paint();
         draw();
-        status("SPC day " + day + " " + product + ": " + (S ? S.describe(j) : (j.count || 0) + " shapes"));
+        status((isActive() ? "" : "SPC day " + day + " " + product + ": ") + (S ? S.describe(j) : (j.count || 0) + " shapes"));
         return j;
       });
   }
@@ -161,6 +168,9 @@
     }
     if (t.classList.contains("exo-spc-day")) {
       day = Number(t.getAttribute("data-day")) || 1;
+      if (isActive()) product = "cat";
+      else if (day === 3 && ["torn", "wind", "hail"].indexOf(product) !== -1) product = "prob";
+      else if (day !== 3 && product === "prob") product = "cat";
       load();
       return;
     }

@@ -181,7 +181,7 @@
   /* View model for the Mission HAZ button/panel and the System row. */
   function describe(data, now) {
     now = now || Date.now();
-    if (!data || data.status !== "live" || !Array.isArray(data.events)) {
+    if (!data || (data.status !== "live" && data.status !== "stale") || !Array.isArray(data.events)) {
       return {
         level: "unavailable", pill: "HAZ —", short: "HAZ —",
         line: "UNAVAILABLE · NASA EONET natural hazards feed did not answer · try Check again",
@@ -192,7 +192,7 @@
     var n = Number(data.count) || 0;
     var fetched = Date.parse(data.fetchedAt);
     var ageS = Number.isFinite(fetched) ? Math.max(0, Math.round((now - fetched) / 1000)) : null;
-    var stale = ageS != null && ageS > STALE_AFTER_S;
+    var stale = data.status === "stale" || (ageS != null && ageS > STALE_AFTER_S);
     var age = ageS == null ? "" : "updated " + ageWords(ageS);
     var cats = categoryWords(data.categories);
     var core = n + " open" + (cats ? " (" + cats + ")" : "");

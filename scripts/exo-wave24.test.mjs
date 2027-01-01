@@ -280,7 +280,7 @@ test("wave24 wiring: investigate sheet, SPC button, precache, and public-only co
   const mission = read("mission/mission.js");
   const css = read("mission/mission.css");
   const traffic = read("exo-traffic.js");
-  assert.match(sw, /const CACHE = "exopace-moc-v189";/);
+  assert.match(sw, /const CACHE = "exopace-moc-v190";/);
   assert.match(sw, /\/api\/spc/);
   assert.match(sw, /\/api\/social/);
   assert.match(html, /mission\.js\?v=15/);
