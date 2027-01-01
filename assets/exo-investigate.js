@@ -78,7 +78,7 @@
     c.innerHTML =
       '<p class="exo-avwx-h"><b>INVESTIGATE</b></p>' +
       '<p class="exo-inv-note">Image files stay on this device. A name check looks up one public GitHub or Wikimedia page and does not track a person.</p>' +
-      '<p class="mi-label">IMAGE</p>' +
+      '<p class="mi-label"><label id="exo-inv-file-label" for="exo-inv-file">IMAGE</label></p>' +
       '<input id="exo-inv-file" type="file" accept="image/jpeg,image/tiff,.jpg,.jpeg,.tif,.tiff">' +
       '<div id="exo-inv-image"></div>' +
       '<p class="mi-label">PUBLIC NAME</p>' +
