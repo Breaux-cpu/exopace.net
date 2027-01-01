@@ -89,9 +89,10 @@
       var rows = load();
       if (!rows.length) return "NO OBSERVATIONS";
       return rows.map(function (row) {
-        var where = row.kind === "image" && finite(row.lat) && finite(row.lon)
+        var where = (row.kind === "image" || row.kind === "view") && finite(row.lat) && finite(row.lon)
           ? row.lat.toFixed(5) + " " + row.lon.toFixed(5)
           : "NO POINT";
+        if (row.kind === "view" && where !== "NO POINT") where += " (map view, not a location for a person)";
         return "SITREP\nDTG: " + row.at + "\nKIND: " + row.kind + "\nWHERE: " + where + "\nOBS: " + (row.title || "");
       }).join("\n\n");
     }

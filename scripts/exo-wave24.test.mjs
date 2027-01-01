@@ -280,7 +280,7 @@ test("wave24 wiring: investigate sheet, SPC button, precache, and public-only co
   const mission = read("mission/mission.js");
   const css = read("mission/mission.css");
   const traffic = read("exo-traffic.js");
-  assert.match(sw, /const CACHE = "exopace-moc-v188";/);
+  assert.match(sw, /const CACHE = "exopace-moc-v189";/);
   assert.match(sw, /\/api\/spc/);
   assert.match(sw, /\/api\/social/);
   assert.match(html, /mission\.js\?v=15/);
@@ -315,4 +315,20 @@ test("wave24 wiring: investigate sheet, SPC button, precache, and public-only co
   assert.equal(/purple/i.test(brand), false);
   assert.equal(/\bInter\b/.test(brand), false);
   assert.equal(/star/i.test(brand.replace(/start\w*/gi, "")), false);
+});
+
+test("case SITREP keeps manually placed map coordinates without locating public names", () => {
+  const storage = CASE.memoryStore();
+  const pins = CASE.create(storage);
+  pins.add({ kind: "view", title: "Map view", lat: 35.3, lon: -89.9 });
+  pins.add({ kind: "view", title: "Zero", lat: 0, lon: 0 });
+  pins.add({ kind: "image", title: "door.jpg", lat: 36.5, lon: -89.9 });
+  pins.add({ kind: "social", title: "public account", lat: 1, lon: 2 });
+  pins.add({ kind: "view", title: "Missing" });
+  const rows = CASE.create(storage).toSitrep().split("\n\n");
+  assert.match(rows[0], /WHERE: 35\.30000 -89\.90000 \(map view, not a location for a person\)/);
+  assert.match(rows[1], /WHERE: 0\.00000 0\.00000 \(map view, not a location for a person\)/);
+  assert.match(rows[2], /WHERE: 36\.50000 -89\.90000\n/);
+  assert.match(rows[3], /WHERE: NO POINT\n/);
+  assert.match(rows[4], /WHERE: NO POINT\n/);
 });
